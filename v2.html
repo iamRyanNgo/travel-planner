@@ -17,6 +17,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700&display=swap">
 <script>try{if(localStorage.getItem('wtn-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
+<!-- Home-screen app: open in the version picked in the menu. Once per launch, on the
+     bare address only, so links, sign-in returns and Back are never redirected. -->
+<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var v=localStorage.getItem('wtn-version');if(!/^\/(v2|v3)?$/.test(v||'')||!/^\/(v2|v3)?$/.test(location.pathname)||v===location.pathname||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
 <style>
 /* ═══ WhereToNext 2 ═══
    Same palette and typefaces as DESIGN.md, with less of everything: one gold
@@ -137,6 +140,7 @@ body.hub-open #hub{transform:none;visibility:visible;transition:transform .42s v
 .trow .cov{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;background-size:cover;background-position:center;flex:none}
 .trow[aria-current] b{color:var(--gold)}
 .hub-foot{display:flex;flex-wrap:wrap;gap:2px;border-top:1px solid var(--line);margin-top:14px;padding-top:9px}
+.hub-ver{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;font-size:13.5px;font-weight:550;color:var(--muted)}
 .hub-foot .btn{min-height:40px;padding:0 12px;font-size:13.5px;font-weight:500}
 
 /* ═══ page ═══ */
@@ -1379,6 +1383,7 @@ function hubHTML(){
     ${others.slice(0,t?4:6).map(x=>tripRow(x,when(x))).join('')}
     <button class="trow" data-act="newTrip"><span class="cov" style="background:var(--soft);color:var(--gold)">${ic('plus')}</span><span class="tx"><b>New trip</b><small>Start planning</small></span></button>
   </div>
+  <div class="hub-ver"><span>Version</span><div class="seg" role="group" aria-label="Version">${[['/','Classic'],['/v2','V2'],['/v3','V3']].map(([v,l])=>`<button data-act="version" data-v="${v}" aria-pressed="${v===HOME}">${l}</button>`).join('')}</div></div>
   <div class="hub-foot">
     ${t&&canEdit(t)?`<button class="btn bare" data-act="editTrip">${ic('set')}Trip settings</button>`:''}
     ${t?`<button class="btn bare" data-act="ics">${ic('down')}Add to calendar</button>`:''}
@@ -1386,7 +1391,6 @@ function hubHTML(){
     ${t&&'Notification'in window&&Notification.permission==='default'?`<button class="btn bare" data-act="notify">${ic('bell')}Reminders</button>`:''}
     ${INSTALL?`<button class="btn bare" data-act="install">${ic('down')}Install app</button>`:''}
     <a class="btn bare" href="/guide">${ic('book')}Handbook</a>
-    <a class="btn bare" href="/">${ic('back')}Classic site</a>
     <button class="btn bare" data-act="signOut">${ic('out')}Sign out</button>
   </div></div>`;
 }
@@ -2264,6 +2268,14 @@ const ACT={
     if(ok){const{error}=await DB.from('wtn_profiles').update({approved:true}).eq('id',r.user_id);if(error)return oops('Couldn’t approve',error)}
     const{error}=await DB.from('wtn_access_requests').update({status:ok?'approved':'rejected',reviewed_at:new Date().toISOString()}).eq('id',r.id);if(error)return oops('Couldn’t save',error);
     REQUESTS=REQUESTS.filter(x=>x!==r);toast(ok?'Approved':'Declined');REQUESTS.length?requestSheet():closeSheet(true)},
+  // Same login and trips in all three versions, so this only changes the page.
+  // The home-screen app reopens in the one picked here (launch script in <head>).
+  async version(el){
+    const v=el.dataset.v;if(v===HOME)return;
+    LS.put('wtn-version',v);
+    await Promise.race([saveNotes(),new Promise(r=>setTimeout(r,1500))]);
+    location.href=v+(R.trip?'#/t/'+R.trip:'');
+  },
   signOut(){const n=outbox().length;const out=async()=>{READY=false;try{await DB.auth.signOut()}catch{}wipe();location.replace(HOME)};n?ask('Sign out?',`${plural(n,'change')} made offline ${n===1?'hasn’t':'haven’t'} been sent yet and will be lost.`,'Sign out anyway','Stay',out):out()},
   google:()=>{LS.set('wtn2-return',Date.now());DB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+HOME}}).then(({error})=>error&&oops('Couldn’t open Google',error))},
   usePw(){$('#pw').hidden=false;$('[data-act="usePw"]').hidden=true;$('#f_user').focus()},

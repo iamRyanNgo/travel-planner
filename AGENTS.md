@@ -47,6 +47,12 @@ hypothetical one.
   paper, teal and coral, serif headings, a sidebar on computers and four tabs plus
   More on phones. It runs on v2's engine, so nearly everything below applies to it.
 
+**Switching between them.** Each menu has a Version selector (`switchVersion()` in the
+classic site, `ACT.version` in the others). It saves the pick in `wtn-version` and
+carries an open trip over as `#/t/<trip>`, which all three understand. A short script
+at the top of each `<head>` reopens that version when the **installed** app launches,
+once per launch and only on a bare address; keep the three copies identical.
+
 What differs in v2, so you don't port v1 habits into it:
 
 - Clicks go through `data-act="name"` to the `ACT` table, forms through
@@ -222,6 +228,10 @@ fills in placeholder elements by id — always re-query the element after an
 After a write, call **`refreshTables(tripId, 'wtn_events')`** — it refetches
 only the affected table and re-renders. Do **not** call `loadTripDetail()`
 after a save; that re-runs ~11 queries and was deliberately replaced.
+
+A Supabase query is only sent once it is awaited or given a `.then()`. A bare
+`DB.from(...).update(...)` line does nothing and says nothing: trip notes on the
+classic site went unsaved that way.
 
 ### Tables and RPCs
 

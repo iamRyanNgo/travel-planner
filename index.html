@@ -704,11 +704,15 @@ button,a{touch-action:manipulation}
 }
 /* ── Mobile overflow menu — triggered from avatar, dropdown portaled to body ── */
 .ha-desktop{display:flex;gap:6px;align-items:center}
-.mob-menu-drop{position:fixed;background:var(--panel);border:1px solid var(--border2);border-radius:14px;padding:6px;box-shadow:0 16px 48px rgba(0,0,0,.7);z-index:9999;min-width:170px;animation:pplIn .15s ease-out}
+.mob-menu-drop{position:fixed;background:var(--panel);border:1px solid var(--border2);border-radius:14px;padding:6px;box-shadow:0 16px 48px rgba(0,0,0,.7);z-index:9999;min-width:170px;max-height:calc(100dvh - 74px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;animation:pplIn .15s ease-out}
 .mob-menu-drop.hidden{display:none}
 .mob-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;font-size:14px;font-weight:500;color:var(--text);background:none;border:none;border-radius:9px;cursor:pointer;text-align:left;font-family:inherit;line-height:1;transition:.12s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .mob-menu-item:active{background:var(--panel2)}
 .mob-menu-item.danger{color:var(--coral)}
+.ver-row{display:flex;align-items:center;gap:10px;padding:5px 6px 5px 14px;font-size:14px;font-weight:500;color:var(--text)}
+.ver-seg{display:flex;gap:2px;margin-left:auto;padding:3px;border-radius:10px;background:var(--panel2)}
+.ver-seg button{min-height:34px;padding:0 11px;border:none;border-radius:8px;background:none;color:var(--muted);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.ver-seg button[aria-pressed="true"]{background:var(--border2);color:var(--text)}
 
 /* ── People dropdown (nav bar) ── */
 .ppl-wrap{position:relative}
@@ -849,6 +853,9 @@ button,a{touch-action:manipulation}
 <!-- Someone who pressed "Continue with Google" on /v2 or /v3 but was sent back here
      (Supabase only returns to addresses on its allow-list): pass them along. -->
 <script>(function(){try{if(location.pathname!=='/'||!/access_token=|[?&]code=/.test(location.href))return;var to='',at=0;[['wtn2-return','/v2'],['wtn3-return','/v3']].forEach(function(x){var r=+localStorage.getItem(x[0]);if(!r)return;localStorage.removeItem(x[0]);if(Date.now()-r<6e5&&r>at){at=r;to=x[1]}});if(to)location.replace(to+location.search+location.hash)}catch(e){}}())</script>
+<!-- Home-screen app: open in the version picked in the menu. Once per launch, on the
+     bare address only, so links, sign-in returns and Back are never redirected. -->
+<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var v=localStorage.getItem('wtn-version');if(!/^\/(v2|v3)?$/.test(v||'')||!/^\/(v2|v3)?$/.test(location.pathname)||v===location.pathname||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
 <script>(function(){try{if(localStorage.getItem('wtn-theme')==='light')document.documentElement.dataset.theme='light';}catch(e){}}());</script>
 </head>
 <body>
@@ -1763,7 +1770,17 @@ function toggleTheme(){
   try{localStorage.setItem('wtn-theme',isLight?'dark':'light');}catch(e){}
   buildMobMenu();
 }
+// The three looks share one login and database, so switching is only a change
+// of page. The choice is remembered for the home-screen app (see the launch
+// script in <head>) and an open trip comes along.
+async function switchVersion(v){
+  if(v==='/')return closeMobMenu();
+  try{localStorage.setItem('wtn-version',v)}catch{}
+  await Promise.race([flushNotes(),new Promise(r=>setTimeout(r,1500))]);
+  location.href=v+(CUR.view==='trip'&&CUR.tripId?'#/t/'+CUR.tripId:'');
+}
 function buildMobMenu(){
+  const versionItem=`<div class="ver-row"><span>✨ Version</span><div class="ver-seg" role="group" aria-label="Version">${[['/','Classic'],['/v2','V2'],['/v3','V3']].map(([v,l])=>`<button onclick="switchVersion('${v}')" aria-pressed="${v==='/'}">${l}</button>`).join('')}</div></div>`;
   const isLight=document.documentElement.dataset.theme==='light';
   const themeItem=`<button class="mob-menu-item" onclick="closeMobMenu();toggleTheme()">${isLight?'🌙':'☀️'} ${isLight?'Dark mode':'Light mode'}</button>`;
   if(CUR.view==='trip'){
@@ -1784,6 +1801,7 @@ function buildMobMenu(){
       `<hr style="border:none;border-top:1px solid var(--border);margin:4px 0">`,
       `<button class="mob-menu-item" onclick="closeMobMenu();openMyTravelers()">🧳 My Travelers</button>`,
       themeItem,
+      versionItem,
       `<button class="mob-menu-item" onclick="closeMobMenu();openHandbook()">📖 Handbook</button>`,
       `<button class="mob-menu-item" onclick="closeMobMenu();openHelpGuide()">❓ Help guide</button>`,
       `<button class="mob-menu-item" onclick="closeMobMenu();signOut()">↩ Sign out</button>`,
@@ -1796,6 +1814,7 @@ function buildMobMenu(){
       `<button class="mob-menu-item" onclick="closeMobMenu();exportAllData()">⬇ Export my data</button>`,
       `<hr style="border:none;border-top:1px solid var(--border);margin:4px 0">`,
       themeItem,
+      versionItem,
       `<button class="mob-menu-item" onclick="closeMobMenu();openHandbook()">📖 Handbook</button>`,
       `<button class="mob-menu-item" onclick="closeMobMenu();openHelpGuide()">❓ Help guide</button>`,
       `<button class="mob-menu-item" onclick="closeMobMenu();signOut()">↩ Sign out</button>`,
@@ -1883,6 +1902,12 @@ async function afterSignIn(user){
   if(PENDING_INVITE){await processInvite(PENDING_INVITE);}
   else{
     renderDashboard();
+    // Arriving from another version with a trip open: /#/t/<trip>
+    const from=location.hash.match(/^#\/t\/([\w-]+)/)?.[1];
+    if(from){
+      try{history.replaceState({v:'dashboard'},'','/')}catch{}
+      if(TRIPS.some(t=>t.id===from))openTrip(from);
+    }
     // /admin opens the admin panel straight away. This is a shortcut, not a
     // security boundary — admin powers are enforced by RLS on the server.
     if(ADMIN_ROUTE){
@@ -3452,7 +3477,9 @@ function flushNotes(){
   clearTimeout(_notesTimer);
   if(!_notesPending)return;
   const{id,notes}=_notesPending;_notesPending=null;
-  DB.from('wtn_trips').update({notes}).eq('id',id);
+  const t=TRIPS.find(x=>x.id===id);if(t)t.notes=notes; // coming back to Overview shows it
+  // The .then() matters: supabase-js sends nothing until a query is awaited
+  return DB.from('wtn_trips').update({notes}).eq('id',id).then(({error})=>{if(error)toast('Notes not saved: '+error.message)});
 }
 // Don't lose a note typed within the debounce window when leaving
 window.addEventListener('beforeunload',flushNotes);
@@ -4640,6 +4667,7 @@ function renderHandbook(){
           <tr><td>🧳 My Travelers</td><td>People you travel with often, saved for reuse</td></tr>
           <tr><td>⬇ Export my data</td><td>Download everything you've stored</td></tr>
           <tr><td>☀️ / 🌙 Light / Dark</td><td>Switch the theme — it remembers your choice</td></tr>
+          <tr><td>✨ Version</td><td>Switch between Classic, V2 and V3. Same trips, different look — the home screen app remembers your pick</td></tr>
           <tr><td>📖 Handbook</td><td>This guide</td></tr>
           <tr><td>❓ Help guide</td><td>A short tour of the app inside the app</td></tr>
         </tbody></table></div>`)}

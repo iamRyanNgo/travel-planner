@@ -262,6 +262,7 @@ Tap your avatar, top right. What's listed depends on where you are and what you 
 | 🧳 My Travelers | People you travel with often, saved for reuse |
 | ⬇ Export my data | Download everything you've stored |
 | ☀️ / 🌙 Light / Dark | Switch the theme — it remembers your choice |
+| ✨ Version | Switch between Classic, V2 and V3. Same trips, different look — the home screen app remembers your pick |
 | 📖 Handbook | This guide |
 | ❓ Help guide | A short tour of the app inside the app |
 

@@ -49,8 +49,12 @@ self.addEventListener('fetch', e => {
         }
         return res;
       } catch (err) {
-        const cached = await caches.match(page);
-        if (cached) return cached;
+        // Picked a version this phone hasn't opened before while offline: any
+        // version beats an error page, since the installed app has no address bar
+        for (const p of [page, '/', '/v3', '/v2']) {
+          const cached = await caches.match(p);
+          if (cached) return cached;
+        }
         throw err;
       }
     })());
