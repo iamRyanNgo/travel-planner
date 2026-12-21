@@ -1822,7 +1822,7 @@ V.map=(t,d)=>{
   return head('Map',ps.length?'<span id="mapSay"></span>':'')+(ps.length?`<div class="chips" data-keep="mapchips">${chip('all','Everything')}${ds.map(x=>chip(x,fNum(x))).join('')}${ps.some(p=>p.kind==='event'&&!p.date)?chip('ideas','Ideas'):''}</div>`:`<p class="mut" style="margin-bottom:16px">Give a plan or a stay a place, and it appears here.</p>`)+'<div id="mapSlot"></div>';
 };
 let LL=null,MAP=null,MAPEL=null,PINS=null,MSIG='',MRUN=0;
-function leaflet(){ // only fetched when a map is first opened
+function loadMapLib(){ // only fetched when a map is first opened (the library claims the global name "leaflet")
   return LL||(LL=new Promise(ok=>{
     const c=document.createElement('link');c.rel='stylesheet';c.href='/vendor/leaflet/leaflet.css';document.head.prepend(c);
     const j=document.createElement('script');j.src='/vendor/leaflet/leaflet.js';j.onload=()=>ok(true);j.onerror=()=>{LL=null;ok(false)};document.head.append(j);
@@ -1830,7 +1830,7 @@ function leaflet(){ // only fetched when a map is first opened
 }
 AFTER.map=async(t,d)=>{
   const slot=$('#mapSlot');if(MAPEL){slot.append(MAPEL);MAP?.invalidateSize()}
-  if(!await leaflet()){if($('#mapSlot'))$('#mapSlot').innerHTML='<p class="mut">The map needs a connection. Try again in a moment.</p>';return}
+  if(!await loadMapLib()){if($('#mapSlot'))$('#mapSlot').innerHTML='<p class="mut">The map needs a connection. Try again in a moment.</p>';return}
   if(R.view!=='map'||R.trip!==t.id)return;
   if(!MAP){
     MAPEL=document.createElement('div');MAPEL.id='map';$('#mapSlot').append(MAPEL);
