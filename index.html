@@ -846,9 +846,9 @@ button,a{touch-action:manipulation}
   textarea{border:none;resize:none;padding:0;font-size:11px;color:#333}
 }
 </style>
-<!-- Someone who pressed "Continue with Google" on /v2 but was sent back here
+<!-- Someone who pressed "Continue with Google" on /v2 or /v3 but was sent back here
      (Supabase only returns to addresses on its allow-list): pass them along. -->
-<script>(function(){try{var r=+localStorage.getItem('wtn2-return');if(r&&/access_token=|[?&]code=/.test(location.href)&&location.pathname==='/'){localStorage.removeItem('wtn2-return');if(Date.now()-r<6e5)location.replace('/v2'+location.search+location.hash)}}catch(e){}}())</script>
+<script>(function(){try{if(location.pathname!=='/'||!/access_token=|[?&]code=/.test(location.href))return;var to='',at=0;[['wtn2-return','/v2'],['wtn3-return','/v3']].forEach(function(x){var r=+localStorage.getItem(x[0]);if(!r)return;localStorage.removeItem(x[0]);if(Date.now()-r<6e5&&r>at){at=r;to=x[1]}});if(to)location.replace(to+location.search+location.hash)}catch(e){}}())</script>
 <script>(function(){try{if(localStorage.getItem('wtn-theme')==='light')document.documentElement.dataset.theme='light';}catch(e){}}());</script>
 </head>
 <body>

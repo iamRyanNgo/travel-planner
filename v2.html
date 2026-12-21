@@ -2079,7 +2079,7 @@ function readPlace(v,old,isStay,o){
   const g=/^https?:/.test(v)?parseGmapsLink(v):null;
   if(/^https?:/.test(v)&&!g){bad('place','Couldn’t find a place in that link. Try the name or address.');return null}
   if(g){const n=g.name||was||`${g.lat}, ${g.lng}`;o[isStay?'address':'location']=n;if(!isStay&&old.address)o.address=null;if(pins){o.lat=g.lat;o.lng=g.lng}o._name=g.name;return o}
-  if(v===was)return o;                       // unchanged: keep its exact pin
+  if(F.id&&v===was)return o;                       // unchanged: keep its exact pin
   o[isStay?'address':'location']=N(v);if(!isStay&&old.address)o.address=null;if(pins&&old.lat!=null){o.lat=null;o.lng=null}
   return o;
 }

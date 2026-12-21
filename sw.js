@@ -1,4 +1,4 @@
-const CACHE = 'wtn-v7';
+const CACHE = 'wtn-v8';
 
 self.addEventListener('install', e => {
   // No HTML precaching — navigation always goes to the network so the page
@@ -37,8 +37,8 @@ self.addEventListener('fetch', e => {
   // last good copy so the app still opens with no connection (trip data is
   // then served from localStorage by the app itself).
   if (request.mode === 'navigate') {
-    // Version 2 is a separate page: each keeps its own offline copy
-    const page = /^\/v2(\.html)?\/?$/.test(url.pathname) ? '/v2' : '/';
+    // Versions 2 and 3 are separate pages: each keeps its own offline copy
+    const page = (/^\/v[23](?=(\.html)?\/?$)/.exec(url.pathname) || ['/'])[0];
     e.respondWith((async () => {
       try {
         const preload = await e.preloadResponse;

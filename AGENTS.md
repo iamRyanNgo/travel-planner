@@ -37,12 +37,15 @@ hypothetical one.
   loaded only when the Map tab opens). Both self-hosted on purpose — do not
   swap them for CDN links, the CSP forbids it.
 
-### Two versions of the app
+### Three versions of the app
 
 - **`index.html`** at `/` is the classic site, the one everybody uses.
 - **`v2.html`** at `/v2` is a redesign the user asked for alongside it, **not as a
   replacement**. Same rules (one file, no build), same database, login and trips,
   so a change made in one shows up in the other. No schema of its own.
+- **`v3.html`** at `/v3` is a third look, again **alongside** the others: cream
+  paper, teal and coral, serif headings, a sidebar on computers and four tabs plus
+  More on phones. It runs on v2's engine, so nearly everything below applies to it.
 
 What differs in v2, so you don't port v1 habits into it:
 
@@ -61,6 +64,19 @@ What differs in v2, so you don't port v1 habits into it:
   so its offline saving does not currently work.
 - Classic-only for now: printing, importing places, the saved-travelers list, data
   export.
+
+What differs in v3 from v2:
+
+- Everything has a **status**, worked out by `statusOf()` and never stored: no day =
+  Idea, a day but not `confirmed` = Tentative, `confirmed` = Confirmed. Flights and
+  stays are never ideas. Moving something to Ideas clears its `date`.
+- `items(t,d)` is the one list behind Overview, Plan and Ideas. Views are `overview`,
+  `plan`, `ideas`, `budget` (tabs) and the ones in `REST` (under More).
+- No hub. `wtn3-*` localStorage keys are its own, including `wtn3-theme`; with no
+  theme saved it follows the device.
+- Trips without a photo get a drawn landscape from `scene(gradient_idx)`, so the same
+  number that picks a gradient in the other versions picks a scene here.
+- Shared code is copied between `v2.html` and `v3.html`. Fix a bug in **both**.
 
 ### The other docs
 
