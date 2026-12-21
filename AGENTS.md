@@ -37,6 +37,31 @@ hypothetical one.
   loaded only when the Map tab opens). Both self-hosted on purpose — do not
   swap them for CDN links, the CSP forbids it.
 
+### Two versions of the app
+
+- **`index.html`** at `/` is the classic site, the one everybody uses.
+- **`v2.html`** at `/v2` is a redesign the user asked for alongside it, **not as a
+  replacement**. Same rules (one file, no build), same database, login and trips,
+  so a change made in one shows up in the other. No schema of its own.
+
+What differs in v2, so you don't port v1 habits into it:
+
+- Clicks go through `data-act="name"` to the `ACT` table, forms through
+  `data-submit` to `SUBMIT`. No inline `onclick`.
+- Routes are `#/t/<trip>/<section>/<day>`. The hub and sheets push a history entry,
+  so Back closes them; use `closeSheet()`/`closeHub()`, not the `shut*()` versions.
+- Schema flags live in `S` (see `FEATURES`), a trip's data in `TD[id]`, screens in
+  `V`, and anything slow that fills in after a render in `AFTER`.
+- `wtn2-*` localStorage keys are its own; `wtn-theme`, `wtn-notified` and the
+  geocode cache are shared with the classic site.
+- Geocoding, currency and emergency-number code is copied from `index.html`. Fix a
+  bug there in **both** files.
+- Offline works by checking `status === 0`: supabase-js *resolves* with an error on
+  a dead connection. The classic site's outbox waits for a throw that never comes,
+  so its offline saving does not currently work.
+- Classic-only for now: printing, importing places, the saved-travelers list, data
+  export.
+
 ### The other docs
 
 | File | What it's for |

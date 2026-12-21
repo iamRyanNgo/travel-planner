@@ -846,6 +846,9 @@ button,a{touch-action:manipulation}
   textarea{border:none;resize:none;padding:0;font-size:11px;color:#333}
 }
 </style>
+<!-- Someone who pressed "Continue with Google" on /v2 but was sent back here
+     (Supabase only returns to addresses on its allow-list): pass them along. -->
+<script>(function(){try{var r=+localStorage.getItem('wtn2-return');if(r&&/access_token=|[?&]code=/.test(location.href)&&location.pathname==='/'){localStorage.removeItem('wtn2-return');if(Date.now()-r<6e5)location.replace('/v2'+location.search+location.hash)}}catch(e){}}())</script>
 <script>(function(){try{if(localStorage.getItem('wtn-theme')==='light')document.documentElement.dataset.theme='light';}catch(e){}}());</script>
 </head>
 <body>
@@ -3284,7 +3287,7 @@ function renderOverview(t,d){
 
   // ── Local emergency numbers for the destination country ──
   const emerg=emergencyInfo(t.country);
-  const customContacts=(Array.isArray(t.emergency_contacts)?t.emergency_contacts:[]).filter(c=>c&&(c.name||c.phone));
+  const customContacts=emergencyContacts(t).filter(c=>c&&(c.name||c.phone));
   const hasDest=tripDests(t).length>0;
   const ins=t.insurance&&(t.insurance.provider||t.insurance.policy||t.insurance.phone)?t.insurance:null;
   let emergHtml='';
@@ -5036,13 +5039,21 @@ function pickTripEmoji(em){
   document.getElementById('emojiPickerPop')?.classList.add('hidden');
   document.removeEventListener('click',closeEmojiPicker);
 }
+// The original schema made emergency_contacts a text column, so a saved list can
+// come back as a JSON string. Reading only arrays hid the contacts, and the next
+// save of the trip then erased them.
+function emergencyContacts(t){
+  let v=t&&t.emergency_contacts;
+  if(typeof v==='string'){try{v=JSON.parse(v)}catch{v=[]}}
+  return Array.isArray(v)?JSON.parse(JSON.stringify(v)):[];
+}
 function modalTrip(id){
   const t=id?TRIPS.find(x=>x.id===id):{};
   const travelers=t&&t.travelers?t.travelers:[];
   window._editTravelers=JSON.parse(JSON.stringify(travelers));
   window._editGradient=t.gradient_idx||0;
   window._editDests=Array.isArray(t.destinations)?[...t.destinations]:[];
-  window._editEmerg=Array.isArray(t.emergency_contacts)?JSON.parse(JSON.stringify(t.emergency_contacts)):[];
+  window._editEmerg=emergencyContacts(t);
   setTimeout(()=>{renderDestChips();renderEmergList();},0);
   const today=new Date().toISOString().slice(0,10);
   const nextWeek=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
