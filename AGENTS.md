@@ -113,6 +113,10 @@ What differs in v4 from v3:
   keep it.
 - Weather fills any element with `data-wx="<date>"` (`data-short` for the calendar's narrow
   headings). Forecasts only reach 16 days ahead, so later trips show none yet.
+- Phones and tablets have **no row of trips**, by request. `tripBtn()` is the trip's name
+  with a round arrow after it; it opens a dropdown of trips (`ACT.trips`), which is the
+  ordinary sheet with a `drop` class, so Back, Escape and tapping away all close it.
+  `render()` puts it above every page, except where the name is already the headline.
 - On phones the tabs are a **floating island**, by request: `#dock`, a rounded bar set in
   from the edges with the page running underneath. `--dock` is the room it takes, so
   anything that scrolls to the bottom needs that much padding. It steps aside while a plan
