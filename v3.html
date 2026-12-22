@@ -1378,21 +1378,22 @@ function route(){
     const t=firstTrip();history.replaceState({},'',href(t.id));R={trip:t.id,view:'overview'};
   }
   const moved=R.view!==was.view||R.trip!==was.trip;
-  if(R.trip!==was.trip){UI=freshUI();if(R.trip)LS.set('wtn3-last',R.trip);enter(R.trip)}
+  if(R.trip!==was.trip){UI=freshUI();if(R.trip)LS.set('wtn3-last',R.trip);ENTERED=enter(R.trip)}
   else if(moved)UI.q=UI.st='';
   if(UI.next){UI.st=UI.next;UI.next=''}
   render();
   if(moved){scrollTo(0,0);$('#view').focus({preventScroll:true})}
   if(R.view==='plan'){const ds=days(T()),d=ds.includes(m?.[3])?m[3]:moved&&!UI.st&&ds.includes(today())?today():null;if(d)jumpDay(d,false)}
 }
+let ENTERED=null; // resolves true once the open trip has arrived whole
 async function enter(id){
   listen(id);if(!id)return;
   if(!TD[id]){const c=LS.get('wtn3-td-'+id);if(c)TD[id]=c}
-  await pull(id);
+  const ok=await pull(id);
   if(R.trip!==id)return;
   const cur=trip(id)?.currency||'$';
   if((TD[id].events||[]).concat(TD[id].budgetItems||[]).some(x=>x.currency&&x.currency!==cur))ensureRates(cur).then(softRender);
-  softRender();if(WANT&&R.view==='plan')jumpDay(WANT,false);WANT=null;notifyReminders();
+  softRender();if(WANT&&R.view==='plan')jumpDay(WANT,false);WANT=null;notifyReminders();return ok;
 }
 
 /* ═══════════════════════════════════════════════
@@ -2551,6 +2552,8 @@ async function afterSignIn(user){
   const had=LS.get('wtn3-me');if(had&&had.id!==user.id)wipe(); // a different person on this device
   const warm=fromDevice(user.id);
   if(!warm)gate('WhereToNext','Getting your trips…','<div class="spin"></div>');
+  // Asked for alongside the profile, not after it. Unsent changes go up first, though.
+  const early=warm&&!outbox().length?loadTrips():null,known=JSON.stringify(S);
   let me=null,err=null;
   for(let i=0;i<5&&!me;i++){ // a brand-new account's profile can take a moment to appear
     const r=await DB.from('wtn_profiles').select('*').eq('id',user.id).maybeSingle();me=r.data;err=r.error;
@@ -2564,10 +2567,16 @@ async function afterSignIn(user){
     return gate(`Hi ${esc(nick(me))}`,'WhereToNext is invite-only. Send a note and you’ll be let in.',`<form data-submit="request"><div class="f"><label for="f_msg">Who are you travelling with? (optional)</label><textarea id="f_msg" name="msg"></textarea></div><button class="btn go wide">Ask for access</button></form>${outBtn}`);
   }
   const owed=outbox().length;
-  await Promise.all([detect(),owed?0:loadTrips()]);
+  await Promise.all([detect(),owed?0:early||loadTrips()]);
   if(owed){await flushOutbox();if(!outbox().length)await loadTrips()}
   READY=FRESH=true;placeFab();await joinInvite();
-  if(warm){if(R.trip&&trip(R.trip)){CH_ID=null;await enter(R.trip)}else route();softRender()}else route();
+  if(!warm)route();
+  else{
+    // The open trip was fetched on arrival. Again only if that failed, changes went up since, or a new feature was found
+    if(!R.trip||!trip(R.trip))route();
+    else if(owed||JSON.stringify(S)!==known||!await ENTERED){CH_ID=null;await enter(R.trip)}
+    softRender();
+  }
   await loadRequests();softRender();syncPill();
 }
 async function joinInvite(){
