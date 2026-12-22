@@ -158,7 +158,7 @@ body:has(.ghost) #dock{translate:-50% calc(100% + var(--isle) + 20px)} /* out of
 .it small{display:block;font-size:14px;line-height:1.45;color:var(--dim);overflow-wrap:anywhere}
 .it small b{font-weight:600;color:var(--text)}
 .it .amt{padding-top:2px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.itw.past{opacity:.68}
+.itw.past .tx>b,.itw.past .tm b{color:var(--dim);font-weight:500}.itw.past :is(.gi,.dt){opacity:.5}
 .itw.next{box-shadow:inset 0 0 0 1.5px var(--accent),var(--soft)}
 .itw>.ib{align-self:center;margin-right:8px}
 .slimr{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 14px;font-size:14px;color:var(--dim);border-radius:12px}
@@ -250,12 +250,12 @@ input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--dim) 82%,
 #stripWrap{position:sticky;top:var(--st);z-index:20;margin:14px calc(var(--gr)*-1) 4px calc(var(--gl)*-1);background:var(--bg)}
 #strip{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px var(--gr) 8px var(--gl);overscroll-behavior-x:contain}
 #strip::-webkit-scrollbar{display:none}
-.dchip{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:54px;border-radius:14px;font-size:12px;line-height:1.2;color:var(--dim);border:1.5px solid transparent}
-.dchip b{font-size:17px;font-weight:600;line-height:1.3;color:var(--text);font-variant-numeric:tabular-nums}
-.dchip.has{background:var(--surface);border-color:var(--border)}
-.dchip.now b{color:var(--coral)}
+.dchip{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:50px;height:64px;padding:0 6px;border-radius:16px;font-size:12px;line-height:1.3;color:var(--dim);border:1.5px solid transparent;transition:background .15s,color .15s,border-color .15s}
+.dchip b{font-size:18px;font-weight:600;line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
+.dchip i{width:4px;height:4px;border-radius:50%}.dchip.has i{background:currentColor}
+.dchip.now b{color:var(--accent)}
 .dchip:hover{border-color:var(--accent)}
-.dchip[aria-current]{border-color:var(--accent);background:var(--surface2)}
+.dchip[aria-current]{background:var(--text);color:var(--bg);border-color:transparent}.dchip[aria-current] b{color:inherit}
 .dchip.tray{width:auto;padding:0 12px;gap:2px;font-weight:600;color:var(--idea-t)}
 .dchip.tray svg.i{width:18px;height:18px}
 .dchip.over{border-color:var(--accent)!important;background:var(--accent)!important;color:var(--on-accent)!important}
@@ -575,8 +575,6 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 .open-d{border:1px dashed var(--line2);border-radius:18px;padding:13px 16px}
 .day-h h3 small{font:400 15px var(--sans)}.day-h h3 .wx{margin:0}
 .btn.mini{background:none;color:var(--dim)}.btn.mini:hover{background:var(--surface2);color:var(--accent)}
-.dchip.has{background:var(--surface);border-color:transparent}.dchip.now b{color:var(--accent)}
-.dchip[aria-current]{border-color:transparent;background:var(--soft-a);color:var(--accent)}.dchip[aria-current] b{color:var(--accent)}
 .qrow input{border-radius:22px;padding:0 18px}.qrow .btn{border-radius:22px}
 .quick{margin-top:0}.find{margin-top:12px}.chip{font-weight:500;color:var(--dim)}
 .chip[aria-pressed="true"]{background:var(--surface2);color:var(--text)}
@@ -621,6 +619,27 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 .btn.cf{min-height:44px;padding:0 15px;background:var(--surface2);box-shadow:none;color:var(--accent);font-size:14px}.btn.cf:hover{background:var(--btn);color:var(--on-btn)}
 
 
+/* the day you're on, version 2's way: an open timeline with the times down the left */
+#stripWrap.loose{position:static;margin-top:-10px}.dragging #stripWrap.loose{position:sticky}.dh~.nudges{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.dh~.nudges .more-l{grid-column:1/-1}
+.dh{margin:12px 0 18px}.dh h1{font-size:clamp(30px,8.7vw,34px);line-height:1.05}@media (min-width:560px){.dh h1{font-size:clamp(36px,5vw,46px)}}
+.dh p{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin-top:6px;min-height:24px;font-size:14.5px;color:var(--dim)}.dh .wx{margin:0;font-size:14.5px}.dh .wx:empty{display:none}
+.sos-l{display:flex;flex-wrap:wrap;gap:0 16px}.sos-l a{display:inline-flex;align-items:center;gap:6px;min-height:40px;color:var(--text);font-weight:500;text-decoration:none;font-variant-numeric:tabular-nums}.sos-l svg.i{width:16px;height:16px;color:var(--coral)}.sos-l a:hover{color:var(--accent)}
+.dr{background:none;border-radius:16px}.itw.dr:hover{background:none}.dr:hover .tx>b{color:var(--accent)}
+.dr-b,.quick.line,.stayline{display:grid;grid-template-columns:66px 38px minmax(0,1fr) auto;gap:0 14px;align-items:center;width:100%}
+.dr-b{padding:10px 0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dr .t{font-size:13.5px;color:var(--dim);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.dr.next .t{color:var(--accent);font-weight:600}
+.dt{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}.dt svg.i{width:18px;height:18px}
+.dr .tx{min-width:0}.dr .tx>b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.dr small{display:block;font-size:13.5px;line-height:1.45;color:var(--dim);overflow-wrap:anywhere}.dr small .amt{font-variant-numeric:tabular-nums;white-space:nowrap}.dr small :is(.amt,.talk):not(:first-child){margin-left:10px}.dr small .talk{vertical-align:-1px;line-height:1}
+.ghost.dr{padding-right:14px}
+.quick.line{margin-top:8px;grid-template-columns:66px minmax(0,1fr)}.quick.line>svg.i,.stayline>svg.i{justify-self:end;width:18px;height:18px;color:var(--dim)}
+.ql{position:relative}.ql input{width:100%;height:50px;padding:0 46px 0 0;background:none;border:0;border-bottom:1.5px solid var(--line2);border-radius:0;outline:0;font-size:16px}.ql input:focus{border-color:var(--accent)}.ql input::placeholder{color:var(--dim)}
+.ql .ib{position:absolute;right:0;top:4px;color:var(--accent);transition:opacity .15s}.ql input:placeholder-shown~.ib{opacity:0;pointer-events:none}
+.quick.line .hint{grid-column:2}
+.stayline{margin-top:16px;grid-template-columns:66px minmax(0,1fr) auto;gap:0 14px;min-height:46px}.stayline>svg.i{color:var(--purple)}.stayline button{min-height:44px;color:var(--dim);line-height:1.4}.stayline button b{color:var(--text);font-weight:600}.stayline button:hover b{color:var(--accent)}.stayline small{display:block;font-size:13.5px}
+.stayline .ib{width:44px;height:44px;background:var(--surface);color:var(--accent);box-shadow:inset 0 0 0 1px var(--border)}.sl-a{display:flex;gap:8px}
+.ov.today{display:grid;gap:34px;margin-top:14px}.ov.today>*{min-width:0;margin:0}.a-trip .when{color:var(--dim);font-size:14.5px}.a-trip .tl{margin-top:16px}.a-trip .sect-h{flex-wrap:wrap}
+@media (max-width:559px){.dr-b{grid-template-columns:62px 38px minmax(0,1fr) auto;gap:0 12px}.quick.line,.stayline{column-gap:12px}.quick.line{grid-template-columns:62px minmax(0,1fr)}.stayline{grid-template-columns:62px minmax(0,1fr) auto}.dr .t{font-size:13px}.a-trip .tp-r{width:auto}}
+@media (max-width:359px){.dr-b{grid-template-columns:56px 34px minmax(0,1fr) auto;gap:0 9px}.dt{width:34px;height:34px}.dr .t{font-size:12px}.quick.line{grid-template-columns:56px minmax(0,1fr);column-gap:9px}.stayline{grid-template-columns:56px minmax(0,1fr) auto;column-gap:9px}}
 /* calendar */
 #view.cal{max-width:none;padding-bottom:0}
 .board{--tw:min(236px,62vw);--cw:min(204px,max(56vw,192px));display:grid;position:relative;overflow-x:auto;overscroll-behavior-x:contain;margin:14px calc(var(--gr)*-1) 0 calc(var(--gl)*-1);padding:0 var(--gr) 0 var(--gl);height:calc(100dvh - var(--st) - 214px);min-height:calc(360px + var(--dock))}
@@ -689,6 +708,8 @@ body.dragging .band{pointer-events:none}
 @media (min-width:1200px){
   #view.overview,#view.budget{max-width:1080px}
   .ov{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:34px;align-items:start}.ov>.stack+.stack{margin-top:0}
+  .ov.today{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:'day side' 'trip trip' 'due next';gap:40px 48px}.ov.today.calm{grid-template-areas:'day side' 'trip trip' 'next next'}
+  .a-day{grid-area:day}.a-side{grid-area:side}.a-trip{grid-area:trip}.a-due{grid-area:due}.a-next{grid-area:next}
   .mny{grid-template-columns:repeat(2,minmax(0,1fr))}
   .planw .rail{background:none;box-shadow:inset 0 0 0 1px var(--border);padding:16px 8px 8px}.rail h3,.rail p{padding:0 10px}
   .planw .rail .list{background:none;box-shadow:none;border-radius:12px;margin:0;padding:0}.rail .it{padding:10px;gap:10px;align-items:flex-start}
@@ -1540,6 +1561,7 @@ function route(){
   if(R.trip!==was.trip){UI=freshUI();if(R.trip)LS.set('wtn4-last',R.trip);enter(R.trip)}
   else if(moved)UI.q=UI.st='';
   if(UI.next){UI.st=UI.next;UI.next=''}
+  UI.day=R.view==='overview'&&m?.[3]||'';
   render();
   if(moved){scrollTo(0,0);$('#view').focus({preventScroll:true})}
   if(R.view==='plan'){const ds=days(T()),d=ds.includes(m?.[3])?m[3]:moved&&!UI.st&&ds.includes(today())?today():null;if(d)jumpDay(d,false)}
@@ -1617,9 +1639,13 @@ addEventListener('resize',()=>{if(big()!==wasBig){wasBig=big();softRender()}});
 // sidebar (or the row of trips on a phone) already says where you are.
 function hero(t,d,slim,tools=''){
   if(slim)return`<header class="ph"><h1>${VIEWS[R.view==='ideas'&&!big()?'plan':R.view].label}</h1>${tools}</header>`;
-  const who=crew(t,d).filter(m=>m.p),stops=days(t).length>1?[]:dests(t).map(x=>x.split(',')[0]); // with dates, the trip line names the places
+  const stops=days(t).length>1?[]:dests(t).map(x=>x.split(',')[0]); // with dates, the trip line names the places
   return`<header class="tp"><div><p class="when">${esc(fRange(t.start_date,t.end_date))}<span>${esc(countdown(t))}</span></p><h1>${esc(t.name)}</h1>${stops.length?`<p class="route">${stops.map(esc).join(ic('chev'))}</p>`:''}</div>
-    <div class="tp-r">${who.length>1?`<a class="faces" href="${href(t.id,'people')}" aria-label="${plural(who.length,'person','people')} on this trip">${who.slice(0,4).map(m=>ava(m.p)).join('')}${who.length>4?`<span class="ava">+${who.length-4}</span>`:''}</a>`:''}${canEdit(t)?`<button class="btn" data-act="editTrip">${ic('notes')}Edit trip</button>`:''}</div></header>`;
+    ${tripTools(t,d)}</header>`;
+}
+function tripTools(t,d){
+  const who=crew(t,d).filter(m=>m.p);
+  return`<div class="tp-r">${who.length>1?`<a class="faces" href="${href(t.id,'people')}" aria-label="${plural(who.length,'person','people')} on this trip">${who.slice(0,4).map(m=>ava(m.p)).join('')}${who.length>4?`<span class="ava">+${who.length-4}</span>`:''}</a>`:''}${canEdit(t)?`<button class="btn" data-act="editTrip">${ic('notes')}Edit trip</button>`:''}</div>`;
 }
 
 /* ═══════════════════════════════════════════════
@@ -1712,29 +1738,60 @@ function dueRow(x,edit){
   const when=x.kind==='stay'&&x.date&&s.check_out>s.check_in?`${plural(diffDays(s.check_in,s.check_out),'night')} from ${fDay(x.date)}`:[x.date&&fDay(x.date),x.time&&fTime(x.time)].filter(Boolean).join(', ');
   return`<div class="due"><button class="due-b" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span class="gi" style="color:var(${tint4(x)})">${ic(x.i)}</span><span class="tx"><b>${esc(x.title)}</b>${when?`<small>${esc(when)}</small>`:''}${left>=0?`<small class="dl">Free to cancel until ${fDay(s.cancel_by)}${left===0?', that’s today':left===1?', that’s tomorrow':left<=14?`, ${left} days left`:''}</small>`:''}</span>${x.cost?`<span class="amt">${money(x.cost,x.cur)}</span>`:''}</button>${edit?`<button class="btn cf" data-act="confirm" data-kind="${x.kind}" data-id="${x.id}" aria-label="Confirm ${esc(x.title)}">Confirm</button>`:''}</div>`;
 }
+/* While the trip is on, Overview opens on the day itself: what's next, where to sleep,
+   who to call. Another day is a tap away on the strip; everything about the trip as a
+   whole follows underneath. */
+const onDay=t=>{const ds=days(t),now=today();return ds.includes(now)?ds.includes(UI.day)?UI.day:now:''};
+function sosFor(t,d,date){ // the numbers for where that day is, which on a longer trip may be another country
+  const p=placeOf(t,d,date),c=p.includes(',')?p.split(',').pop().trim():'',e=emergencyInfo(EMERGENCY_ALIAS[c.toLowerCase()]?c:t.country);
+  return e?e.emerg?[['Emergency',e.emerg]]:[['Police',e.police],['Ambulance',e.amb]].filter(x=>x[1]):[];
+}
+function dayRow(x,edit,o){
+  const drag=edit&&x.kind==='event'&&!o.mark;
+  return`<div class="itw dr${drag?' drag':''}${o.cls?' '+o.cls:''}"${drag?` data-drag="event" data-id="${x.id}"`:''}><button class="dr-b" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span class="t">${x.time?fTime(x.time):o.any?'Anytime':''}</span><span class="dt" style="--c:var(${o.mark?'--dim':tint4(x)})">${ic(x.i)}</span><span class="tx"><b>${esc(x.title)}</b>${x.where||x.cost||o.talk?`<small>${x.where?`<span>${esc(x.where)}</span>`:''}${x.cost?`<span class="amt">${money(x.cost,x.cur)}</span>`:''}${o.talk||''}</small>`:''}</span>${x.status==='tentative'?MARK.tentative:''}</button></div>`;
+}
+function dayView(t,d,day,all,edit,time){
+  const ds=days(t),isNow=day===today(),city=placeOf(t,d,day).split(',')[0],its=all.filter(x=>x.date===day),nx=isNow?its.find(x=>x.time&&x.time>=time):null;let any=false;
+  const rows=[...its,...marks(d,day).map(m=>({...m,title:m.text,mark:1}))].sort((a,b)=>a.sort.localeCompare(b.sort));
+  const list=rows.map(x=>{const first=!x.time&&x.sort==='99'&&!any;if(first)any=true;return dayRow(x,edit,{mark:x.mark,any:first,talk:x.mark?'':chatter(d,x.kind,x.id),cls:x===nx?'next':isNow&&x.time&&x.time<time?'past':''})}).join('');
+  const bed=nightAt(d,day),ride=!bed&&nightRide(d,day),q=bed&&whereQ(t,bed),sos=sosFor(t,d,day);
+  const stay=bed?`<div class="stayline">${ic('stay')}<button data-act="open" data-kind="stay" data-id="${bed.id}"><span>Staying at <b>${esc(bed.name)}</b></span>${bed.address?`<small>${esc(bed.address)}</small>`:''}</button><span class="sl-a">${q?`<a class="ib" href="${esc(mapsUrl(q))}" target="_blank" rel="noopener" aria-label="Directions to ${esc(bed.name)}">${ic('go')}</a>`:''}${telOf(bed.phone)?`<a class="ib" href="tel:${telOf(bed.phone)}" aria-label="Call ${esc(bed.name)}">${ic('phone')}</a>`:''}</span></div>`
+    :ride?`<div class="stayline">${ic(mode(ride).i)}<button data-act="open" data-kind="flight" data-id="${ride.id}"><span>Overnight on <b>${esc(`${ride.from_airport||'?'} → ${ride.to_airport||'?'}`)}</b></span></button></div>`
+    :edit&&day!==ds.at(-1)&&day>=today()?`<div class="stayline">${ic('stay')}<button data-act="add" data-kind="stay" data-date="${day}"><span>No bed yet for ${isNow?'tonight':'this night'}. <b>Add one</b></span></button></div>`:'';
+  return{
+    head:`${strip(ds,new Set([...all.map(x=>x.date),...ds.filter(x=>marks(d,x).length)]),edit,day)}<header class="dh"><h1>${fLong(day)}</h1><p><span>Day ${ds.indexOf(day)+1} of ${ds.length}</span>${city?`<span>${esc(city)}</span>`:''}<span class="wx" data-wx="${day}"></span>${sos.length?`<span class="sos-l">${sos.map(([l,n])=>`<a href="tel:${telOf(n.split('/')[0])}" aria-label="Call ${l.toLowerCase()}, ${esc(n)}">${ic(l==='Ambulance'?'hospital':'emergency')}${l} ${esc(n)}</a>`).join('')}</span>`:''}</p></header>`,
+    body:`<section class="a-day" aria-label="${fLong(day)}">${list||`<p class="mut">${isNow?'Wide open. Nothing planned today.':'Wide open. Nothing planned yet.'}</p>`}
+      ${edit?`<form class="quick line" data-submit="quick" data-kind="plan" data-date="${day}">${ic('plus')}<div class="ql"><input name="q" placeholder="Add a plan, like Dinner 8pm" aria-label="Add a plan for ${fLong(day)}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><button class="ib" aria-label="Add">${ic('plus')}</button></div><div class="hint" aria-live="polite"></div></form>`:''}${stay}</section>`};
+}
 V.overview=(t,d)=>{
-  const edit=canEdit(t),all=items(t,d),now=today(),ds=days(t),on=ds.includes(now),over=isPast(t),time=new Date().toTimeString().slice(0,5);
+  const edit=canEdit(t),all=items(t,d),now=today(),ds=days(t),day=onDay(t),over=isPast(t),time=new Date().toTimeString().slice(0,5);
   // nothing to confirm about days that have gone. The nearest deadline first, then travel and beds: they sell out.
   const due=x=>x.kind==='stay'&&x.x.cancel_by>=now?x.x.cancel_by:'9',rank=x=>x.kind==='event'?1:0;
   const dec=over?[]:all.filter(x=>x.status==='tentative'&&(!x.date||x.date>=now)).sort((a,b)=>due(a).localeCompare(due(b))||rank(a)-rank(b)),top=dec.slice(0,4);
-  const next=all.filter(x=>x.date&&(on?x.date>now:x.date>=now)&&x.status!=='idea');
+  const next=all.filter(x=>x.date&&(day?x.date>now:x.date>=now)&&x.status!=='idea');
   const cur=UI.cur||t.currency||'$',every=expenses(t,d,cur),ex=every.filter(x=>!x.mixed),sum=ex.reduce((a,x)=>a+x.amt,0),done=ex.filter(x=>x.booked).reduce((a,x)=>a+x.amt,0),say=every.length===ex.length?stand(shares(ex),cur):'';
   const pk=d.packItems,left=pk.filter(x=>!x.packed);
-  return`${hero(t,d)}${tripLine(t,d)}
-  ${over?'':nudges(reminders(t,d).filter(r=>!(r.kind==='stay'&&top.some(x=>x.id===r.ref))))}
-  ${!ds.length&&edit?`<section class="blank" style="margin-top:20px">${ic('plan')}<h2>When are you going?</h2><p>Add your dates and you can plan day by day.</p><button class="btn go" data-act="editTrip">Set the dates</button></section>`:''}
-  <div class="ov"><div class="stack">
-  ${on?`<section>${title(`Today <small class="wx" data-wx="${now}"></small>`,`<a class="more-l" href="${href(t.id,'plan',now)}">Open in plan${ic('chev')}</a>`)}${dayList(t,d,now,all.filter(x=>x.date===now),{time})||'<p class="mut">Wide open. Nothing planned today.</p>'}</section>`:''}
-  ${dec.length?`<section>${title('Still to confirm',dec.length>4?`<button class="more-l" data-act="decide">All ${dec.length}${ic('chev')}</button>`:'')}<div class="dues">${top.map(x=>dueRow(x,edit)).join('')}</div></section>`:''}
-  ${over?'':`<section>${title(on?'After today':'First up')}${next.length?`<div class="list flat">${next.slice(0,3).map(x=>itemCard(x,{date:true})).join('')}</div>`:`<p class="mut">${on?'That’s the last of it. Safe travels home.':edit?'Nothing on the calendar yet. Add a flight, a place to stay, or just an idea.':'Nothing on the calendar yet.'}</p>`}</section>`}
-  </div><div class="stack">
+  // a deadline further off waits its turn under Still to confirm. Today's and tomorrow's come first, at the top.
+  const soon=r=>!!r.by&&diffDays(now,r.by)<2,warn=over?[]:reminders(t,d).filter(r=>r.kind!=='stay'||soon(r)||!top.some(x=>x.id===r.ref)).sort((a,b)=>soon(b)-soon(a));
+  const settle=dec.length?`<section class="a-due">${title('Still to confirm',dec.length>4?`<button class="more-l" data-act="decide">All ${dec.length}${ic('chev')}</button>`:'')}<div class="dues">${top.map(x=>dueRow(x,edit)).join('')}</div></section>`:'';
+  const after=over?'':`<section class="a-next">${title(day?'After today':'First up')}${next.length?`<div class="list flat">${next.slice(0,3).map(x=>itemCard(x,{date:true})).join('')}</div>`:`<p class="mut">${day?'That’s the last of it. Safe travels home.':edit?'Nothing on the calendar yet. Add a flight, a place to stay, or just an idea.':'Nothing on the calendar yet.'}</p>`}</section>`;
+  const side=`<div class="stack a-side">
   <section>${title('Money',sum?`<a class="more-l" href="${href(t.id,'budget')}">Budget${ic('chev')}</a>`:'')}${sum?`<p class="big">${money(sum,cur,1)}</p>${bar(done,sum-done,sum)}<div class="key"><span>Confirmed ${money(done,cur,1)}</span><span class="p">To confirm ${money(sum-done,cur,1)}</span></div>${say?`<p class="say">${say}.</p>`:''}`:'<p class="mut">Add a price to anything and it adds up here.</p>'}</section>
   ${over||(!pk.length&&!edit)?'':`<section class="pkc">${title('Packing',pk.length?`<a class="more-l" href="${href(t.id,'packing')}">${left.length?`${left.length} left`:'All packed'}${ic('chev')}</a>`:'')}${pk.length?left.slice(0,4).map(x=>packRow(x,edit)).join(''):`<div class="pick">${packChips()}</div>`}</section>`}
-  </div></div>`;
+  </div>`;
+  if(day){
+    const v=dayView(t,d,day,all,edit,time);
+    return`${v.head}${day===now?nudges(warn):''}<div class="ov today${settle?'':' calm'}">${v.body}
+    <section class="a-trip"><div class="sect-h"><div><h2>${esc(t.name)}</h2><p class="when">${esc(fRange(t.start_date,t.end_date))}</p></div>${tripTools(t,d)}</div>${tripLine(t,d)}</section>${settle}${after}${side}</div>`;
+  }
+  return`${hero(t,d)}${tripLine(t,d)}
+  ${nudges(warn)}
+  ${!ds.length&&edit?`<section class="blank" style="margin-top:20px">${ic('plan')}<h2>When are you going?</h2><p>Add your dates and you can plan day by day.</p><button class="btn go" data-act="editTrip">Set the dates</button></section>`:''}
+  <div class="ov"><div class="stack">${settle}${after}</div>${side}</div>`;
 };
 const bar=(a,b,max)=>`<div class="bar2" aria-hidden="true">${a>0?`<i style="width:${a/max*100}%"></i>`:''}${b>.5?`<i class="pot" style="width:${b/max*100}%"></i>`:''}</div>`;
-AFTER.overview=(t,d)=>{weatherAll(t,d);const n=$('.tl-d.now'),l=$('.tl');if(n&&lineAt!==t.id){lineAt=t.id;l.scrollLeft=n.offsetLeft-l.clientWidth/3}};
-let lineAt=''; // on a long trip, open the line at today, once
+AFTER.overview=(t,d)=>{weatherAll(t,d);const s=$('#strip'),o=$('#strip [aria-current]'),k=t.id+onDay(t);if(o&&stripAt!==k){stripAt=k;s.scrollLeft=o.offsetLeft-s.clientWidth/2+o.offsetWidth/2}const n=$('.tl-d.now'),l=$('.tl');if(n&&lineAt!==t.id){lineAt=t.id;l.scrollLeft=n.offsetLeft-l.clientWidth/3}};
+let lineAt='',stripAt=''; // on a long trip, open the line at today, once
 
 function reminders(t,d){
   const out=[],now=Date.now(),td=today();
@@ -1745,7 +1802,7 @@ function reminders(t,d){
   });
   d.stays.forEach(s=>{
     if(!s.cancel_by)return;const n=diffDays(td,s.cancel_by);
-    if(n>=0&&n<=7)out.push({id:`cxl|${s.id}|${s.cancel_by}`,kind:'stay',ref:s.id,i:'stay',msg:`Free cancellation at ${s.name} ends ${n===0?'today':n===1?'tomorrow':fDay(s.cancel_by)}`});
+    if(n>=0&&n<=7)out.push({id:`cxl|${s.id}|${s.cancel_by}`,kind:'stay',ref:s.id,by:s.cancel_by,i:'stay',msg:`Free cancellation at ${s.name} ends ${n===0?'today':n===1?'tomorrow':fDay(s.cancel_by)}`});
   });
   if(isOwner(t)&&t.end_date&&!isPast(t))d.travelers.forEach(p=>{ // many countries want 6 months left on a passport
     if(!p.passport_expiry)return;const lim=D12(t.end_date);lim.setMonth(lim.getMonth()+6);
@@ -1771,6 +1828,7 @@ function filterBar(t){
 }
 const findBtn=()=>`<button class="ib" data-act="find" aria-label="Search this trip" aria-pressed="${!!(UI.find||UI.q)}">${ic('search')}</button>`;
 const quickHTML=(kind,ph,btn)=>`<form class="quick" data-submit="quick" data-kind="${kind}"><div class="qrow"><input name="q" placeholder="${ph}" aria-label="${ph}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><button class="btn go">${ic(kind==='idea'?'idea':'plus')}${btn}</button></div><div class="hint" aria-live="polite"></div></form>`;
+const strip=(ds,has,edit,cur)=>ds.length>1?`<div id="stripWrap"${cur?' class="loose"':''}><div id="strip" data-keep="strip" role="group" aria-label="Jump to a day">${ds.map(x=>`<button class="dchip${has.has(x)?' has':''}${x===today()?' now':''}" data-act="day" data-day="${x}" aria-label="${fLong(x)}"${x===cur?' aria-current="true"':''}${edit?` data-drop="${x}"`:''}>${fD(x,{weekday:'short'})}<b>${+x.slice(8)}</b><i></i></button>`).join('')}${edit?`<button class="dchip tray" data-act="toIdeas" data-drop="">${ic('idea')}Ideas</button>`:''}</div></div>`:'';
 function dayList(t,d,date,its,o={}){
   const isNow=date===today(),now=new Date().toTimeString().slice(0,5),nx=isNow?its.find(x=>x.time&&x.time>=now):null;
   const rows=[...its.map(x=>({s:x.sort,h:itemCard(x,{drag:o.drag,talk:chatter(d,x.kind,x.id),cls:x===nx?'next':isNow&&x.time&&x.time<now?'past':''})})),...(o.plain?[]:marks(d,date)).map(m=>({s:m.sort,h:`<button class="slimr" data-act="open" data-kind="${m.kind}" data-id="${m.id}">${ic(m.i)}<span>${esc(m.text)}${m.time?`, ${fTime(m.time)}`:''}</span></button>`}))].sort((a,b)=>a.s.localeCompare(b.s));
@@ -1817,10 +1875,10 @@ function planTools(t,d){ // on phones, Ideas is the third way to look at the pla
 }
 V.plan=(t,d)=>{
   if(asCal(t))return`${hero(t,d,1,planTools(t,d))}${filterBar(t)}<div id="list">${board(t,d)}</div>`;
-  const ds=days(t),edit=canEdit(t),its=items(t,d),has=new Set(its.map(x=>x.date)),ideas=loose(t,d),now=today();
+  const ds=days(t),edit=canEdit(t),its=items(t,d),has=new Set(its.map(x=>x.date)),ideas=loose(t,d);
   const rail=its.filter(x=>x.kind==='event'&&ideas.includes(x.x));
   return`${hero(t,d,1,planTools(t,d))}<div class="planw"><div>${edit?quickHTML('plan',ds.length?'Dinner 8pm Friday, or just an idea':'Type an idea','Add'):''}${filterBar(t)}
-    ${ds.length>1?`<div id="stripWrap"><div id="strip" data-keep="strip" role="group" aria-label="Jump to a day">${ds.map(x=>`<button class="dchip${has.has(x)?' has':''}${x===now?' now':''}" data-act="day" data-day="${x}" aria-label="${fLong(x)}"${edit?` data-drop="${x}"`:''}>${fD(x,{weekday:'short'})}<b>${+x.slice(8)}</b></button>`).join('')}${edit?`<button class="dchip tray" data-act="toIdeas" data-drop="">${ic('idea')}Ideas</button>`:''}</div></div>`:''}
+    ${strip(ds,has,edit)}
     <div id="list">${planList(t,d)}</div></div>
     <aside class="rail"${edit?' data-drop=""':''}><h3>Ideas</h3><p>${rail.length?edit?'Drag one onto a day, or drop a plan here to take it off the calendar.':'Things the group might do.':edit?'Nothing waiting. Drop a plan here to take it off the calendar.':'No ideas yet.'}</p><div class="list" data-keep="rail">${rail.map(x=>itemCard({...x,cost:0},{drag:edit,bare:1})).join('')}</div></aside></div>`;
 };
@@ -1832,6 +1890,7 @@ function drawList(){ // redraw results while the search box keeps its focus
   el.innerHTML=R.view==='ideas'?ideaList(t,d):$('.board')?board(t,d):planList(t,d);AFTER[R.view]?.(t,d);
 }
 let WANT=null; // a day to jump to once the trip has loaded
+function setDay(x){UI.day=x;history.replaceState({},'',href(R.trip,'overview',x===today()?'':x));render();scrollTo(0,0)} // on Overview, the strip swaps the day in place
 function jumpDay(x,smooth=true){
   if(!TD[R.trip]?.loaded){WANT=x;return}
   if($('.board'))return colTo(x,smooth);
@@ -1950,8 +2009,9 @@ function startDrag(){
   moveDrag();DRAG.raf=requestAnimationFrame(edge);
 }
 function moveDrag(){
-  const d=DRAG;d.g.style.translate=`${d.x-d.ox}px ${d.y-d.oy}px`;
-  const o=document.elementFromPoint(d.x,d.y)?.closest('[data-drop]')||null;if(o===d.over)return;
+  const d=DRAG,o=document.elementFromPoint(d.x,d.y)?.closest('[data-drop]')||null,s=o?.closest('#stripWrap');
+  d.g.style.translate=`${d.x-d.ox}px ${s?s.getBoundingClientRect().bottom+6:d.y-d.oy}px`; // over the days it hangs below them, so you can see which one you're on
+  if(o===d.over)return;
   d.over?.classList.remove('over');o?.classList.add('over');d.over=o;
 }
 function edge(){ // held near an end: run the day strip sideways, or the page up and down
@@ -2499,6 +2559,7 @@ SUBMIT.form=async f=>{
 SUBMIT.quick=async f=>{
   const v=f.q.value.trim();if(!v)return;const t=T(),kind=f.dataset.kind,typed=parseQuick(v,t);
   const o=kind==='idea'&&(typed.date||typed.time)?{title:v,category:typed.category}:typed; // on Ideas, words like "Friday" are just part of the name
+  if(kind!=='idea'&&!o.date&&f.dataset.date)o.date=f.dataset.date; // typed under a day, so it's for that day
   const g=o.date||o.category!=='activity'?o.category:'idea';
   f.q.value='';quickHint(f);
   if(!await save('event',{title:o.title,category:g,date:o.date||null,time:o.time||null,location:o.location||null,cost:o.cost||null,currency:t.currency||'$',confirmed:false,...(S.dests&&UI.dest!=='all'?{region:UI.dest}:{})})){f.q.value=v;return}
@@ -2577,14 +2638,14 @@ const ACT={
   },
   dest(el){UI.dest=el.dataset.v;render()},clearSt(){UI.st='';render()},clearQ(){UI.q='';render();$('#q')?.focus()},
   empty(){const y=scrollY;UI.empty=!UI.empty;render();scrollTo(0,y)},
-  day:el=>jumpDay(el.dataset.day),toIdeas:()=>go(href(R.trip,'ideas')),
+  day:el=>R.view==='overview'?setDay(el.dataset.day):jumpDay(el.dataset.day),toIdeas:()=>go(href(R.trip,'ideas')),
   open:el=>openItem(el.dataset.kind,el.dataset.id),
   add(el){
     const k=el.dataset.kind;if(k)return formSheet(k,k==='stay'&&el.dataset.date?{check_in:el.dataset.date}:{});
     const v=R.view,ds=days(T());
     if(v==='packing')return formSheet('pack',{},{pick:1});if(v==='budget')return formSheet('budget',{},{pick:1});if(v==='bookings')return formSheet('flight',{},{pick:1});
     // on the plan, the day you're reading; during the trip, today; otherwise it starts as an idea
-    const date='date'in el.dataset?el.dataset.date:v==='plan'?$('#strip [aria-current]')?.dataset.day:v==='overview'&&ds.includes(today())?today():null;
+    const date='date'in el.dataset?el.dataset.date:v==='plan'?$('#strip [aria-current]')?.dataset.day:v==='overview'?onDay(T()):null;
     formSheet('event',{date:date||null},{pick:1,auto:1});
   },
   type(el){ // switch kinds without losing what's typed
