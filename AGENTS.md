@@ -35,9 +35,10 @@ hypothetical one.
   scripts name real trips and were readable by anyone until December 2026.
 - **Offline:** `sw.js` service worker + a `localStorage` data cache + an outbox
   of pending writes.
-- **Vendored:** `supabase.js` (the client) and `vendor/leaflet/` (maps, lazy
-  loaded only when the Map tab opens). Both self-hosted on purpose — do not
-  swap them for CDN links, the CSP forbids it.
+- **Vendored:** `supabase.js` (the client), `vendor/leaflet/` (maps, lazy
+  loaded only when the Map tab opens) and `vendor/fonts/` (Inter, Cormorant Garamond, and
+  the logo's letters cut from Fraunces). All self-hosted on purpose — do not
+  swap them for CDN or Google Fonts links, the CSP forbids it.
 
 ### One app, and one leftover page
 
@@ -115,6 +116,14 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   keep it.
 - Weather fills any element with `data-wx="<date>"` (`data-short` for the calendar's narrow
   headings). Forecasts only reach 16 days ahead, so later trips show none yet.
+- **Computers have two menus, by request.** `#bar` is the slim one with every section; `#side`
+  is the panel beside it, whose content follows the section you're in (`panel()`): days and
+  places in Plan, amounts in Budget, the list's groups in Packing. The panel holds the
+  page's own filters, so `duo()` leaves those chips and the row of days out of the page there;
+  phones, tablets and Mainframe still get them. The sizes are Mainframe's: change both.
+  `dayBar()` is whichever of the two calendars is showing, for `spy()` and dragging.
+- **Inside Mainframe there is no `#bar`**, because Mainframe's own slim menu is in that spot.
+  The panel lists the sections instead.
 - Phones and tablets have **no row of trips**, by request. `tripBtn()` is the trip's name
   with a round arrow after it; it opens a dropdown of trips (`ACT.trips`), which is the
   ordinary sheet with a `drop` class, so Back, Escape and tapping away all close it.
