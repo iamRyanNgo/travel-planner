@@ -3,7 +3,8 @@
     { "source": "/admin", "destination": "/index.html" },
     { "source": "/guide", "destination": "/index.html" },
     { "source": "/v2", "destination": "/v2.html" },
-    { "source": "/v3", "destination": "/v3.html" }
+    { "source": "/v3", "destination": "/v3.html" },
+    { "source": "/v4", "destination": "/v4.html" }
   ],
   "headers": [
     {
@@ -45,6 +46,18 @@
     },
     {
       "source": "/v3.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/v4",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/v4.html",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache" }
       ]

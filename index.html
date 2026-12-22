@@ -709,9 +709,9 @@ button,a{touch-action:manipulation}
 .mob-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;font-size:14px;font-weight:500;color:var(--text);background:none;border:none;border-radius:9px;cursor:pointer;text-align:left;font-family:inherit;line-height:1;transition:.12s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .mob-menu-item:active{background:var(--panel2)}
 .mob-menu-item.danger{color:var(--coral)}
-.ver-row{display:flex;align-items:center;gap:10px;padding:5px 6px 5px 14px;font-size:14px;font-weight:500;color:var(--text)}
+.ver-row{display:flex;align-items:center;gap:10px;white-space:nowrap;padding:5px 6px 5px 14px;font-size:14px;font-weight:500;color:var(--text)}
 .ver-seg{display:flex;gap:2px;margin-left:auto;padding:3px;border-radius:10px;background:var(--panel2)}
-.ver-seg button{min-height:34px;padding:0 11px;border:none;border-radius:8px;background:none;color:var(--muted);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.ver-seg button{min-height:36px;min-width:36px;padding:0 9px;border:none;border-radius:8px;background:none;color:var(--muted);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
 .ver-seg button[aria-pressed="true"]{background:var(--border2);color:var(--text)}
 
 /* ── People dropdown (nav bar) ── */
@@ -850,12 +850,12 @@ button,a{touch-action:manipulation}
   textarea{border:none;resize:none;padding:0;font-size:11px;color:#333}
 }
 </style>
-<!-- Someone who pressed "Continue with Google" on /v2 or /v3 but was sent back here
+<!-- Someone who pressed "Continue with Google" on /v2, /v3 or /v4 but was sent back here
      (Supabase only returns to addresses on its allow-list): pass them along. -->
-<script>(function(){try{if(location.pathname!=='/'||!/access_token=|[?&]code=/.test(location.href))return;var to='',at=0;[['wtn2-return','/v2'],['wtn3-return','/v3']].forEach(function(x){var r=+localStorage.getItem(x[0]);if(!r)return;localStorage.removeItem(x[0]);if(Date.now()-r<6e5&&r>at){at=r;to=x[1]}});if(to)location.replace(to+location.search+location.hash)}catch(e){}}())</script>
+<script>(function(){try{if(location.pathname!=='/'||!/access_token=|[?&]code=/.test(location.href))return;var to='',at=0;[['wtn2-return','/v2'],['wtn3-return','/v3'],['wtn4-return','/v4']].forEach(function(x){var r=+localStorage.getItem(x[0]);if(!r)return;localStorage.removeItem(x[0]);if(Date.now()-r<6e5&&r>at){at=r;to=x[1]}});if(to)location.replace(to+location.search+location.hash)}catch(e){}}())</script>
 <!-- Home-screen app: open in the version picked in the menu. Once per launch, on the
      bare address only, so links, sign-in returns and Back are never redirected. -->
-<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var v=localStorage.getItem('wtn-version');if(!/^\/(v2|v3)?$/.test(v||'')||!/^\/(v2|v3)?$/.test(location.pathname)||v===location.pathname||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
+<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var v=localStorage.getItem('wtn-version');if(!/^\/(v2|v3|v4)?$/.test(v||'')||!/^\/(v2|v3|v4)?$/.test(location.pathname)||v===location.pathname||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
 <script>(function(){try{if(localStorage.getItem('wtn-theme')==='light')document.documentElement.dataset.theme='light';}catch(e){}}());</script>
 </head>
 <body>
@@ -1780,7 +1780,7 @@ async function switchVersion(v){
   location.href=v+(CUR.view==='trip'&&CUR.tripId?'#/t/'+CUR.tripId:'');
 }
 function buildMobMenu(){
-  const versionItem=`<div class="ver-row"><span>✨ Version</span><div class="ver-seg" role="group" aria-label="Version">${[['/','Classic'],['/v2','V2'],['/v3','V3']].map(([v,l])=>`<button onclick="switchVersion('${v}')" aria-pressed="${v==='/'}">${l}</button>`).join('')}</div></div>`;
+  const versionItem=`<div class="ver-row"><span>✨ Version</span><div class="ver-seg" role="group" aria-label="Version">${[['/','Classic'],['/v2','V2'],['/v3','V3'],['/v4','V4']].map(([v,l])=>`<button onclick="switchVersion('${v}')" aria-pressed="${v==='/'}">${l}</button>`).join('')}</div></div>`;
   const isLight=document.documentElement.dataset.theme==='light';
   const themeItem=`<button class="mob-menu-item" onclick="closeMobMenu();toggleTheme()">${isLight?'🌙':'☀️'} ${isLight?'Dark mode':'Light mode'}</button>`;
   if(CUR.view==='trip'){
@@ -4967,9 +4967,10 @@ function toggleMobMenu(e){
     const trigger=e.currentTarget||e.target.closest('.user-chip');
     const r=trigger.getBoundingClientRect();
     drop.style.top=(r.bottom+8)+'px';
-    drop.style.right=(window.innerWidth-r.right)+'px';
     drop.style.left='auto';
     drop.classList.remove('hidden');
+    // line up with the profile button, but never run off the left of a phone
+    drop.style.right=Math.max(8,Math.min(window.innerWidth-r.right,window.innerWidth-drop.offsetWidth-8))+'px';
   }else{
     drop.classList.add('hidden');
   }

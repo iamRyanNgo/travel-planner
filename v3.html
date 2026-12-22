@@ -19,7 +19,7 @@
 <script>try{var th=JSON.parse(localStorage.getItem('wtn3-theme'))}catch(e){}document.documentElement.dataset.theme=th||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
 <!-- Home-screen app: open in the version picked in the menu. Once per launch, on the
      bare address only, so links, sign-in returns and Back are never redirected. -->
-<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var v=localStorage.getItem('wtn-version');if(!/^\/(v2|v3)?$/.test(v||'')||!/^\/(v2|v3)?$/.test(location.pathname)||v===location.pathname||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
+<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var v=localStorage.getItem('wtn-version');if(!/^\/(v2|v3|v4)?$/.test(v||'')||!/^\/(v2|v3|v4)?$/.test(location.pathname)||v===location.pathname||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
 <style>
 /* ═══ WhereToNext 3 ═══
    A travel journal: cream paper, deep teal ink, coral for the one thing you do
@@ -1659,7 +1659,7 @@ function menuHTML(t){
   return`${REQUESTS.length?`<button class="nudge" data-act="requests" style="margin-bottom:12px">${ic('bell')}<span>${plural(REQUESTS.length,'person is','people are')} waiting for access</span></button>`:''}
   <div class="rows">${t&&canEdit(t)?row('editTrip','set','Trip settings','Dates, cover, currency, contacts'):''}${t?row('ics','down','Add to calendar','Saves a file your calendar can open'):''}${t&&'Notification'in window&&Notification.permission==='default'?row('notify','bell','Turn on reminders','Check-in, cancellation and passport dates'):''}${INSTALL?row('install','down','Install the app'):''}</div>
   <div class="f" style="margin:18px 0"><span class="lb">Appearance</span><div class="seg3">${[['','Match device'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div></div>
-  <div class="f" style="margin:18px 0"><span class="lb">Version</span><div class="seg3">${[['/','Classic'],['/v2','Version 2'],['/v3','Version 3']].map(([v,l])=>`<button data-act="version" data-v="${v}" aria-pressed="${v===HOME}">${l}</button>`).join('')}</div><small class="cap">Same trips, different look. Printing, imports and exports are on Classic.</small></div>
+  <div class="f" style="margin:18px 0"><span class="lb">Version</span><div class="seg3">${[['/','Classic'],['/v2','V2'],['/v3','V3'],['/v4','V4']].map(([v,l])=>`<button data-act="version" data-v="${v}" aria-pressed="${v===HOME}">${l}</button>`).join('')}</div><small class="cap">Same trips, different look. Printing, imports and exports are on Classic.</small></div>
   <div class="rows">${link('/guide','book','Handbook','How everything works')}${row('signOut','out','Sign out',esc(ME?.name||ME?.email||''))}</div>`;
 }
 
@@ -2410,7 +2410,7 @@ const ACT={
     if(ok){const{error}=await DB.from('wtn_profiles').update({approved:true}).eq('id',r.user_id);if(error)return oops('Couldn’t approve',error)}
     const{error}=await DB.from('wtn_access_requests').update({status:ok?'approved':'rejected',reviewed_at:new Date().toISOString()}).eq('id',r.id);if(error)return oops('Couldn’t save',error);
     REQUESTS=REQUESTS.filter(x=>x!==r);toast(ok?'Approved':'Declined');REQUESTS.length?requestSheet():closeSheet(true);softRender()},
-  // Same login and trips in all three versions, so this only changes the page.
+  // Same login and trips in every version, so this only changes the page.
   // The home-screen app reopens in the one picked here (launch script in <head>).
   async version(el){
     const v=el.dataset.v;if(v===HOME)return;

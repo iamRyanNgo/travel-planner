@@ -19,7 +19,7 @@
 <script>try{if(localStorage.getItem('wtn-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 <!-- Home-screen app: open in the version picked in the menu. Once per launch, on the
      bare address only, so links, sign-in returns and Back are never redirected. -->
-<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var v=localStorage.getItem('wtn-version');if(!/^\/(v2|v3)?$/.test(v||'')||!/^\/(v2|v3)?$/.test(location.pathname)||v===location.pathname||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
+<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var v=localStorage.getItem('wtn-version');if(!/^\/(v2|v3|v4)?$/.test(v||'')||!/^\/(v2|v3|v4)?$/.test(location.pathname)||v===location.pathname||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
 <style>
 /* ═══ WhereToNext 2 ═══
    Same palette and typefaces as DESIGN.md, with less of everything: one gold
@@ -1384,7 +1384,7 @@ function hubHTML(){
     ${others.slice(0,t?4:6).map(x=>tripRow(x,when(x))).join('')}
     <button class="trow" data-act="newTrip"><span class="cov" style="background:var(--soft);color:var(--gold)">${ic('plus')}</span><span class="tx"><b>New trip</b><small>Start planning</small></span></button>
   </div>
-  <div class="hub-ver"><span>Version</span><div class="seg" role="group" aria-label="Version">${[['/','Classic'],['/v2','V2'],['/v3','V3']].map(([v,l])=>`<button data-act="version" data-v="${v}" aria-pressed="${v===HOME}">${l}</button>`).join('')}</div></div>
+  <div class="hub-ver"><span>Version</span><div class="seg" role="group" aria-label="Version">${[['/','Classic'],['/v2','V2'],['/v3','V3'],['/v4','V4']].map(([v,l])=>`<button data-act="version" data-v="${v}" aria-pressed="${v===HOME}">${l}</button>`).join('')}</div></div>
   <div class="hub-foot">
     ${t&&canEdit(t)?`<button class="btn bare" data-act="editTrip">${ic('set')}Trip settings</button>`:''}
     ${t?`<button class="btn bare" data-act="ics">${ic('down')}Add to calendar</button>`:''}
@@ -1520,7 +1520,9 @@ function edge(){ // scroll the day strip or board when held near its ends
   if(d.kind==='event')for(const s of['#strip','.board']){
     const b=$(s);if(!b)continue;const r=b.getBoundingClientRect();
     if(d.y<r.top||d.y>r.bottom)continue;
-    const near=d.x<64?-(64-d.x):d.x>innerWidth-64?d.x-innerWidth+64:0;
+    // over the pinned Ideas column, stay put: an idea picked up there shouldn't run the days backwards
+    const tr=s==='.board'&&$('.col.tray'),l=tr&&getComputedStyle(tr).position==='sticky'?tr.getBoundingClientRect().right:0;
+    const near=l&&d.x<l?0:d.x<l+(l?56:64)?d.x-l-(l?56:64):d.x>innerWidth-64?d.x-innerWidth+64:0;
     if(near){b.scrollLeft+=near/4.5;moveDrag()}
   }
   d.raf=requestAnimationFrame(edge);
@@ -2301,7 +2303,7 @@ const ACT={
     if(ok){const{error}=await DB.from('wtn_profiles').update({approved:true}).eq('id',r.user_id);if(error)return oops('Couldn’t approve',error)}
     const{error}=await DB.from('wtn_access_requests').update({status:ok?'approved':'rejected',reviewed_at:new Date().toISOString()}).eq('id',r.id);if(error)return oops('Couldn’t save',error);
     REQUESTS=REQUESTS.filter(x=>x!==r);toast(ok?'Approved':'Declined');REQUESTS.length?requestSheet():closeSheet(true)},
-  // Same login and trips in all three versions, so this only changes the page.
+  // Same login and trips in every version, so this only changes the page.
   // The home-screen app reopens in the one picked here (launch script in <head>).
   async version(el){
     const v=el.dataset.v;if(v===HOME)return;

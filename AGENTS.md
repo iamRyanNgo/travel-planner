@@ -37,7 +37,7 @@ hypothetical one.
   loaded only when the Map tab opens). Both self-hosted on purpose — do not
   swap them for CDN links, the CSP forbids it.
 
-### Three versions of the app
+### Four versions of the app
 
 - **`index.html`** at `/` is the classic site, the one everybody uses.
 - **`v2.html`** at `/v2` is a redesign the user asked for alongside it, **not as a
@@ -46,12 +46,14 @@ hypothetical one.
 - **`v3.html`** at `/v3` is a third look, again **alongside** the others: cream
   paper, teal and coral, serif headings, a sidebar on computers and four tabs plus
   More on phones. It runs on v2's engine, so nearly everything below applies to it.
+- **`v4.html`** at `/v4` is the user's pick of the two: v3's layout, sidebar and
+  buttons in v2's charcoal and gold, with no pictures. It runs on v3's engine.
 
 **Switching between them.** Each menu has a Version selector (`switchVersion()` in the
 classic site, `ACT.version` in the others). It saves the pick in `wtn-version` and
-carries an open trip over as `#/t/<trip>`, which all three understand. A short script
+carries an open trip over as `#/t/<trip>`, which all of them understand. A short script
 at the top of each `<head>` reopens that version when the **installed** app launches,
-once per launch and only on a bare address; keep the three copies identical.
+once per launch and only on a bare address; keep the four copies identical.
 
 What differs in v2, so you don't port v1 habits into it:
 
@@ -84,7 +86,20 @@ What differs in v3 from v2:
   theme saved it follows the device.
 - Trips without a photo get a drawn landscape from `scene(gradient_idx)`, so the same
   number that picks a gradient in the other versions picks a scene here.
-- Shared code is copied between `v2.html` and `v3.html`. Fix a bug in **both**.
+- Shared code is copied between `v2.html`, `v3.html` and `v4.html`. Fix a bug in **all**.
+
+What differs in v4 from v3:
+
+- Charcoal by default; "light" is a **light gray, never white** (the user finds white
+  too bright). `wtn4-*` localStorage keys are its own, including `wtn4-theme`.
+- No covers, scenes or cover picker, by request. Trip settings still carry
+  `banner_url` and `gradient_idx` through a save, because the other versions use them.
+- Plan is a list or a calendar (`planAs()`, saved in `wtn4-plan`). `board()` is the
+  calendar: days side by side, Ideas pinned on the left, plans dragged between days.
+  The user asked for this one by name; keep it.
+- `whoPaid()` in Budget draws what each person paid against their fair share.
+- `--accent` is for words and thin marks, `--btn` for filled gold. In light gray they
+  are different golds, because the bright one can't be read as text.
 
 ### The other docs
 
