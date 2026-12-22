@@ -137,6 +137,12 @@ What differs in v4 from v3:
   is no separate floating +, because that covered prices.
 - `whoPaid()` in Budget says where you stand in a sentence, then draws it: solid is a
   person's own share, lighter is paid for others, hollow is still owed.
+- **Sizes are in rem, and 1rem grows with the monitor**: 16px on phones and laptops, 18 to
+  24px on bigger screens (see "Bigger monitors" at the end of the styles). Write new sizes
+  in rem, in inline styles too; px is only for hairlines and for positions measured in JS.
+  From 1800px every page shares one width, so nothing jumps between tabs; the calendar and
+  the map take all the room. `.halves` puts sections side by side there and does nothing
+  on smaller screens. The sidebar tightens in a short window so no section is hidden.
 - `--accent` is for words and thin marks, `--btn` for filled gold. In light gray they
   are different golds, because the bright one can't be read as text.
 
