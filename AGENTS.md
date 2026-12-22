@@ -151,7 +151,7 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
 | `DESIGN.md` | The visual design system — color tokens, typography, the "liquid glass" treatment, component specs. Read before any visual change. |
 | `MOBILE.md` | The mobile/PWA system — safe areas, bottom nav, gestures, service worker. Written to be portable to other projects. |
 | `supabase/wheretonext.sql` | The base schema: tables, RLS policies, triggers. |
-| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v18. v18 is the security one: run it again after re-running any older file. |
+| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v19. v18 is the security one: run it again after re-running any older file. v19 locks the empty tables an old copy of Mainframe left in this project (`profiles`, `spaces`, `tasks` and so on, without `wtn_`); nothing here uses them. |
 | `supabase/seed_*.sql` | One-off data scripts the user runs by hand. |
 
 ---
