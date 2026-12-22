@@ -59,6 +59,8 @@ What differs in v2, so you don't port v1 habits into it:
   `data-submit` to `SUBMIT`. No inline `onclick`.
 - Routes are `#/t/<trip>/<section>/<day>`. The hub and sheets push a history entry,
   so Back closes them; use `closeSheet()`/`closeHub()`, not the `shut*()` versions.
+- Rows listed in `ROWS` slide when dragged with a mouse. Add any new one that scrolls
+  sideways; `data-drag` items inside still win.
 - Schema flags live in `S` (see `FEATURES`), a trip's data in `TD[id]`, screens in
   `V`, and anything slow that fills in after a render in `AFTER`.
 - `wtn2-*` localStorage keys are its own; `wtn-theme`, `wtn-notified` and the

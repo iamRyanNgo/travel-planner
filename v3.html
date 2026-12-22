@@ -306,6 +306,7 @@ input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--dim) 82%,
 .grp-h small{font-size:16px;font-weight:400;color:var(--dim)}
 body.dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 body.dragging *{cursor:grabbing!important}
+.slides{cursor:grab;user-select:none;-webkit-user-select:none}
 .ghost{position:fixed;z-index:200;pointer-events:none;margin:0;box-shadow:0 0 0 1.5px var(--accent),var(--lift);transform:rotate(1.2deg) scale(1.02);opacity:.97}
 .held{opacity:.3}
 
@@ -1275,7 +1276,7 @@ async function drain(id){
 }
 // Re-render unless someone is mid-type, mid-drag or in a sheet; then catch up after
 let STALE=false;
-const busy=()=>!!SHEET||DRAG||!!document.activeElement?.closest?.('#view input,#view textarea');
+const busy=()=>!!SHEET||DRAG||SLIDE?.on||!!document.activeElement?.closest?.('#view input,#view textarea');
 function softRender(){if(busy()){STALE=true;return}STALE=false;render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(STALE&&!busy())softRender()},200));
 async function refresh(){
@@ -1747,6 +1748,38 @@ function endDrag(ok){
 }
 // a drag ends with a click event; swallow it
 document.addEventListener('click',e=>{if(Date.now()<SUPPRESS){e.preventDefault();e.stopImmediatePropagation()}},true);
+
+/* ── Sideways rows slide under a mouse the way they already do under a finger.
+   Grabbing a plan you can move still moves the plan; anywhere else slides. ── */
+const ROWS='#pills,#strip,.chips,.chart';
+let SLIDE=null,GLIDE=0;
+const runsOver=s=>s.scrollWidth>s.clientWidth+1;
+document.addEventListener('pointerover',e=>{const s=e.target.closest?.(ROWS);if(s)s.classList.toggle('slides',runsOver(s))});
+document.addEventListener('pointerdown',e=>{
+  cancelAnimationFrame(GLIDE);
+  const t=e.target,s=t.closest?.(ROWS);if(!s||e.button||e.pointerType!=='mouse'||!runsOver(s)||t.closest('[data-drag],input,select,textarea'))return;
+  const r=t.getBoundingClientRect(); // a press on a scrollbar belongs to the scrollbar
+  if(t.clientWidth&&(e.clientX>=r.left+t.clientLeft+t.clientWidth||e.clientY>=r.top+t.clientTop+t.clientHeight))return;
+  SLIDE={s,x:e.clientX,at:s.scrollLeft,px:e.clientX,pt:e.timeStamp,v:0,on:false};
+});
+document.addEventListener('pointermove',e=>{
+  const d=SLIDE;if(!d)return;
+  if(!(e.buttons&1)||!d.s.isConnected)return endSlide(); // let go outside the window
+  const x=e.clientX,dt=e.timeStamp-d.pt;
+  if(!d.on){if(Math.abs(x-d.x)<5)return;d.on=true;document.body.classList.add('dragging')}
+  d.s.scrollLeft=d.at-(x-d.x);
+  if(dt>0){d.v=.7*(x-d.px)/dt+.3*d.v;d.px=x;d.pt=e.timeStamp}
+});
+document.addEventListener('pointerup',e=>endSlide(e));document.addEventListener('pointercancel',()=>endSlide());
+document.addEventListener('dragstart',e=>{if(SLIDE)e.preventDefault()});
+document.addEventListener('wheel',()=>cancelAnimationFrame(GLIDE),{passive:true});
+function endSlide(e){
+  const d=SLIDE;SLIDE=null;if(!d?.on)return;
+  document.body.classList.remove('dragging');SUPPRESS=Date.now()+350;
+  if(STALE&&!SHEET)softRender();
+  let v=d.v*16;if(!e||e.timeStamp-d.pt>70||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const roll=()=>{if(Math.abs(v)<.4||!d.s.isConnected)return;d.s.scrollLeft-=v;v*=.94;GLIDE=requestAnimationFrame(roll)};roll(); // a flick keeps going a little
+}
 
 /* ── The + button can be dragged out of the way; it sticks to the nearer side ── */
 let FB=null;
