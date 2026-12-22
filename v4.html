@@ -107,6 +107,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:var(--st);backgroun
 .head-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 /* bottom bar + add button (phones) */
+.count{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;line-height:18px;font-weight:700;background:var(--idea-bg);color:var(--idea-t);font-variant-numeric:tabular-nums}
 /* phones: the tabs float over the page as one rounded bar */
 #dock{position:fixed;left:50%;bottom:var(--isle);z-index:40;display:none;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));width:min(100% - var(--gl) - var(--gr),430px);height:64px;padding:5px;border-radius:32px;translate:-50% 0;background:color-mix(in srgb,var(--isle-bg) 84%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 0 0 1px var(--rim),0 14px 34px -10px var(--fall),0 2px 8px var(--fall);transition:translate .28s var(--ease)}
 #dock::before{content:'';position:absolute;z-index:-1;inset:5px auto 5px 5px;width:calc((100% - 10px)/var(--n,5));border-radius:27px;background:var(--on);transform:translateX(calc(var(--at,0)*100%));transition:transform .32s var(--ease)}
@@ -622,13 +623,13 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 
 /* calendar */
 #view.cal{max-width:none;padding-bottom:0}
-.board{--tw:min(236px,62vw);--cw:min(204px,56vw);display:grid;position:relative;overflow-x:auto;overscroll-behavior-x:contain;margin:14px calc(var(--gr)*-1) 0 calc(var(--gl)*-1);padding:0 var(--gr) 0 var(--gl);height:calc(100dvh - var(--st) - 214px);min-height:calc(360px + var(--dock))}
+.board{--tw:min(236px,62vw);--cw:min(204px,max(56vw,192px));display:grid;position:relative;overflow-x:auto;overscroll-behavior-x:contain;margin:14px calc(var(--gr)*-1) 0 calc(var(--gl)*-1);padding:0 var(--gr) 0 var(--gl);height:calc(100dvh - var(--st) - 214px);min-height:calc(360px + var(--dock))}
 .col{grid-row:1/-1;display:grid;grid-template-rows:subgrid;min-width:0;border-left:1px solid var(--border);transition:background .15s,box-shadow .15s}
 .col.now{background:color-mix(in srgb,var(--accent) 5%,transparent)}.col.now .col-h b{color:var(--accent)}
 .col.over{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:10px}
 .col.tray{border:0;grid-template-rows:auto minmax(0,1fr)}
 .col-h{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 10px 14px}.tray .col-h{padding:8px 12px 10px 0}
-.col-h b{display:block;font-weight:600;line-height:1.3}.col-h small{font-size:13px;color:var(--dim)}
+.col-h b{font-weight:600;line-height:1.3}.col-h>div{min-width:0;white-space:nowrap}.col-h .wx{font-size:13px;margin-left:7px}.col-h small{display:block;white-space:normal;font-size:13px;color:var(--dim)}
 .col-b{grid-row:-2/-1;overflow-y:auto;padding:4px 8px calc(14px + var(--dock));display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}.tray .col-b{padding:0 12px calc(14px + var(--dock)) 0}
 .bc{display:flex;gap:9px;width:100%;padding:10px;border-radius:10px;background:var(--surface2);user-select:none;-webkit-user-select:none;transition:box-shadow .15s,transform .1s}
 .bc:hover{box-shadow:inset 0 0 0 1px var(--accent)}.bc:active{transform:scale(.985)}.bc.drag{cursor:grab}
@@ -1804,7 +1805,7 @@ function board(t,d){ // beds run across the top, from check-in to check-out; pla
     return`<button class="band ${cls}" style="grid-row:${ln+2};grid-column:${a+2}/${b+3}${k<0?';margin-right:4px':''}" ${attr}><span>${body}</span></button>`};
   const bands=all.filter(slept).map(x=>band(x.x.check_in,x.x.check_out,x.status,`data-act="open" data-kind="stay" data-id="${x.id}"`,`${ic('stay')}<b>${esc(x.title)}</b>${x.status==='confirmed'?MARK.confirmed:'<i>To confirm</i>'}`));
   if(edit&&!f)nights(d,ds).filter(l=>!l.x&&ds[l.a]>=now).forEach(l=>bands.push(band(ds[l.a],ds[l.b],'none',`data-act="add" data-kind="stay" data-date="${ds[l.a]}"`,`${ic('plus')}<b>No bed yet</b>`)));
-  const col=(v,i,h,sub,body,cls='')=>`<section class="col ${cls}" style="grid-column:${i}" data-col="${v}"${edit?` data-drop="${v}"`:''}><div class="col-h"><div><b>${h}</b><small>${esc(sub)}</small></div>${edit?`<button class="ib" data-act="add" data-date="${v}" aria-label="Add to ${h}">${ic('plus')}</button>`:''}</div><div class="col-b" data-keep="col${v}">${body}</div></section>`;
+  const col=(v,i,h,sub,body,cls='')=>`<section class="col ${cls}" style="grid-column:${i}" data-col="${v}"${edit?` data-drop="${v}"`:''}><div class="col-h"><div><b>${h}</b>${v?`<span class="wx" data-wx="${v}" data-short></span>`:''}<small>${esc(sub)}</small></div>${edit?`<button class="ib" data-act="add" data-date="${v}" aria-label="Add to ${h}">${ic('plus')}</button>`:''}</div><div class="col-b" data-keep="col${v}">${body}</div></section>`;
   return`<div class="board" data-keep="board" style="grid-template-columns:var(--tw) repeat(${cols.length},var(--cw));grid-template-rows:auto repeat(${Math.max(1,lanes.length)},auto) minmax(0,1fr)">${col('',1,'Ideas',!ideas.length?'Nothing waiting':edit?'Drag one onto a day':'No day yet',all.filter(x=>x.kind==='event'&&ideas.includes(x.x)).map(card).join(''),'tray')}${cols.map((x,i)=>{const n=ds.indexOf(x);
     return col(x,i+2,fNum(x),n<0?x<ds[0]?'Before you go':'After the trip':placeOf(t,d,x).split(',')[0]||`Day ${n+1}`,[...all.filter(y=>y.date===x&&!slept(y)&&(n>=0||y.kind!=='event')).map(y=>({s:y.sort,h:card(y)})),...(f?[]:marks(d,x).filter(m=>m.kind!=='stay')).map(m=>({s:m.sort,h:mark(m)}))].sort((a,b)=>a.s.localeCompare(b.s)).map(y=>y.h).join(''),x===now?'now':'')}).join('')}${bands.join('')}</div>`;
 }
@@ -2027,7 +2028,8 @@ async function weather(t,d,date){
   const w=(await WX[k].p)?.daily,el=$(`[data-wx="${date}"]`);if(!w){delete WX[k];return}
   const i=w.time.indexOf(date);if(i<0||!el||R.trip!==t.id)return;
   const rain=w.precipitation_probability_max?.[i]||0;
-  el.textContent=`${wmo(w.weather_code[i])} ${Math.round(w.temperature_2m_max[i])}° / ${Math.round(w.temperature_2m_min[i])}°${rain>=30?` · ${rain}% rain`:''}`;
+  const hi=Math.round(w.temperature_2m_max[i]),lo=Math.round(w.temperature_2m_min[i]),wet=rain>=30?`, ${rain}% chance of rain`:'';
+  el.textContent=`${wmo(w.weather_code[i])} `+('short' in el.dataset?`${hi}°/${lo}°`:`${hi}° / ${lo}°${wet}`);el.title=`High ${hi}°, low ${lo}°${wet}`; // the calendar's columns only have room for the short one
 }
 /* ── Type it the way you'd say it: "Dinner at Alla Vita 8pm Friday $40" ── */
 const WD=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'],MO=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];

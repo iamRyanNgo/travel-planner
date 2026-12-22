@@ -104,6 +104,8 @@ What differs in v4 from v3:
   calendar: Ideas pinned on the left, plans dragged between days, accommodations as
   bands across the top from check-in to check-out. The user asked for this one by name;
   keep it.
+- Weather fills any element with `data-wx="<date>"` (`data-short` for the calendar's narrow
+  headings). Forecasts only reach 16 days ahead, so later trips show none yet.
 - On phones the tabs are a **floating island**, by request: `#dock`, a rounded bar set in
   from the edges with the page running underneath. `--dock` is the room it takes, so
   anything that scrolls to the bottom needs that much padding. It steps aside while a plan
