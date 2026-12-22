@@ -104,8 +104,11 @@ What differs in v4 from v3:
   calendar: Ideas pinned on the left, plans dragged between days, accommodations as
   bands across the top from check-in to check-out. The user asked for this one by name;
   keep it.
-- On phones the + sits in the bottom bar and Ideas is a third segment in Plan. There is
-  no floating +: it covered prices.
+- On phones the tabs are a **floating island**, by request: `#dock`, a rounded bar set in
+  from the edges with the page running underneath. `--dock` is the room it takes, so
+  anything that scrolls to the bottom needs that much padding. It steps aside while a plan
+  is being dragged. The + sits in its middle and Ideas is a third segment in Plan; there
+  is no separate floating +, because that covered prices.
 - `whoPaid()` in Budget says where you stand in a sentence, then draws it: solid is a
   person's own share, lighter is paid for others, hollow is still owed.
 - `--accent` is for words and thin marks, `--btn` for filled gold. In light gray they
