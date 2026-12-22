@@ -1,0 +1,5 @@
+# Only the app itself is published. Everything below is for the people working on
+# it: the scripts name real trips, and none of it is ever requested by a page.
+/supabase/
+/*.md
+/.claude/

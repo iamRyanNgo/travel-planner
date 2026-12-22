@@ -19,7 +19,7 @@
 <script>try{if(localStorage.getItem('wtn-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 <!-- Home-screen app: open in the version picked in the menu. Once per launch, on the
      bare address only, so links, sign-in returns and Back are never redirected. -->
-<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var v=localStorage.getItem('wtn-version');if(!/^\/(v2|v3|v4)?$/.test(v||'')||!/^\/(v2|v3|v4)?$/.test(location.pathname)||v===location.pathname||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
+<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var ok=/^\/(v[123])?$/,at=location.pathname==='/v4'?'/':location.pathname,v=localStorage.getItem('wtn-pick');if(!ok.test(v||'')||!ok.test(at)||v===at||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
 <style>
 /* ═══ WhereToNext 2 ═══
    Same palette and typefaces as DESIGN.md, with less of everything: one gold
@@ -538,7 +538,10 @@ function fRange(a,b){
   return (a.slice(0,7)===b.slice(0,7)?`${fShort(a)} – ${+b.slice(8)}`:`${fShort(a)} – ${fShort(b)}`)+y;
 }
 const plural=(n,w,p)=>`${n} ${n===1?w:p||w+'s'}`;
-function money(n,cur='$',round){
+// The symbol is stored text that lands in the page as it is, so anything that could
+// be read as HTML is dropped: an editor could otherwise run code on the owner's screen
+function money(n,cur,round){
+  cur=String(cur||'$').replace(/[<>&"'`=]/g,'').slice(0,5)||'$';
   const v=round?Math.round(n):Math.round(n*100)/100;
   return (v<0?'−':'')+cur+(cur.length>1?' ':'')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
 }
@@ -1125,9 +1128,11 @@ function regionOf(t,x){
 }
 // Optional columns and tables: a feature stays hidden until its migration has run
 const FEATURES={docs:['wtn_trip_docs','id'],split:['wtn_flights','paid_by'],billSplit:['wtn_budget_items','paid_by'],mode:['wtn_flights','mode'],transport:['wtn_events','transport'],dests:['wtn_trips','destinations'],journal:['wtn_journal','id'],talk:['wtn_comments','id'],ktn:['wtn_travelers','known_traveler_number'],pins:['wtn_events','lat'],stayPins:['wtn_stays','lat'],share:['wtn_trips','share_token'],contacts:['wtn_trips','emergency_contacts'],cancel:['wtn_stays','cancel_by'],insurance:['wtn_trips','insurance']};
+// Migrations only ever add, so a yes is kept and only the no's are asked again.
+// Asking about everything cost a request per feature at every start.
 async function detect(){
   const out={...S};
-  await Promise.all(Object.entries(FEATURES).map(async([k,[t,c]])=>{const r=await DB.from(t).select(c).limit(1);if(!r.error)out[k]=true;else if(r.status!==0)out[k]=false}));
+  await Promise.all(Object.entries(FEATURES).filter(([k])=>!out[k]).map(async([k,[t,c]])=>{const r=await DB.from(t).select(c).limit(1);if(!r.error)out[k]=true;else if(r.status!==0)out[k]=false}));
   S=out;LS.set('wtn2-features',S);
 }
 async function loadTrips(){
@@ -1305,7 +1310,7 @@ async function enter(id){
    SHELL
 ═══════════════════════════════════════════════ */
 const cover=t=>{const u=safeUrl(t.banner_url);return u?`background-image:url('${u}')`:`background-image:${GRADIENTS[t.gradient_idx]||GRADIENTS[0]}`};
-const ava=p=>p?.picture?`<img class="ava" src="${esc(p.picture)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="ava" aria-hidden="true">${esc((p?.name||p?.email||'?')[0].toUpperCase())}</span>`;
+const ava=p=>/^https:\/\//.test(p?.picture||'')?`<img class="ava" src="${esc(p.picture)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="ava" aria-hidden="true">${esc((p?.name||p?.email||'?')[0].toUpperCase())}</span>`;
 function shell(){
   const t=T(),b=document.body.classList;
   b.toggle('in-trip',!!t);b.toggle('can-edit',!!t&&canEdit(t));
@@ -1384,7 +1389,7 @@ function hubHTML(){
     ${others.slice(0,t?4:6).map(x=>tripRow(x,when(x))).join('')}
     <button class="trow" data-act="newTrip"><span class="cov" style="background:var(--soft);color:var(--gold)">${ic('plus')}</span><span class="tx"><b>New trip</b><small>Start planning</small></span></button>
   </div>
-  <div class="hub-ver"><span>Version</span><div class="seg" role="group" aria-label="Version">${[['/','Classic'],['/v2','V2'],['/v3','V3'],['/v4','V4']].map(([v,l])=>`<button data-act="version" data-v="${v}" aria-pressed="${v===HOME}">${l}</button>`).join('')}</div></div>
+  <div class="hub-ver"><span>Version</span><div class="seg" role="group" aria-label="Version">${[['/v1','Classic'],['/v2','V2'],['/v3','V3'],['/','V4']].map(([v,l])=>`<button data-act="version" data-v="${v}" aria-pressed="${v===HOME}">${l}</button>`).join('')}</div></div>
   <div class="hub-foot">
     ${t&&canEdit(t)?`<button class="btn bare" data-act="editTrip">${ic('set')}Trip settings</button>`:''}
     ${t?`<button class="btn bare" data-act="ics">${ic('down')}Add to calendar</button>`:''}
@@ -1914,7 +1919,7 @@ V.people=(t,d)=>{
   const own=isOwner(t),c=crew(t,d);
   return head('People',c.length>1?`${plural(c.length,'person','people')} on this trip`:'Just you so far')
   +`<div class="rows">${c.map(m=>`<div class="row">${ava(m.p)}<span class="tx"><b>${esc(m.p?.name||m.p?.email||'Someone')}${m.id===ME.id?' (you)':''}</b><small>${esc(own&&m.role!=='owner'?m.p?.email:ROLE[m.role]||m.role)}</small></span>${own&&m.role!=='owner'?`<span class="f" style="margin:0"><select data-change="role" data-id="${m.id}" aria-label="What ${esc(nick(m.p))} can do" style="min-height:42px;font-size:14px">${['editor','viewer'].map(r=>`<option value="${r}"${m.role===r?' selected':''}>${ROLE[r]}</option>`).join('')}</select></span><button class="ib" data-act="kick" data-id="${m.id}" aria-label="Remove ${esc(nick(m.p))}">${ic('x')}</button>`:''}</div>`).join('')}</div>
-  ${own&&t.invite_token?`<section class="sect"><div class="sect-h"><h2>Invite people</h2></div><p class="mut" style="margin-bottom:12px">Send this link. They sign in, and the trip is theirs to see.</p>${linkRow(`${location.origin}${HOME}?invite=${t.invite_token}`,'Invite link')}
+  ${own&&t.invite_token?`<section class="sect"><div class="sect-h"><h2>Invite people</h2></div><p class="mut" style="margin-bottom:12px">Send this link. They sign in, and the trip is theirs to see.</p>${linkRow(`${location.origin}/?invite=${t.invite_token}`,'Invite link')}
     <div class="pick" style="margin-top:12px;align-items:center"><button class="chip" data-act="invRole" data-v="viewer" aria-pressed="${t.invite_role!=='editor'}">They can view</button><button class="chip" data-act="invRole" data-v="editor" aria-pressed="${t.invite_role==='editor'}">They can edit</button><button class="btn bare" data-act="invNew">${ic('back')}Replace link</button></div>
     <form class="say" data-submit="invite" style="margin-top:16px"><input name="email" type="email" placeholder="Or add someone by email" aria-label="Email" autocomplete="off"><button class="btn">Add</button></form></section>`:''}
   ${own&&S.share?`<section class="sect"><label class="sw"><span><h2>Public link</h2><span class="mut" style="font-weight:400;font-size:14px">Anyone with the link can read the plan, without signing in. Prices, passports and files stay hidden.</span></span><input type="checkbox" data-change="public"${t.share_token?' checked':''}></label>${t.share_token?linkRow(`${location.origin}/?share=${t.share_token}`,'Public link'):''}</section>`:''}`;
@@ -2247,6 +2252,7 @@ const ACT={
     formSheet('event',{date:date||null},{pick:1,cat:date?'activity':'idea'});
   },
   type(el){ // switch kinds without losing what's typed
+    if(!SHEET)return;
     const k=el.dataset.k,v=val($('#shForm')),dirty=SHEET.dirty,x={date:v.date||v.depart_date||v.check_in||F.row.date||null,title:v.title||v.name||'',name:v.name||v.title||'',location:v.place,address:v.place,cost:v.cost||v.amount,notes:v.notes,time:v.time};
     if(!TYPES.some(([c])=>c===F.cat)||k==='idea')x.date=k==='idea'?null:x.date;
     const ev=!TBL[k];if(x.actual===undefined)x.actual=x.cost;
@@ -2284,7 +2290,9 @@ const ACT={
   journal(el){const x=el.dataset.day,j=D().journal.find(j=>j.date===x);if(!canEdit(T()))return;openSheet(`${shHead(fLong(x))}<div class="sh-b"><form id="shForm" data-submit="journal" data-day="${x}"><textarea class="pad" name="content" style="background:var(--panel2);min-height:300px" aria-label="Journal" placeholder="What happened today?">${esc(j?.content||'')}</textarea></form></div><div class="sh-f"><button class="btn go" form="shForm">Save</button></div>`,{focus:'textarea'})},
   async doc(el){const x=D().docs.find(d=>d.id===el.dataset.id),w=window.open('','_blank');const{data}=await DB.storage.from('wtn-docs').createSignedUrl(x.path,3600);if(data?.signedUrl){w?w.location=data.signedUrl:location.href=data.signedUrl}else{w?.close();toast('Couldn’t open that file',{err:true})}},
   docDel(el){const x=D().docs.find(d=>d.id===el.dataset.id);ask('Delete this file?',esc(x.name),'Delete','Cancel',async()=>{const{error}=await DB.from('wtn_trip_docs').delete().eq('id',x.id);if(error)return oops('Couldn’t delete',error);DB.storage.from('wtn-docs').remove([x.path]);await pull(R.trip,['docs']);render();toast('File deleted')})},
-  kick(el){const id=el.dataset.id,t=T();ask(`Remove ${esc(nameOf(t,D(),id))}?`,'They won’t be able to see this trip any more.','Remove','Cancel',async()=>{const{error}=await DB.from('wtn_trip_members').delete().eq('trip_id',t.id).eq('user_id',id);if(error)return oops('Couldn’t remove them',error);await pull(t.id,['members']);render();toast('Removed')})},
+  kick(el){const id=el.dataset.id,t=T();ask(`Remove ${esc(nameOf(t,D(),id))}?`,'They won’t be able to see this trip any more. The invite link changes too, so the old one can’t let them back in.','Remove','Cancel',async()=>{const{error}=await DB.from('wtn_trip_members').delete().eq('trip_id',t.id).eq('user_id',id);if(error)return oops('Couldn’t remove them',error);
+    if(t.invite_token){const invite_token=crypto.randomUUID(),r=await DB.from('wtn_trips').update({invite_token}).eq('id',t.id);if(r.error)oops('They’re off the trip, but the invite link didn’t change. Make a new one here',r.error);else t.invite_token=invite_token}
+    await pull(t.id,['members']);render();toast('Removed')})},
   invRole:el=>setTrip({invite_role:el.dataset.v}),
   invNew:()=>ask('Replace the invite link?','The old link stops working. People already on the trip stay.','Replace','Cancel',()=>setTrip({invite_token:crypto.randomUUID()},'New link ready'),false),
   newTrip:()=>tripSheet(null),editTrip:el=>tripSheet(R.trip,el.dataset.open),
@@ -2307,11 +2315,11 @@ const ACT={
   // The home-screen app reopens in the one picked here (launch script in <head>).
   async version(el){
     const v=el.dataset.v;if(v===HOME)return;
-    LS.put('wtn-version',v);
+    LS.put('wtn-pick',v);
     await Promise.race([saveNotes(),new Promise(r=>setTimeout(r,1500))]);
     location.href=v+(R.trip?'#/t/'+R.trip:'');
   },
-  signOut(){const n=outbox().length;const out=async()=>{READY=false;try{await DB.auth.signOut()}catch{}wipe();location.replace(HOME)};n?ask('Sign out?',`${plural(n,'change')} made offline ${n===1?'hasn’t':'haven’t'} been sent yet and will be lost.`,'Sign out anyway','Stay',out):out()},
+  signOut(){const n=['wtn','wtn2','wtn3','wtn4'].reduce((n,k)=>n+LS.get(k+'-outbox',[]).length,0);const out=async()=>{READY=false;try{await DB.auth.signOut()}catch{}wipe();location.replace(HOME)};n?ask('Sign out?',`${plural(n,'change')} made offline ${n===1?'hasn’t':'haven’t'} been sent yet and will be lost.`,'Sign out anyway','Stay',out):out()},
   google:()=>{LS.set('wtn2-return',Date.now());DB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+HOME}}).then(({error})=>error&&oops('Couldn’t open Google',error))},
   usePw(){$('#pw').hidden=false;$('[data-act="usePw"]').hidden=true;$('#f_user').focus()},
   reload:()=>location.reload(),
@@ -2398,7 +2406,8 @@ async function notifyReminders(){
 let INSTALL=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;if(HUB)drawHub()});
 const tint=()=>{const m=$('meta[name=theme-color]');m.content=getComputedStyle(document.body).backgroundColor};
-function wipe(){try{Object.keys(localStorage).filter(k=>/^wtn2-(td-|trips|me|outbox|features)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}}
+// All versions' copies: whoever has this device next shouldn't find a trip in any of them
+function wipe(){try{Object.keys(localStorage).filter(k=>/^wtn(-cache-|-outbox$|[234]-(td-|trips|me|outbox|features|last))/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}}
 function gate(h,p,html){READY=false;$('#bar').hidden=true;$('#dock').innerHTML='';document.body.className='';$('#view').className='';$('#view').innerHTML=`<div class="gate"><div><span class="mark">${ic('flight')}</span><p class="logo" style="color:var(--text)">${h}</p><p>${p}</p>${html}</div></div>`}
 function signIn(){
   const inv=LS.raw('wtn2-invite');
@@ -2434,7 +2443,9 @@ async function afterSignIn(user){
     const r=await DB.from('wtn_access_requests').select('id').eq('user_id',me.id).limit(1);if(r.data?.length)return waiting();
     return gate(`Hi ${esc(nick(me))}`,'WhereToNext is invite-only. Send a note and you’ll be let in.',`<form data-submit="request"><div class="f"><label for="f_msg">Who are you travelling with? (optional)</label><textarea id="f_msg" name="msg"></textarea></div><button class="btn go wide">Ask for access</button></form>${outBtn}`);
   }
-  await detect();if(outbox().length)await flushOutbox();if(!outbox().length)await loadTrips();
+  const owed=outbox().length;
+  await Promise.all([detect(),owed?0:loadTrips()]);
+  if(owed){await flushOutbox();if(!outbox().length)await loadTrips()}
   READY=true;await joinInvite();
   if(warm){if(R.trip&&trip(R.trip)){CH_ID=null;await enter(R.trip)}else if(R.trip)route();softRender()}else route();
   await loadRequests();if(HUB)drawHub();syncPill();
@@ -2449,7 +2460,7 @@ async function joinInvite(){
   tint();
   const q=new URLSearchParams(location.search),inv=q.get('invite');
   if(inv)LS.put('wtn2-invite',inv); // must survive the round trip to Google
-  if(q.get('invite')||q.get('share'))q.get('share')?location.replace('/?share='+encodeURIComponent(q.get('share'))):history.replaceState({},'',HOME+location.hash);
+  if(q.get('invite')||q.get('share'))q.get('share')?location.replace('/v1?share='+encodeURIComponent(q.get('share'))):history.replaceState({},'',HOME+location.hash);
   if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
   gate('WhereToNext','','<div class="spin"></div>');
   const slow=setTimeout(()=>{if(!READY&&!ME)gate('Taking a while','The server is slow to answer. If this keeps happening, the database may be paused.','<button class="btn go wide" data-act="reload">Try again</button>')},15000);

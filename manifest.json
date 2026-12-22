@@ -1,13 +1,18 @@
 {
+  "id": "/v1",
   "name": "WhereToNext",
   "short_name": "WhereToNext",
   "description": "Plan every detail of your next adventure",
-  "start_url": "/",
+  "start_url": "/v1",
   "display": "standalone",
   "background_color": "#080e1c",
   "theme_color": "#080e1c",
   "orientation": "any",
-  "categories": ["travel", "lifestyle", "productivity"],
+  "categories": [
+    "travel",
+    "lifestyle",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icons/icon.svg",
@@ -21,5 +26,6 @@
       "type": "image/svg+xml",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "scope": "/"
 }

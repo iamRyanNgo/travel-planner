@@ -1,9 +1,9 @@
 {
-  "id": "/v4",
+  "id": "/",
   "name": "WhereToNext",
   "short_name": "WhereToNext",
   "description": "Every plan, idea and cost for your trip, in one calm place",
-  "start_url": "/v4",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#13151a",

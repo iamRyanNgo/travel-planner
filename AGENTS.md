@@ -24,13 +24,15 @@ hypothetical one.
 
 ### The stack, in one breath
 
-- **Frontend:** one file. `index.html` (~6,500 lines) contains *all* the HTML,
-  CSS and JavaScript. Vanilla JS. **No framework, no build step, no bundler, no
+- **Frontend:** one file per version. `index.html` is the main one (V4), and it holds
+  *all* of its HTML, CSS and JavaScript. Vanilla JS. **No framework, no build step, no bundler, no
   npm install.** You edit the file, commit it, and it's live.
 - **Backend:** Supabase — Postgres with Row Level Security, Google OAuth (plus
   a username/password path), Storage, and Realtime.
 - **Hosting:** Vercel, deploying from the `main` branch. `vercel.json` holds
   headers, CSP and rewrites.
+  `.vercelignore` keeps `supabase/` and the `.md` files off the public site: the seed
+  scripts name real trips and were readable by anyone until December 2026.
 - **Offline:** `sw.js` service worker + a `localStorage` data cache + an outbox
   of pending writes.
 - **Vendored:** `supabase.js` (the client) and `vendor/leaflet/` (maps, lazy
@@ -39,21 +41,30 @@ hypothetical one.
 
 ### Four versions of the app
 
-- **`index.html`** at `/` is the classic site, the one everybody uses.
-- **`v2.html`** at `/v2` is a redesign the user asked for alongside it, **not as a
-  replacement**. Same rules (one file, no build), same database, login and trips,
-  so a change made in one shows up in the other. No schema of its own.
-- **`v3.html`** at `/v3` is a third look, again **alongside** the others: cream
-  paper, teal and coral, serif headings, a sidebar on computers and four tabs plus
-  More on phones. It runs on v2's engine, so nearly everything below applies to it.
-- **`v4.html`** at `/v4` is the user's pick of the two: v3's layout, sidebar and
-  buttons in v2's charcoal and gold, with no pictures. It runs on v3's engine.
+- **`index.html`** at `/` is **V4, the default**: what everyone sees unless they pick
+  another version. v3's layout, sidebar and buttons in v2's charcoal and gold, with no
+  pictures. It runs on v3's engine. `/v4` opens it too, for old links and installs.
+- **`v1.html`** at `/v1` is the classic site, the default until December 2026. It also
+  serves `/admin`, `/guide` (the handbook, which still describes the classic screens)
+  and the public share page, which only exists here.
+- **`v2.html`** at `/v2` and **`v3.html`** at `/v3` are the two redesigns V4 grew out of.
+  v3 is cream paper, teal and coral with serif headings; it runs on v2's engine.
+
+All four use the same database, login and trips, so a change made in one shows up in
+the others. None has a schema of its own.
+
+**Links given to other people always use the main address**, whichever version made
+them: `/?invite=<token>` opens V4, and `/?share=<token>` is sent on to `/v1` by
+`vercel.json` (and by the pages themselves, as a fallback).
 
 **Switching between them.** Each menu has a Version selector (`switchVersion()` in the
-classic site, `ACT.version` in the others). It saves the pick in `wtn-version` and
+classic site, `ACT.version` in the others). It saves the pick in `wtn-pick` and
 carries an open trip over as `#/t/<trip>`, which all of them understand. A short script
 at the top of each `<head>` reopens that version when the **installed** app launches,
-once per launch and only on a bare address; keep the four copies identical.
+once per launch and only on a bare address; keep the four copies identical. (The older
+`wtn-version` key is ignored on purpose, so everyone started on V4 once.) Google sign-in
+may return to `/` whichever version asked; the script above it in `index.html` passes
+people on using `wtn1-return` to `wtn3-return`.
 
 What differs in v2, so you don't port v1 habits into it:
 
@@ -67,11 +78,11 @@ What differs in v2, so you don't port v1 habits into it:
   `V`, and anything slow that fills in after a render in `AFTER`.
 - `wtn2-*` localStorage keys are its own; `wtn-theme`, `wtn-notified` and the
   geocode cache are shared with the classic site.
-- Geocoding, currency and emergency-number code is copied from `index.html`. Fix a
+- Geocoding, currency and emergency-number code is copied from `v1.html`. Fix a
   bug there in **both** files.
 - Offline works by checking `status === 0`: supabase-js *resolves* with an error on
-  a dead connection. The classic site's outbox waits for a throw that never comes,
-  so its offline saving does not currently work.
+  a dead connection, it never throws. It also retries failed reads for 7 seconds.
+  The classic site handles both in its `DB.from` wrapper (`noSignal()`, `rows()`).
 - Classic-only for now: printing, importing places, the saved-travelers list, data
   export.
 
@@ -86,7 +97,7 @@ What differs in v3 from v2:
   theme saved it follows the device.
 - Trips without a photo get a drawn landscape from `scene(gradient_idx)`, so the same
   number that picks a gradient in the other versions picks a scene here.
-- Shared code is copied between `v2.html`, `v3.html` and `v4.html`. Fix a bug in **all**.
+- Shared code is copied between `v2.html`, `v3.html` and `index.html`. Fix a bug in **all**.
 
 What differs in v4 from v3:
 
@@ -168,7 +179,7 @@ conventions for those scripts:
 ### 2.2 Never break the single-file architecture
 
 No build tooling, no module splitting, no framework, no new runtime
-dependencies. Everything inline in `index.html`. This is a deliberate choice:
+dependencies. Everything inline in one page per version. This is a deliberate choice:
 the user can read and host the whole app as one file. If a change seems to need
 a bundler, it is the wrong change.
 
@@ -195,6 +206,10 @@ degrades gracefully when a migration hasn't been run:
 **If you add a column, add a flag**, detect it in the boot `Promise.all`, and
 gate both the UI and the save path on it. Never assume a column exists.
 
+A yes is remembered on the device (`wtn-schema`, or `wtnN-features` in the others) and
+only the no's are asked again at start-up, because migrations only ever add. If one ever
+has to drop a column, those keys must be renamed.
+
 ### 2.4 Security is enforced in the database, not the client
 
 `isAdmin()` and the `/admin` route are **conveniences**. The real boundaries are
@@ -206,6 +221,9 @@ the RLS policies. A past audit found and fixed genuinely serious holes here, so:
   field, and a URL interpolated into a `style` attribute — see
   `safeBannerUrl()`, which percent-encodes characters that could break out).
   User-controlled data in an **attribute** context needs more than `esc()`.
+  A third was in all four versions at once: the trip's **currency symbol**, which
+  looks like a constant but is stored text. `money()` and `curSym()` strip it. Treat
+  every column as hostile, short ones included, and never put one in an `onclick`.
 - **Check Supabase errors.** `await DB.from(...).update(...)` returns
   `{error}`; ignoring it and toasting success caused silent data loss. Always
   destructure and handle it.
@@ -217,7 +235,7 @@ There is no test suite. Two checks are cheap and expected before you commit:
 ```bash
 # 1. every inline <script> parses
 node -e '
-const fs=require("fs");const html=fs.readFileSync("index.html","utf8");
+const fs=require("fs");const html=fs.readFileSync("index.html","utf8"); // and v1, v2, v3
 const re=/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;let m,i=0,bad=0;
 while((m=re.exec(html))){i++;try{new Function(m[1]);}catch(e){bad++;console.log("Block #"+i+":",e.message);}}
 console.log("blocks:",i,"errors:",bad);'
@@ -239,7 +257,7 @@ inside `page.evaluate`, then call `renderDashboard()`, `renderTripShell()` and
 
 ## 3. How the code is laid out
 
-`index.html` is one file but it is sectioned with banner comments. Search for
+`v1.html` is one file but it is sectioned with banner comments. Search for
 these to navigate (line numbers drift — search, don't trust them):
 
 ```

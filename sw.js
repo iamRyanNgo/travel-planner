@@ -1,4 +1,4 @@
-const CACHE = 'wtn-v8';
+const CACHE = 'wtn-v9';
 
 self.addEventListener('install', e => {
   // No HTML precaching — navigation always goes to the network so the page
@@ -37,8 +37,11 @@ self.addEventListener('fetch', e => {
   // last good copy so the app still opens with no connection (trip data is
   // then served from localStorage by the app itself).
   if (request.mode === 'navigate') {
-    // Versions 2, 3 and 4 are separate pages: each keeps its own offline copy
-    const page = (/^\/v[234](?=(\.html)?\/?$)/.exec(url.pathname) || ['/'])[0];
+    // Each version is its own page and keeps its own offline copy. V4 is the main
+    // one; the handbook, admin and public share links are pages of the classic site.
+    const own = /^\/v[123](?=(\.html)?\/?$)/.exec(url.pathname);
+    const page = own ? own[0]
+      : /^\/(guide|admin)\/?$/.test(url.pathname) || url.searchParams.has('share') ? '/v1' : '/';
     e.respondWith((async () => {
       try {
         const preload = await e.preloadResponse;
@@ -51,7 +54,7 @@ self.addEventListener('fetch', e => {
       } catch (err) {
         // Picked a version this phone hasn't opened before while offline: any
         // version beats an error page, since the installed app has no address bar
-        for (const p of [page, '/', '/v4', '/v3', '/v2']) {
+        for (const p of [page, '/', '/v3', '/v2', '/v1']) {
           const cached = await caches.match(p);
           if (cached) return cached;
         }
