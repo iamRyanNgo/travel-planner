@@ -721,7 +721,7 @@ body.dragging .band{pointer-events:none}
   #view.overview,#view.budget{max-width:1080px}
   .ov{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:34px;align-items:start}.ov>.stack+.stack{margin-top:0}
   .ov.today{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:'day side' 'due next';gap:40px 48px}.ov.today.calm{grid-template-areas:'day side' 'next next'}
-  .a-day{grid-area:day}.a-side{grid-area:side}.a-due{grid-area:due}.a-next{grid-area:next}
+  .today>.a-day{grid-area:day}.today>.a-side{grid-area:side}.today>.a-due{grid-area:due}.today>.a-next{grid-area:next}
   .mny{grid-template-columns:repeat(2,minmax(0,1fr))}
   .planw .rail{background:none;box-shadow:inset 0 0 0 1px var(--border);padding:16px 8px 8px}.rail h3,.rail p{padding:0 10px}
   .planw .rail .list{background:none;box-shadow:none;border-radius:12px;margin:0;padding:0}.rail .it{padding:10px;gap:10px;align-items:flex-start}
