@@ -24,8 +24,8 @@ hypothetical one.
 
 ### The stack, in one breath
 
-- **Frontend:** one file per version. `index.html` is the main one (V4), and it holds
-  *all* of its HTML, CSS and JavaScript. Vanilla JS. **No framework, no build step, no bundler, no
+- **Frontend:** one file, `index.html`, which holds
+  *all* of the HTML, CSS and JavaScript. Vanilla JS. **No framework, no build step, no bundler, no
   npm install.** You edit the file, commit it, and it's live.
 - **Backend:** Supabase — Postgres with Row Level Security, Google OAuth (plus
   a username/password path), Storage, and Realtime.
@@ -39,72 +39,61 @@ hypothetical one.
   loaded only when the Map tab opens). Both self-hosted on purpose — do not
   swap them for CDN links, the CSP forbids it.
 
-### Four versions of the app
+### One app, and one leftover page
 
-- **`index.html`** at `/` is **V4, the default**: what everyone sees unless they pick
-  another version. v3's layout, sidebar and buttons in v2's charcoal and gold, with no
-  pictures. It runs on v3's engine. `/v4` opens it too, for old links and installs.
-- **`v1.html`** at `/v1` is the classic site, the default until December 2026. It also
-  serves `/admin`, `/guide` (the handbook, which still describes the classic screens)
-  and the public share page, which only exists here.
-- **`v2.html`** at `/v2` and **`v3.html`** at `/v3` are the two redesigns V4 grew out of.
-  v3 is cream paper, teal and coral with serif headings; it runs on v2's engine.
+- **`index.html`** at `/` is the app ("V4" in older notes). Every change goes here. `/v4`
+  opens it too, for old installs.
+- **`v1.html`** is what's left of the classic site. Nobody is sent to it as an app any more: it
+  only draws `/guide` (the handbook, which still describes the earlier screens) and the
+  public share page. Anything else that reaches it goes to `/`. Most of its code is unused;
+  don't build on it, and don't carry fixes over to it unless they affect those two pages.
+- V1, V2 and V3 were taken down in December 2026, by request: "base and new version only 4".
+  Their addresses redirect to `/` in `vercel.json` and keep an open trip (`#/t/<trip>`).
+  `adopt()` sends changes that were made offline in one of them and clears the rest.
+- `/admin` redirects to `/?requests=1`, which opens the list of people waiting for access.
 
-All four use the same database, login and trips, so a change made in one shows up in
-the others. None has a schema of its own.
+Only the classic site had printing, importing places, the saved-travelers list and data
+export. They are in git history if the user wants them in V4.
 
-**Links given to other people always use the main address**, whichever version made
-them: `/?invite=<token>` opens V4, and `/?share=<token>` is sent on to `/v1` by
-`vercel.json` (and by the pages themselves, as a fallback).
+**Links given to other people always use the main address**: `/?invite=<token>` opens the
+app, and `/?share=<token>` is sent on to `/v1` by `vercel.json` (and by the page itself, as a
+fallback).
 
-**Switching between them.** Each menu has a Version selector (`switchVersion()` in the
-classic site, `ACT.version` in the others). It saves the pick in `wtn-pick` and
-carries an open trip over as `#/t/<trip>`, which all of them understand. A short script
-at the top of each `<head>` reopens that version when the **installed** app launches,
-once per launch and only on a bare address; keep the four copies identical. (The older
-`wtn-version` key is ignored on purpose, so everyone started on V4 once.) Google sign-in
-may return to `/` whichever version asked; the script above it in `index.html` passes
-people on using `wtn1-return` to `wtn3-return`.
+### Inside Mainframe
 
-What differs in v2, so you don't port v1 habits into it:
+Mainframe (dashboard.cynax.dev, the `life-dashboard` repo) shows this site live in its Trips
+panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HUB`.
 
-- Clicks go through `data-act="name"` to the `ACT` table, forms through
-  `data-submit` to `SUBMIT`. No inline `onclick`.
-- Routes are `#/t/<trip>/<section>/<day>`. The hub and sheets push a history entry,
-  so Back closes them; use `closeSheet()`/`closeHub()`, not the `shut*()` versions.
+- `HUB` is the only address that may frame this site: `frame-ancestors` in `vercel.json`.
+  Don't add `X-Frame-Options` back, it would blank the panel.
+- The two pages talk with `tell()` and a message listener that checks both the origin and the
+  sender. This site sends its address, title, theme, and trip **names and dates only**.
+- Google refuses to open in a frame, so Mainframe opens it in the whole window and `TO_HUB`
+  brings the person back. `confirm()`, `alert()` and notifications don't work in a frame.
+- Both sites share one design. Change a color, a button or the phone's bar in one, and
+  change it in the other.
+
+### How it works, and what the user asked for
+
+- Clicks go through `data-act="name"` to the `ACT` table, forms through `data-submit` to
+  `SUBMIT`, other inputs to `CHANGE`. No inline `onclick`.
+- Routes are `#/t/<trip>/<section>/<day>`. Sheets push a history entry, so Back closes
+  them; use `closeSheet()`.
 - Rows listed in `ROWS` slide when dragged with a mouse. Add any new one that scrolls
   sideways; `data-drag` items inside still win.
-- Schema flags live in `S` (see `FEATURES`), a trip's data in `TD[id]`, screens in
-  `V`, and anything slow that fills in after a render in `AFTER`.
-- `wtn2-*` localStorage keys are its own; `wtn-theme`, `wtn-notified` and the
-  geocode cache are shared with the classic site.
-- Geocoding, currency and emergency-number code is copied from `v1.html`. Fix a
-  bug there in **both** files.
-- Offline works by checking `status === 0`: supabase-js *resolves* with an error on
-  a dead connection, it never throws. It also retries failed reads for 7 seconds.
-  The classic site handles both in its `DB.from` wrapper (`noSignal()`, `rows()`).
-- Classic-only for now: printing, importing places, the saved-travelers list, data
-  export.
-
-What differs in v3 from v2:
-
-- Everything has a **status**, worked out by `statusOf()` and never stored: no day =
-  Idea, a day but not `confirmed` = Tentative, `confirmed` = Confirmed. Flights and
-  stays are never ideas. Moving something to Ideas clears its `date`.
+- Schema flags live in `S` (see `FEATURES`), a trip's data in `TD[id]`, screens in `V`, and
+  anything slow that fills in after a render in `AFTER`.
+- Offline works by checking `status === 0`: supabase-js *resolves* with an error on a dead
+  connection, it never throws. It also retries failed reads for 7 seconds.
+- Everything has a **status**, worked out by `statusOf()` and never stored: no day = Idea, a day
+  but not `confirmed` = To confirm, `confirmed` = Confirmed. Flights and stays are never
+  ideas. Moving something to Ideas clears its `date`.
 - `items(t,d)` is the one list behind Overview, Plan and Ideas. Views are `overview`,
   `plan`, `ideas`, `budget` (tabs) and the ones in `REST` (under More).
-- No hub. `wtn3-*` localStorage keys are its own, including `wtn3-theme`; with no
-  theme saved it follows the device.
-- Trips without a photo get a drawn landscape from `scene(gradient_idx)`, so the same
-  number that picks a gradient in the other versions picks a scene here.
-- Shared code is copied between `v2.html`, `v3.html` and `index.html`. Fix a bug in **all**.
-
-What differs in v4 from v3:
-
 - Charcoal by default; "light" is a **light gray, never white** (the user finds white
   too bright). `wtn4-*` localStorage keys are its own, including `wtn4-theme`.
 - No covers, scenes or cover picker, by request. Trip settings still carry
-  `banner_url` and `gradient_idx` through a save, because the other versions use them.
+  `banner_url` and `gradient_idx` through a save; the public share page uses them.
 - One name per state on every screen: **Confirmed, To confirm, Idea**. The code still
   says `tentative`. A button that books something says Confirm, and so does its toast.
 - `tripLine()` opens Overview: a stop per day, solid where the night is confirmed,
@@ -187,7 +176,7 @@ conventions for those scripts:
 ### 2.2 Never break the single-file architecture
 
 No build tooling, no module splitting, no framework, no new runtime
-dependencies. Everything inline in one page per version. This is a deliberate choice:
+dependencies. Everything stays inline in the one page. This is a deliberate choice:
 the user can read and host the whole app as one file. If a change seems to need
 a bundler, it is the wrong change.
 
@@ -220,7 +209,7 @@ has to drop a column, those keys must be renamed.
 
 ### 2.4 Security is enforced in the database, not the client
 
-`isAdmin()` and the `/admin` route are **conveniences**. The real boundaries are
+Hidden buttons and the `/admin` route are **conveniences**. The real boundaries are
 the RLS policies. A past audit found and fixed genuinely serious holes here, so:
 
 - Don't "fix" a permission problem by hiding a button — fix the policy.
@@ -229,7 +218,7 @@ the RLS policies. A past audit found and fixed genuinely serious holes here, so:
   field, and a URL interpolated into a `style` attribute — see
   `safeBannerUrl()`, which percent-encodes characters that could break out).
   User-controlled data in an **attribute** context needs more than `esc()`.
-  A third was in all four versions at once: the trip's **currency symbol**, which
+  A third was the trip's **currency symbol**, which
   looks like a constant but is stored text. `money()` and `curSym()` strip it. Treat
   every column as hostile, short ones included, and never put one in an `onclick`.
 - **A new `wtn_` function is callable by anyone, signed in or not, until you revoke it**
@@ -250,7 +239,7 @@ There is no test suite. Two checks are cheap and expected before you commit:
 ```bash
 # 1. every inline <script> parses
 node -e '
-const fs=require("fs");const html=fs.readFileSync("index.html","utf8"); // and v1, v2, v3
+const fs=require("fs");const html=fs.readFileSync("index.html","utf8"); // and v1.html if you touched it
 const re=/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;let m,i=0,bad=0;
 while((m=re.exec(html))){i++;try{new Function(m[1]);}catch(e){bad++;console.log("Block #"+i+":",e.message);}}
 console.log("blocks:",i,"errors:",bad);'
@@ -265,49 +254,44 @@ Playwright can render the signed-out screen directly. To exercise the
 **signed-in** paths without a network, assign the app's state in page context
 and call the renderers. Note the app uses top-level `let` bindings, so
 `window.TRIPS = ...` does **not** work — assign `TRIPS = ...` (no `window.`)
-inside `page.evaluate`, then call `renderDashboard()`, `renderTripShell()` and
-`renderTab()` for each tab. This has caught real regressions.
+inside `page.evaluate`, then call `go('#/t/<trip>/<section>')` for each section. This has
+caught real regressions.
 
 ---
 
 ## 3. How the code is laid out
 
-`v1.html` is one file but it is sectioned with banner comments. Search for
-these to navigate (line numbers drift — search, don't trust them):
+`index.html` is one file but it is sectioned with banner comments. Search for these to
+navigate (line numbers drift — search, don't trust them):
 
 ```
-CONFIG · SUPABASE CLIENT · STATE · UTILITIES · ROUTER · AUTH FLOW
-DATA LOADING · ADMIN PANEL · DASHBOARD RENDER · TRIP VIEW RENDER
-MODAL SYSTEM · TRIP JOURNAL · KEYBOARD SHORTCUTS · PWA · BOOT
+CONFIG · STATE · HELPERS · PLACES, RATES, EMERGENCY DATA · OFFLINE · LOADING · SAVING
+ROUTES · SHELL · WHAT'S ON THE TRIP · OVERVIEW · DRAGGING · BOOKINGS · BUDGET · MAP
+SHEETS · ADDING AND EDITING · TAPS · SIGN-IN AND START-UP · INSIDE MAINFRAME
 ```
 
 ### Core state (top-level `let`)
 
-- `ME` — the signed-in profile; `TRIPS` — the user's trips;
-  `TD[tripId]` — one trip's loaded detail (`events`, `flights`, `stays`,
-  `packItems`, `budgetItems`, `members`, `travelers`, `journal`, `docs`,
-  `comments`, `votes`, `ownerProfile`).
-- `CUR` — `{view, tripId, tab}`, the current location in the app.
-- `REGION_FILTER` — the selected destination, when filtering a multi-city trip.
+- `ME` — the signed-in profile; `TRIPS` — the user's trips; `TD[tripId]` — one trip's loaded
+  detail (`events`, `flights`, `stays`, `packItems`, `budgetItems`, `members`, `travelers`,
+  `journal`, `docs`, `comments`, `votes`).
+- `R` — `{view, trip}`, where in the app you are; `UI` — filters and folds, per trip.
+- `READY` — signed in and showing something, perhaps still the copy saved on the device.
 
 ### Rendering model
 
-Full re-render into `innerHTML`, not a virtual DOM. `renderTab()` dispatches to
-`renderOverview / renderItinerary / renderFlights / renderStays / renderPacking
-/ renderBudget / renderTravelers / renderMapShell`. Async enrichment (weather,
-nearest hospital, flight durations) is fired *after* the synchronous render and
-fills in placeholder elements by id — always re-query the element after an
-`await`, because the user may have navigated away.
+Full re-render into `innerHTML`, not a virtual DOM. `render()` calls the screen in `V` for the
+route. Slow extras (weather, hospitals, durations) are fired *after* the synchronous render
+and fill in placeholder elements — always find the element again after an `await`, because the
+person may have moved on. `softRender()` skips when someone is typing or dragging.
 
 ### Saving
 
-After a write, call **`refreshTables(tripId, 'wtn_events')`** — it refetches
-only the affected table and re-renders. Do **not** call `loadTripDetail()`
-after a save; that re-runs ~11 queries and was deliberately replaced.
+After a write, refetch only what changed with `pull(tripId, ['events'])` and `render()`. Don't
+reload the whole trip.
 
 A Supabase query is only sent once it is awaited or given a `.then()`. A bare
-`DB.from(...).update(...)` line does nothing and says nothing: trip notes on the
-classic site went unsaved that way.
+`DB.from(...).update(...)` line does nothing and says nothing.
 
 ### Tables and RPCs
 
@@ -323,7 +307,7 @@ RPCs: `wtn_clone_trip`, `wtn_join_by_invite`, `wtn_set_share`,
 
 Invite-only. New users land on a **Request Access** screen; an admin approves
 them (`wtn_profiles.approved`). Per trip, a user is **owner**, **editor** or
-**viewer** — `canWrite(t)` gates every edit affordance. Traveler/passport data
+**viewer** — `canEdit(t)` gates every edit affordance. Traveler/passport data
 is **owner-only**, by policy as well as UI.
 
 ### External APIs (all keyless, all in the CSP)

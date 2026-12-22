@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>WhereToNext</title>
-<link rel="manifest" href="/manifest.json">
+<link rel="manifest" href="/v4-manifest.json">
 <link rel="apple-touch-icon" href="/icons/icon.svg">
 <link rel="preconnect" href="https://kqlkhathprlhaogwhgjf.supabase.co">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -709,10 +709,6 @@ button,a{touch-action:manipulation}
 .mob-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;font-size:14px;font-weight:500;color:var(--text);background:none;border:none;border-radius:9px;cursor:pointer;text-align:left;font-family:inherit;line-height:1;transition:.12s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .mob-menu-item:active{background:var(--panel2)}
 .mob-menu-item.danger{color:var(--coral)}
-.ver-row{display:flex;align-items:center;gap:10px;white-space:nowrap;padding:5px 6px 5px 14px;font-size:14px;font-weight:500;color:var(--text)}
-.ver-seg{display:flex;gap:2px;margin-left:auto;padding:3px;border-radius:10px;background:var(--panel2)}
-.ver-seg button{min-height:36px;min-width:36px;padding:0 9px;border:none;border-radius:8px;background:none;color:var(--muted);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
-.ver-seg button[aria-pressed="true"]{background:var(--border2);color:var(--text)}
 
 /* ── People dropdown (nav bar) ── */
 .ppl-wrap{position:relative}
@@ -850,10 +846,7 @@ button,a{touch-action:manipulation}
   textarea{border:none;resize:none;padding:0;font-size:11px;color:#333}
 }
 </style>
-<!-- Home-screen app: open in the version picked in the menu. Once per launch, on the
-     bare address only, so links, sign-in returns and Back are never redirected. -->
-<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var ok=/^\/(v[123])?$/,at=location.pathname==='/v4'?'/':location.pathname,v=localStorage.getItem('wtn-pick');if(!ok.test(v||'')||!ok.test(at)||v===at||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
-<script>(function(){try{if(localStorage.getItem('wtn-theme')==='light')document.documentElement.dataset.theme='light';}catch(e){}}());</script>
+<script>(function(){try{if(/light/.test(localStorage.getItem('wtn4-theme')||''))document.documentElement.dataset.theme='light';}catch(e){}}());</script>
 </head>
 <body>
 
@@ -1658,15 +1651,7 @@ async function renderSharedTrip(token){
   </div>`;
 }
 
-function goHome(){
-  if(!requireApproved())return;
-  flushNotes();
-  CUR={view:'dashboard',tripId:null,tab:'overview'};
-  // Only add a history entry when leaving a trip — a fresh load / repeated
-  // goHome shouldn't stack duplicate dashboard entries
-  if(history.state?.v==='trip')try{history.pushState({v:'dashboard'},'')}catch{}
-  renderDashboard();
-}
+function goHome(){location.href='/'}
 async function openTrip(id,tab='overview'){
   if(!requireApproved())return;
   flushNotes();
@@ -1796,17 +1781,7 @@ function toggleTheme(){
   try{localStorage.setItem('wtn-theme',isLight?'dark':'light');}catch(e){}
   buildMobMenu();
 }
-// The three looks share one login and database, so switching is only a change
-// of page. The choice is remembered for the home-screen app (see the launch
-// script in <head>) and an open trip comes along.
-async function switchVersion(v){
-  if(v==='/v1')return closeMobMenu();
-  try{localStorage.setItem('wtn-pick',v)}catch{}
-  await Promise.race([flushNotes(),new Promise(r=>setTimeout(r,1500))]);
-  location.href=v+(CUR.view==='trip'&&CUR.tripId?'#/t/'+CUR.tripId:'');
-}
 function buildMobMenu(){
-  const versionItem=`<div class="ver-row"><span>✨ Version</span><div class="ver-seg" role="group" aria-label="Version">${[['/v1','Classic'],['/v2','V2'],['/v3','V3'],['/','V4']].map(([v,l])=>`<button onclick="switchVersion('${v}')" aria-pressed="${v==='/v1'}">${l}</button>`).join('')}</div></div>`;
   const isLight=document.documentElement.dataset.theme==='light';
   const themeItem=`<button class="mob-menu-item" onclick="closeMobMenu();toggleTheme()">${isLight?'🌙':'☀️'} ${isLight?'Dark mode':'Light mode'}</button>`;
   if(CUR.view==='trip'){
@@ -1827,7 +1802,6 @@ function buildMobMenu(){
       `<hr style="border:none;border-top:1px solid var(--border);margin:4px 0">`,
       `<button class="mob-menu-item" onclick="closeMobMenu();openMyTravelers()">🧳 My Travelers</button>`,
       themeItem,
-      versionItem,
       `<button class="mob-menu-item" onclick="closeMobMenu();openHandbook()">📖 Handbook</button>`,
       `<button class="mob-menu-item" onclick="closeMobMenu();openHelpGuide()">❓ Help guide</button>`,
       `<button class="mob-menu-item" onclick="closeMobMenu();signOut()">↩ Sign out</button>`,
@@ -1840,7 +1814,6 @@ function buildMobMenu(){
       `<button class="mob-menu-item" onclick="closeMobMenu();exportAllData()">⬇ Export my data</button>`,
       `<hr style="border:none;border-top:1px solid var(--border);margin:4px 0">`,
       themeItem,
-      versionItem,
       `<button class="mob-menu-item" onclick="closeMobMenu();openHandbook()">📖 Handbook</button>`,
       `<button class="mob-menu-item" onclick="closeMobMenu();openHelpGuide()">❓ Help guide</button>`,
       `<button class="mob-menu-item" onclick="closeMobMenu();signOut()">↩ Sign out</button>`,
@@ -1859,26 +1832,8 @@ async function initApp(){
   // /guide — the handbook reads fine with no account, so it can be sent to
   // someone before they've signed up. Short-circuits auth like the share link.
   if(GUIDE_ROUTE){CUR={view:'guide',tripId:null,tab:'overview'};renderHandbook();return;}
-  showLoading('Checking your session…');
-  let handled=false;
-  // IMPORTANT: never await other Supabase calls *inside* this callback — it runs
-  // while the auth lock is held and awaiting DB queries here can deadlock, which
-  // left the app blank until a hard refresh. Defer the work with setTimeout(…,0)
-  // so afterSignIn() runs outside the lock.
-  DB.auth.onAuthStateChange((event,session)=>{
-    clearTimeout(window.__loadTimer); // app is responding, cancel the global safety net
-    if(event==='SIGNED_OUT'){
-      handled=false; ME=null; TRIPS=[]; TD={}; showSignIn();
-      return;
-    }
-    if(handled)return;
-    if((event==='INITIAL_SESSION'||event==='SIGNED_IN')&&session){
-      handled=true;
-      setTimeout(()=>{ afterSignIn(session.user); },0);
-    } else if(event==='INITIAL_SESSION'&&!session){
-      showSignIn();
-    }
-  });
+  // Everything else moved to index.html in December 2026: this page is only the two above
+  location.replace('/'+location.hash);
 }
 
 async function afterSignIn(user){
@@ -4554,15 +4509,7 @@ function openHandbook(){
   try{history.pushState({v:'guide'},'','/guide')}catch{}
   renderHandbook();
 }
-function leaveHandbook(){
-  // Every version links here, so go back to the one they came from
-  if(GUIDE_ROUTE){
-    const r=document.referrer,from=r.startsWith(location.origin+'/')?new URL(r).pathname:'/';
-    location.href=/^\/v[1234]$/.test(from)?from:'/';return;
-  }
-  try{history.pushState({v:'dashboard'},'','/v1')}catch{}
-  if(ME)goHome(); else showSignIn();
-}
+function leaveHandbook(){location.href='/'}
 function renderHandbook(){
   document.body.classList.remove('trip-open');
   document.getElementById('breadcrumb').innerHTML='';
@@ -4581,7 +4528,7 @@ function renderHandbook(){
     <h1 style="font-size:32px">How to use WhereToNext</h1>
     <button class="btn sm ghost" style="margin-left:auto" onclick="leaveHandbook()">${GUIDE_ROUTE?'← Back to WhereToNext':ME?'← Back to my trips':'← Back to sign in'}</button>
   </div>
-  ${GUIDE_ROUTE?`<div class="gd-note" style="max-width:1060px;margin:0 auto 22px">This handbook describes the <b>Classic</b> version. The other versions show the same trips, but some buttons sit in different places.</div>`:''}
+  ${GUIDE_ROUTE?`<div class="gd-note" style="max-width:1060px;margin:0 auto 22px">This handbook was written for the earlier design. The app still does nearly all of this, but some buttons have moved, and printing, importing places, saved travelers and data export aren’t in it now.</div>`:''}
   <div class="gd-wrap">
     <nav class="gd-nav" id="gdNav" aria-label="Handbook contents">
       ${nav.map(([lbl,items])=>`<div class="gd-lbl">${lbl}</div>${items.map(([id,t])=>`<a href="#gd-${id}">${t}</a>`).join('')}`).join('')}
@@ -4711,7 +4658,6 @@ function renderHandbook(){
           <tr><td>🧳 My Travelers</td><td>People you travel with often, saved for reuse</td></tr>
           <tr><td>⬇ Export my data</td><td>Download everything you've stored</td></tr>
           <tr><td>☀️ / 🌙 Light / Dark</td><td>Switch the theme — it remembers your choice</td></tr>
-          <tr><td>✨ Version</td><td>Switch between Classic, V2, V3 and V4. Same trips, different look. V4 is what opens by default, and the home screen app remembers your pick</td></tr>
           <tr><td>📖 Handbook</td><td>This guide</td></tr>
           <tr><td>❓ Help guide</td><td>A short tour of the app inside the app</td></tr>
         </tbody></table></div>`)}

@@ -17,12 +17,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700&display=swap">
 <script>try{var th=JSON.parse(localStorage.getItem('wtn4-theme'))}catch(e){}document.documentElement.dataset.theme=th||'dark'</script>
-<!-- Someone who pressed "Continue with Google" on another version but was sent back here
-     (Supabase only returns to addresses on its allow-list): pass them along. -->
-<script>(function(){try{if(location.pathname!=='/'||!/access_token=|[?&]code=/.test(location.href))return;var to='',at=0;[['wtn1-return','/v1'],['wtn2-return','/v2'],['wtn3-return','/v3']].forEach(function(x){var r=+localStorage.getItem(x[0]);if(!r)return;localStorage.removeItem(x[0]);if(Date.now()-r<6e5&&r>at){at=r;to=x[1]}});if(to)location.replace(to+location.search+location.hash)}catch(e){}}())</script>
-<!-- Home-screen app: open in the version picked in the menu. Once per launch, on the
-     bare address only, so links, sign-in returns and Back are never redirected. -->
-<script>(function(){try{if(sessionStorage.getItem('wtn-launched'))return;sessionStorage.setItem('wtn-launched','1');var ok=/^\/(v[123])?$/,at=location.pathname==='/v4'?'/':location.pathname,v=localStorage.getItem('wtn-pick');if(!ok.test(v||'')||!ok.test(at)||v===at||location.search||location.hash||document.referrer)return;if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace(v)}catch(e){}}())</script>
 <style>
 /* ═══ WhereToNext 4 ═══
    Version 3's layout and touch, version 2's charcoal and gold, and no pictures:
@@ -111,7 +105,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:var(--st);backgroun
 #dock a[aria-current]{color:var(--accent);font-weight:600}
 #dock a svg.i{width:1.375rem;height:1.375rem;transition:transform .12s}#dock a:active svg.i{transform:scale(.9)}
 body:has(.ghost) #dock{translate:-50% calc(100% + var(--isle) + 1.25rem)} /* out of the way of the days underneath */
-@media (prefers-reduced-transparency:reduce){#dock{background:var(--isle-bg)}}
+@media (prefers-reduced-transparency:reduce){#dock,#hubB{background:var(--isle-bg)}}
 #dock .dot{position:absolute;top:.5rem;left:calc(50% + .5625rem);width:.5625rem;height:.5625rem;border-radius:50%;background:var(--coral)}
 
 /* sidebar (computers) */
@@ -460,6 +454,15 @@ details.more[open] summary svg.i{transform:rotate(180deg)}
   body.in-trip #dock{display:grid}
   body.sh-open{overflow:hidden}
 }
+/* In Mainframe on a phone, the way back is a round button at the end of the island,
+   where Mainframe's own island has the one for Trips */
+.hub-home{--iw:min(100% - var(--gl) - var(--gr) - 4.625rem,26.875rem)}
+.hub-home body{--isle:max(.75rem,calc(var(--sb) - .75rem));--dock:calc(4.5rem + var(--isle))}
+.hub-home #dock{width:var(--iw);left:calc(50% - 2.3125rem)}
+#hubB{position:fixed;left:calc(50% + var(--iw)/2 - 1.6875rem);bottom:var(--isle);z-index:40;display:grid;place-items:center;width:4rem;height:4rem;border-radius:50%;color:var(--accent);background:color-mix(in srgb,var(--isle-bg) 84%,transparent);-webkit-backdrop-filter:blur(1.25rem) saturate(1.5);backdrop-filter:blur(1.25rem) saturate(1.5);box-shadow:inset 0 0 0 1px var(--rim),0 .875rem 2.125rem -.625rem var(--fall),0 2px .5rem var(--fall);transition:translate .28s var(--ease)}
+#hubB svg.i{width:1.5rem;height:1.5rem}body:has(.ghost) #hubB{translate:0 calc(100% + var(--isle) + 1.25rem)}
+@media (max-width:400px){.hub-home #dock>*{font-size:.65625rem}}
+@media (max-width:344px){.hub-home #dock>*{font-size:0;gap:0}}
 @media (max-width:360px){#dock a{font-size:.65625rem}.allin .big{font-size:2.5rem}}
 @media (min-width:560px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:700px){
@@ -810,8 +813,16 @@ body.dragging .band{pointer-events:none}
 const SUPABASE_URL='https://kqlkhathprlhaogwhgjf.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtxbGtoYXRocHJsaGFvZ3doZ2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwMDA3ODAsImV4cCI6MjA5NzU3Njc4MH0.vgo2RU3O3IMknO859vF0jbMd7HobeukQd3OOVLEZ8ms';
 const LOGIN_DOMAIN='wheretonext.app'; // usernames sign in as <name>@this
+// Back from a Google sign-in that was started inside Mainframe. Read before Supabase tidies the address.
+let TO_HUB=false;
+try{const at=+localStorage.getItem('wtn4-hub');if(at&&window.parent===window&&/access_token=|[?&#](error|code)=/.test(location.href)){localStorage.removeItem('wtn4-hub');TO_HUB=Date.now()-at<6e5}}catch{}
 const DB=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const HOME='/'; // /v4 still opens it, for apps and links from when it lived there
+// Mainframe shows this site in its Trips panel. It is the only address allowed to frame it
+// (frame-ancestors in vercel.json), and messages go to and come from nowhere else.
+const HUB='https://dashboard.cynax.dev',IN_HUB=window.parent!==window;
+const tell=(wtn,x)=>{if(IN_HUB)parent.postMessage({wtn,...x},HUB)};
+let SHOWN=!IN_HUB; // Mainframe loads the panel before it is opened, so it is ready at once
 
 const planAs=()=>LS.get('wtn4-plan','cal');  // the plan as a list or a calendar
 
@@ -886,6 +897,7 @@ async function copyText(v,label='Copied'){
 
 /* ── Line icons (Lucide shapes) ── */
 const P={
+  spade:'<path d="M12 2.500C9.500 6.500 4 9.800 4 14a4 4 0 0 0 7 2.600c0 2-.700 3.700-2 4.900h6c-1.300-1.200-2-2.900-2-4.900a4 4 0 0 0 7-2.600c0-4.200-5.500-7.500-8-11.500z" fill="currentColor" stroke-width="1"/>',
   compass:'<circle cx="12" cy="12" r="10"/><path d="m16.200 7.800-2.100 6.300-6.300 2.100 2.100-6.300z"/>',
   more:'<circle cx="5" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/>',
   alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5M12 16h.01"/>',
@@ -1405,6 +1417,7 @@ async function flushOutbox(){
 }
 function syncPill(){
   const n=outbox().length;let el=$('#sync');
+  tell('owed',{n});
   if(!n&&SIGNAL&&navigator.onLine)return el?.remove();
   if(!el){el=document.createElement('button');el.id='sync';el.onclick=()=>{flushOutbox();refresh()};document.body.append(el)}
   el.textContent=n?`Offline · ${plural(n,'change')} saved on this device`:'Offline · showing your saved copy';
@@ -1618,7 +1631,8 @@ function route(){
   if(UI.next){UI.st=UI.next;UI.next=''}
   UI.day=R.view==='overview'&&m?.[3]||'';
   render();
-  if(moved){scrollTo(0,0);$('#view').focus({preventScroll:true})}
+  if(moved){scrollTo(0,0);if(SHOWN)$('#view').focus({preventScroll:true})}
+  tell('at',{hash:location.hash,title:document.title});
   if(R.view==='plan'){const ds=days(T()),d=ds.includes(m?.[3])?m[3]:moved&&!UI.st&&ds.includes(today())?today():null;if(d)jumpDay(d,false)}
 }
 let ENTERED=null; // resolves true once the open trip has arrived whole
@@ -1664,6 +1678,7 @@ function shell(){
   // phones: Ideas lives inside Plan there, which leaves room for the + where it can't cover anything
   const tab=(v,on)=>`<a href="${href(t.id,v)}"${on?' aria-current="page"':''}>${ic(VIEWS[v].i)}${VIEWS[v].label}${v==='more'&&REQUESTS.length?'<span class="dot"></span>':''}</a>`;
   const tabs=!t?[]:[['overview',R.view==='overview'],['plan',R.view==='plan'||R.view==='ideas'],...edit?[0]:[],['budget',R.view==='budget'],['more',R.view==='more'||REST.includes(R.view)]];
+  tellTrips();
   $('#dock').style.cssText=`--n:${tabs.length||5};--at:${Math.max(0,tabs.findIndex(x=>x&&x[1]))}`; // the highlight slides to the tab you're on
   $('#dock').innerHTML=tabs.map(x=>x?tab(...x):`<button data-act="add" aria-label="Add to trip"><span>${ic('plus')}</span></button>`).join('');
 }
@@ -2008,12 +2023,11 @@ function fact(v,t,d){
 }
 V.more=(t,d)=>`${head('More',big()?esc(t.name):'')}<div class="tiles">${REST.map(v=>`<a class="tile" href="${href(t.id,v)}"><span class="dotic">${ic(VIEWS[v].i)}</span><span><b>${VIEWS[v].label}</b><small>${esc(fact(v,t,d))}</small></span></a>`).join('')}</div><div class="sect">${menuHTML(t)}</div>`;
 function menuHTML(t){
-  const row=(a,i,b,s='')=>`<button class="row" data-act="${a}">${ic(i)}<span class="tx"><b>${b}</b>${s?`<small>${s}</small>`:''}</span></button>`,link=(h,i,b,s)=>`<a class="row" href="${h}">${ic(i)}<span class="tx"><b>${b}</b><small>${s}</small></span></a>`,th=LS.get('wtn4-theme','');
+  const row=(a,i,b,s='')=>`<button class="row" data-act="${a}">${ic(i)}<span class="tx"><b>${b}</b>${s?`<small>${s}</small>`:''}</span></button>`,link=(h,i,b,s)=>`<a class="row" href="${h}"${IN_HUB?' target="_blank" rel="noopener"':''}>${ic(i)}<span class="tx"><b>${b}</b><small>${s}</small></span></a>`,th=LS.get('wtn4-theme','');
   return`${REQUESTS.length?`<button class="nudge" data-act="requests" style="margin-bottom:.75rem">${ic('bell')}<span>${plural(REQUESTS.length,'person is','people are')} waiting for access</span></button>`:''}
   <div class="rows">${t&&canEdit(t)?row('editTrip','set','Trip settings','Dates, places, currency, contacts'):''}${t?row('ics','down','Add to calendar','Saves a file your calendar can open'):''}${t&&'Notification'in window&&Notification.permission==='default'?row('notify','bell','Turn on reminders','Check-in, cancellation and passport dates'):''}${INSTALL?row('install','down','Install the app'):''}</div>
   <div class="f" style="margin:1.125rem 0"><span class="lb">Appearance</span><div class="seg3">${[['dark','Charcoal'],['light','Light gray']].map(([k,l])=>`<button data-act="theme" data-v="${k}" aria-pressed="${(th||'dark')===k}">${l}</button>`).join('')}</div></div>
-  <div class="f" style="margin:1.125rem 0"><span class="lb">Version</span><div class="seg3">${[['/v1','Classic'],['/v2','V2'],['/v3','V3'],['/','V4']].map(([v,l])=>`<button data-act="version" data-v="${v}" aria-pressed="${v===HOME}">${l}</button>`).join('')}</div></div>
-  <div class="rows">${link('/guide','book','Handbook','How everything works')}${row('signOut','out','Sign out',esc(ME?.name||ME?.email||''))}</div>`;
+  <div class="rows">${link('/guide','book','Handbook','How everything works')}${row('signOut','out',IN_HUB?'Sign out of WhereToNext':'Sign out',esc(ME?.name||ME?.email||''))}</div>`;
 }
 
 /* Search every trip: this device first (instant), then the server */
@@ -2432,7 +2446,7 @@ AFTER.emergency=async(t,d)=>{
    SHEETS — slide up on a phone, a centered box on anything bigger
 ═══════════════════════════════════════════════ */
 let SHEET=null;
-const outside=()=>['#side','#view','#dock'].map(s=>$(s));
+const outside=()=>['#side','#view','#dock','#hubB'].map(s=>$(s)).filter(Boolean);
 const shHead=(h)=>`<div class="sh-h"><h2 id="shT">${h}</h2><button class="ib" data-act="sheetClose" aria-label="Close">${ic('x')}</button></div>`;
 function openSheet(html,o={}){
   const el=$('#sheet'),from=SHEET?.from||document.activeElement;
@@ -2440,11 +2454,11 @@ function openSheet(html,o={}){
   // a dropdown is the same sheet, hung under the button that opened it
   if(el.classList.contains('drop')!==!!o.drop){el.style.transition='none';el.classList.toggle('drop',!!o.drop);el.offsetWidth;el.style.transition=''}
   el.innerHTML='<div id="shGrab"></div>'+html;el.inert=false;el.classList.remove('pulling');el.style.transform='';
-  document.body.classList.add('sh-open');outside().forEach(x=>x.inert=true);pushLayer('sheet');
+  tell('layer',{on:true});document.body.classList.add('sh-open');outside().forEach(x=>x.inert=true);pushLayer('sheet');
   const f=o.focus&&dialog()?$(o.focus,el):null;(f||el).focus({preventScroll:true});
 }
 function shutSheet(){ // visual only
-  if(!SHEET)return;const s=SHEET,el=$('#sheet');SHEET=null;
+  if(!SHEET)return;const s=SHEET,el=$('#sheet');SHEET=null;tell('layer',{on:false});
   document.activeElement?.blur?.();el.inert=true;el.classList.remove('pulling');el.style.transform='';document.body.classList.remove('sh-open');outside().forEach(x=>x.inert=false);
   if(STALE)softRender();
   (s.from?.isConnected&&s.from!==document.body?s.from:$('#view')).focus({preventScroll:true});
@@ -2784,7 +2798,7 @@ const ACT={
   addCtc(){const b=$('#ctcs'),n=b.lastElementChild.cloneNode(true);$$('input',n).forEach(i=>i.value='');b.append(n);$('input',n).focus()},
   async clone(){const t=T();toast('Copying…');const r=await DB.rpc('wtn_clone_trip',{p_trip_id:t.id,p_new_name:`${t.name} (copy)`});if(r.error)return oops('Couldn’t copy',r.error);await loadTrips();go(href(r.data));toast('This is your copy')},
   delTrip(){const t=T();ask(`Delete ${esc(t.name)}?`,'The whole trip goes, for everyone on it: plans, bookings, money and journal. This can’t be undone.','Delete forever','Keep it',async()=>{const{error}=await DB.from('wtn_trips').delete().eq('id',t.id);if(error)return oops('Couldn’t delete',error);TRIPS=TRIPS.filter(x=>x.id!==t.id);delete TD[t.id];clearTimeout(keepT[t.id]);LS.del('wtn4-td-'+t.id);LS.set('wtn4-trips',TRIPS);go('#/trips');toast('Trip deleted')})},
-  theme(el){const v=el.dataset.v;v?LS.set('wtn4-theme',v):LS.del('wtn4-theme');applyTheme();SHEET?.menu?ACT.menu():render()},
+  theme(el){const v=el.dataset.v;v?LS.set('wtn4-theme',v):LS.del('wtn4-theme');applyTheme();tell('theme',{v:v||'dark'});SHEET?.menu?ACT.menu():render()},
   ics:()=>ics(T(),fill(D())),
   async install(){INSTALL?.prompt();await INSTALL?.userChoice;INSTALL=null;SHEET?.menu?closeSheet(true):render()},
   async notify(){const p=await Notification.requestPermission();if(p==='granted'){toast('Reminders are on');notifyReminders()}SHEET?.menu?closeSheet(true):render()},
@@ -2793,16 +2807,14 @@ const ACT={
     if(ok){const{error}=await DB.from('wtn_profiles').update({approved:true}).eq('id',r.user_id);if(error)return oops('Couldn’t approve',error)}
     const{error}=await DB.from('wtn_access_requests').update({status:ok?'approved':'rejected',reviewed_at:new Date().toISOString()}).eq('id',r.id);if(error)return oops('Couldn’t save',error);
     REQUESTS=REQUESTS.filter(x=>x!==r);toast(ok?'Approved':'Declined');REQUESTS.length?requestSheet():closeSheet(true);softRender()},
-  // Same login and trips in every version, so this only changes the page.
-  // The home-screen app reopens in the one picked here (launch script in <head>).
-  async version(el){
-    const v=el.dataset.v;if(v===HOME)return;
-    LS.put('wtn-pick',v);
-    await Promise.race([saveNotes(),new Promise(r=>setTimeout(r,1500))]);
-    location.href=v+(R.trip?'#/t/'+R.trip:'');
+  hubHome(){tell('home')},
+  signOut(){const n=outbox().length;const out=async()=>{READY=false;try{await DB.auth.signOut()}catch{}wipe();location.replace(HOME)};n?ask('Sign out?',`${plural(n,'change')} made offline ${n===1?'hasn’t':'haven’t'} been sent yet and will be lost.`,'Sign out anyway','Stay',out):out()},
+  // Google refuses to open inside another page, so Mainframe takes the whole window there and TO_HUB brings it back
+  async google(){
+    const{data,error}=await DB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+HOME,skipBrowserRedirect:IN_HUB}});
+    if(error)return oops('Couldn’t open Google',error);
+    if(IN_HUB){LS.set('wtn4-hub',Date.now());tell('google',{url:data.url})}
   },
-  signOut(){const n=['wtn','wtn2','wtn3','wtn4'].reduce((n,k)=>n+LS.get(k+'-outbox',[]).length,0);const out=async()=>{READY=false;try{await DB.auth.signOut()}catch{}wipe();location.replace(HOME)};n?ask('Sign out?',`${plural(n,'change')} made offline ${n===1?'hasn’t':'haven’t'} been sent yet and will be lost.`,'Sign out anyway','Stay',out):out()},
-  google:()=>{DB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+HOME}}).then(({error})=>error&&oops('Couldn’t open Google',error))},
   usePw(){$('#pw').hidden=false;$('[data-act="usePw"]').hidden=true;$('#f_user').focus()},
   reload:()=>location.reload(),
 };
@@ -2824,6 +2836,7 @@ function moveSheet(x,st){ // st: also set where it stands
   if(!x)return;const t=T(),n={},ds=days(t);items(t,fill(D())).forEach(i=>n[i.date]=(n[i.date]||0)+1);
   openSheet(`${shHead(`${x.date?'Move':'Pick a day for'} ${esc(x.title)}`)}<div class="sh-b">${ds.length?ds.map((v,i)=>`<button class="trow" data-act="moveTo" data-id="${x.id}" data-day="${v}"${st?` data-st="${st}"`:''}><span class="dn">${+v.slice(8)}</span><span class="tx"><b>${fD(v,{weekday:'long'})}</b><small>${[`Day ${i+1}`,n[v]?plural(n[v],'plan'):'wide open'].join(' · ')}</small></span>${x.date===v?ic('check'):''}</button>`).join(''):`<p class="mut" style="margin-bottom:.875rem">This trip has no dates yet. Set them and you can plan day by day.</p><button class="btn go wide" data-act="editTrip">Set the dates</button>`}${x.date?`<button class="trow" data-act="moveTo" data-id="${x.id}" data-day=""><span class="dn">${ic('idea')}</span><span class="tx"><b>Ideas</b><small>Take it off the calendar</small></span></button>`:''}</div>`);
 }
+let ADMIN=false; // came in through /admin
 function requestSheet(){openSheet(`${shHead('Waiting for access')}<div class="sh-b"><div class="rows">${REQUESTS.map(r=>`<div style="padding:.875rem 0"><div class="row" style="padding:0">${ava(r.wtn_profiles)}<span class="tx"><b>${esc(r.wtn_profiles?.name||'Someone')}</b><small>${esc(r.wtn_profiles?.email)}</small></span></div>${r.message?`<p class="note" style="margin:.5rem 0">${esc(r.message)}</p>`:''}<div class="head-r" style="margin-top:.5rem"><button class="btn go" data-act="approve" data-v="1" data-id="${r.id}">Approve</button><button class="btn bare" data-act="approve" data-v="0" data-id="${r.id}">Decline</button></div></div>`).join('')}</div></div>`)}
 
 document.addEventListener('click',e=>{
@@ -2892,13 +2905,14 @@ const applyTheme=()=>{document.documentElement.dataset.theme=LS.get('wtn4-theme'
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>applyTheme());
 matchMedia('(min-width:1024px)').addEventListener('change',()=>{if(READY)softRender()}); // a turned tablet swaps the bar for the sidebar
 const tint=()=>{const m=$('meta[name=theme-color]');m.content=getComputedStyle(document.body).backgroundColor};
-// All versions' copies: whoever has this device next shouldn't find a trip in any of them
+// Whoever has this device next shouldn't find a trip on it, not even one kept by the versions there used to be
 function wipe(){try{Object.keys(localStorage).filter(k=>/^wtn(-cache-|-outbox$|[234]-(td-|trips|me|outbox|features|last))/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}}
 function gate(h,p,html){
   READY=false;document.body.className='out';['#side','#dock'].forEach(s=>$(s).innerHTML='');$('#view').className='gone';
   $('#view').innerHTML=`<div class="gate"><div><p class="logo">Where<i>To</i>Next</p>${h==='WhereToNext'?'':`<h1>${h}</h1>`}<p>${p}</p>${html}</div></div>`;
 }
 function signIn(){
+  SENT='';tell('trips',{list:[]}); // Mainframe shouldn't go on showing them
   const inv=LS.raw('wtn4-invite');
   gate('WhereToNext',inv?'You’ve been invited on a trip. Sign in to see it.':'Every plan, booking and ticket for your trip, in one calm place.',`<button class="btn wide goog" data-act="google"><svg width="19" height="19" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Continue with Google</button><button class="btn wide bare" data-act="usePw">Use a username instead</button>
   <form id="pw" data-submit="password" hidden style="margin-top:.875rem"><div class="f"><label for="f_user">Username</label><input id="f_user" name="user" autocomplete="username" autocapitalize="none" spellcheck="false"></div><div class="f"><label for="f_pass">Password</label><input id="f_pass" name="pass" type="password" autocomplete="current-password"><p class="err" hidden></p></div><button class="btn go wide">Sign in</button></form>`);
@@ -2911,6 +2925,13 @@ SUBMIT.password=async f=>{
 SUBMIT.request=async f=>{const{error}=await DB.from('wtn_access_requests').insert({user_id:ME.id,message:f.elements.msg.value.trim()});if(error)return oops('Couldn’t send that',error);waiting()};
 const outBtn='<button class="btn wide bare" data-act="signOut">Sign out</button>';
 const waiting=()=>gate('Almost there','Your request is in. You’ll have access as soon as it’s approved.',`<button class="btn wide" data-act="reload">Check again</button>${outBtn}`);
+// There used to be three other versions of this site (December 2026). Changes made offline in one of
+// them are sent from here now, and what else they kept on the device can go.
+function adopt(uid){
+  const late=[['wtn-cache-me','wtn-outbox'],['wtn2-me','wtn2-outbox'],['wtn3-me','wtn3-outbox']].flatMap(([me,box])=>LS.get(me)?.id===uid?LS.get(box,[]):[]);
+  if(late.length)LS.set(OUTBOX,[...late,...outbox()]);
+  try{Object.keys(localStorage).filter(k=>/^wtn([23]-|1-return$|-(cache-|outbox$|pick$|version$|schema$))/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}
+}
 // Show what's on this device straight away, then catch up with the server
 function fromDevice(uid){
   const me=LS.get('wtn4-me');if(!me||(uid&&me.id!==uid)||!me.approved)return false;
@@ -2918,6 +2939,7 @@ function fromDevice(uid){
 }
 async function afterSignIn(user){
   const had=LS.get('wtn4-me');if(had&&had.id!==user.id)wipe(); // a different person on this device
+  adopt(user.id);
   const warm=fromDevice(user.id);
   if(!warm)gate('WhereToNext','Getting your trips…','<div class="spin"></div>');
   // Asked for alongside the profile, not after it. Unsent changes go up first, though.
@@ -2946,6 +2968,7 @@ async function afterSignIn(user){
     softRender();
   }
   await loadRequests();softRender();syncPill();
+  if(ADMIN){ADMIN=false;REQUESTS.length?requestSheet():toast('No one is waiting for access')}
 }
 async function joinInvite(){
   const tok=LS.raw('wtn4-invite');if(!tok)return;LS.del('wtn4-invite');
@@ -2953,11 +2976,45 @@ async function joinInvite(){
   if(error||data?.error||!data?.trip_id)return toast(data?.error||'That invite link doesn’t work any more.',{err:true});
   await loadTrips();history.replaceState({},'',HOME+href(data.trip_id));R={view:'trips',trip:null};route();toast(`You’re on ${data.trip_name}`);
 }
+/* ═══════════════════════════════════════════════
+   INSIDE MAINFRAME — one look, one address bar and one sign-out across the two sites
+═══════════════════════════════════════════════ */
+let READY_SENT=false,SENT=''; // Mainframe's Overview and calendar show the trips too: names and dates, nothing else
+function tellTrips(){
+  if(!IN_HUB||!ME)return;
+  const list=TRIPS.map(t=>({id:t.id,name:t.name,emoji:t.emoji||'',start:t.start_date||'',end:t.end_date||t.start_date||''})),s=JSON.stringify(list);
+  if(s!==SENT){SENT=s;tell('trips',{list})}
+}
+if(IN_HUB){
+  const el=document.documentElement;
+  addEventListener('message',async e=>{
+    if(e.origin!==HUB||e.source!==parent||!e.data)return;const m=e.data;
+    if(m.hub==='set'){
+      SHOWN=!!m.shown;
+      if(/^(dark|light)$/.test(m.theme)&&m.theme!==(LS.get('wtn4-theme')||'dark')){LS.set('wtn4-theme',m.theme);applyTheme()}
+      for(const[k,v]of[['font-size',m.rem],['--st',m.st],['--sb',m.sb]])if(Number.isFinite(v))el.style.setProperty(k,v+'px'); // the panel is narrower than the window, so it can't tell the size by itself
+      const had=$('#hubB');
+      if(m.home&&!had){const b=document.createElement('button');b.id='hubB';b.dataset.act='hubHome';b.setAttribute('aria-label','Mainframe');b.innerHTML=ic('spade');b.inert=!!SHEET;$('#dock').after(b)}
+      else if(!m.home)had?.remove();
+      el.classList.toggle('hub-home',!!m.home);
+      if(!READY_SENT){READY_SENT=true;tell('ready')}
+    }
+    else if(m.hub==='go'&&/^#\//.test(m.hash||'')){if(!READY)history.replaceState({},'',m.hash);else if(SHEET?.dirty)askLeave();else if(m.hash!==location.hash||SHEET)go(m.hash)}
+    else if(m.hub==='session'&&m.access_token){ // signed in to the copy of this site Mainframe used to carry
+      const{data}=await DB.auth.getSession();
+      if(!data.session)await DB.auth.setSession({access_token:m.access_token,refresh_token:m.refresh_token});
+      tell('took');
+    }
+    else if(m.hub==='out'){READY=false;try{await DB.auth.signOut({scope:'local'})}catch{}wipe();tell('gone')}
+  });
+}
+
 (function boot(){
-  applyTheme();
+  applyTheme();tell('hello');
   const q=new URLSearchParams(location.search),inv=q.get('invite');
   if(inv)LS.put('wtn4-invite',inv); // must survive the round trip to Google
-  if(q.get('invite')||q.get('share'))q.get('share')?location.replace('/v1?share='+encodeURIComponent(q.get('share'))):history.replaceState({},'',HOME+location.hash);
+  ADMIN=q.has('requests');
+  if(q.get('invite')||q.get('share')||ADMIN)q.get('share')?location.replace('/v1?share='+encodeURIComponent(q.get('share'))):history.replaceState({},'',HOME+location.hash);
   if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
   gate('WhereToNext','','<div class="spin"></div>');
   const slow=setTimeout(()=>{if(!READY&&!ME)gate('Taking a while','The server is slow to answer. If this keeps happening, the database may be paused.','<button class="btn go wide" data-act="reload">Try again</button>')},15000);
@@ -2965,6 +3022,7 @@ async function joinInvite(){
   // Never await Supabase inside this callback: it holds the auth lock and would deadlock
   DB.auth.onAuthStateChange((ev,s)=>{
     clearTimeout(slow);
+    if(TO_HUB)return location.replace(HUB+'/trips');
     if(ev==='SIGNED_OUT'){on=false;ME=null;TRIPS=[];TD={};return signIn()}
     if(on)return;
     if(s&&(ev==='INITIAL_SESSION'||ev==='SIGNED_IN')){on=true;setTimeout(()=>afterSignIn(s.user),0)}

@@ -13,6 +13,8 @@ self.addEventListener('activate', e => {
       caches.keys().then(keys => Promise.all(
         keys.filter(k => k !== CACHE).map(k => caches.delete(k))
       )),
+      // Pages of the versions that were taken down in December 2026
+      caches.open(CACHE).then(c => Promise.all(['/v2', '/v3'].map(p => c.delete(p)))),
       // Enable navigation preload so the browser can start the network
       // request for the HTML page in parallel with SW boot (no SW latency)
       self.registration.navigationPreload?.enable().catch(() => {}),
@@ -37,11 +39,8 @@ self.addEventListener('fetch', e => {
   // last good copy so the app still opens with no connection (trip data is
   // then served from localStorage by the app itself).
   if (request.mode === 'navigate') {
-    // Each version is its own page and keeps its own offline copy. V4 is the main
-    // one; the handbook, admin and public share links are pages of the classic site.
-    const own = /^\/v[123](?=(\.html)?\/?$)/.exec(url.pathname);
-    const page = own ? own[0]
-      : /^\/(guide|admin)\/?$/.test(url.pathname) || url.searchParams.has('share') ? '/v1' : '/';
+    // The app is one page. The handbook and the public share links are the other.
+    const page = /^\/guide\/?$/.test(url.pathname) || url.searchParams.has('share') ? '/v1' : '/';
     e.respondWith((async () => {
       try {
         const preload = await e.preloadResponse;
@@ -52,12 +51,8 @@ self.addEventListener('fetch', e => {
         }
         return res;
       } catch (err) {
-        // Picked a version this phone hasn't opened before while offline: any
-        // version beats an error page, since the installed app has no address bar
-        for (const p of [page, '/', '/v3', '/v2', '/v1']) {
-          const cached = await caches.match(p);
-          if (cached) return cached;
-        }
+        const cached = await caches.match(page) || await caches.match('/');
+        if (cached) return cached;
         throw err;
       }
     })());

@@ -9,8 +9,8 @@ a trip they're planning, skip to *If you were invited* — that's the two-minute
 version.
 
 > This guide is also built into the site: **⋯ menu → 📖 Handbook**, or go to `/guide`.
-> It describes the **Classic** version (`/v1`). V4, which opens by default, shows the
-> same trips with some buttons in different places.
+> It was written for the earlier design. The app still does all of this, but some buttons
+> have moved, and printing, importing places, saved travelers and data export went with it.
 
 ---
 
@@ -264,7 +264,6 @@ Tap your avatar, top right. What's listed depends on where you are and what you 
 | 🧳 My Travelers | People you travel with often, saved for reuse |
 | ⬇ Export my data | Download everything you've stored |
 | ☀️ / 🌙 Light / Dark | Switch the theme — it remembers your choice |
-| ✨ Version | Switch between Classic, V2, V3 and V4. Same trips, different look. V4 is what opens by default, and the home screen app remembers your pick |
 | 📖 Handbook | This guide |
 | ❓ Help guide | A short tour of the app inside the app |
 
