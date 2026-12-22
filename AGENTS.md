@@ -110,9 +110,11 @@ What differs in v4 from v3:
 - `tripLine()` opens Overview: a stop per day, solid where the night is confirmed,
   hollow where it isn't, a gap where there's no bed. `nights()` works out the stretches
   (an overnight flight counts as covered) and `towns()` names them.
-- **While a trip is under way, Overview opens on the day**, in v2's look by request:
-  `dayView()` draws the strip of days, the date, the timeline, a line to type into and
-  where you're sleeping. The rest of Overview follows underneath. Before and after the
+- **While a trip is under way, Overview opens on the day**, by request with this
+  version's trip line on top and v2's simple list below. `dayView()` draws the line, the
+  date, the timeline, a line to type into and where you're sleeping. The line picks the
+  day there (`tripLine(t,d,day)`), takes plans dropped on a day, and is shown once only.
+  The rest of Overview follows underneath. Before and after the
   trip it opens on the trip's name as usual. `onDay()` says which day is showing; another
   day is `#/t/<trip>/overview/<day>`. `sosFor()` picks the emergency numbers for the
   country that day is in. A free cancellation ending today or tomorrow is always in the
