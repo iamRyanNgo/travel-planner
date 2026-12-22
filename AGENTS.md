@@ -94,10 +94,20 @@ What differs in v4 from v3:
   too bright). `wtn4-*` localStorage keys are its own, including `wtn4-theme`.
 - No covers, scenes or cover picker, by request. Trip settings still carry
   `banner_url` and `gradient_idx` through a save, because the other versions use them.
-- Plan is a list or a calendar (`planAs()`, saved in `wtn4-plan`). `board()` is the
-  calendar: days side by side, Ideas pinned on the left, plans dragged between days.
-  The user asked for this one by name; keep it.
-- `whoPaid()` in Budget draws what each person paid against their fair share.
+- One name per state on every screen: **Confirmed, To confirm, Idea**. The code still
+  says `tentative`. A button that books something says Confirm, and so does its toast.
+- `tripLine()` opens Overview: a stop per day, solid where the night is confirmed,
+  hollow where it isn't, a gap where there's no bed. `nights()` works out the stretches
+  (an overnight flight counts as covered) and `towns()` names them.
+- Plan opens as a calendar unless the person last picked List (`planAs()`, saved in
+  `wtn4-plan`); "to confirm only" always shows a list (`asCal()`). `board()` is the
+  calendar: Ideas pinned on the left, plans dragged between days, accommodations as
+  bands across the top from check-in to check-out. The user asked for this one by name;
+  keep it.
+- On phones the + sits in the bottom bar and Ideas is a third segment in Plan. There is
+  no floating +: it covered prices.
+- `whoPaid()` in Budget says where you stand in a sentence, then draws it: solid is a
+  person's own share, lighter is paid for others, hollow is still owed.
 - `--accent` is for words and thin marks, `--btn` for filled gold. In light gray they
   are different golds, because the bright one can't be read as text.
 

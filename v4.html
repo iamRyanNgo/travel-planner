@@ -27,7 +27,7 @@
    marks what you can press or are on; green means booked. */
 :root{
   --bg:#13151a;--side:#0d0f13;--surface:#1b1e25;--surface2:#252932;--text:#eef0f4;--dim:#a0a7b4;--border:#2b2f39;--line2:#434956;
-  --accent:#d9b877;--on-accent:#1c1503;--btn:#d9b877;--on-btn:#1c1503;--done:#43b581;--pot:#8a6d34;--soft-a:rgba(217,184,119,.13);--coral:#e28479;--on-coral:#2a0d04;
+  --accent:#d9b877;--on-accent:#1c1503;--btn:#d9b877;--on-btn:#1c1503;--done:#43b581;--pot:#8a6d34;--hollow:#b18f4b;--soft-a:rgba(217,184,119,.13);--coral:#e28479;--on-coral:#2a0d04;
   --gold:#d9b877;--gold-t:#e4c88f;--gold-bg:rgba(217,184,119,.12);--green:#5cc295;--green-t:#6fcfa4;--green-bg:rgba(92,194,149,.14);--idea:#7aa0dc;--idea-t:#93b3e6;--idea-bg:rgba(122,160,220,.16);
   --blue:#7aa0dc;--cyan:#5ec4d2;--purple:#ab97e0;--orange:#e0a066;--pink:#dd8bb4;--muted:#a0a7b4;--ink:#10131a;
   --shade:rgba(4,5,8,.62);--soft:none;--lift:0 24px 70px -18px rgba(0,0,0,.75);
@@ -39,7 +39,7 @@
 }
 [data-theme="light"]{
   --bg:#d8dadd;--side:#cdd0d4;--surface:#e5e7e9;--surface2:#cbced3;--text:#20242b;--dim:#4d545f;--border:#c1c5cc;--line2:#9ea4ae;
-  --accent:#65460b;--on-accent:#fff8ea;--btn:#d3aa5a;--on-btn:#1c1503;--done:#23805a;--pot:#b98a3a;--soft-a:rgba(116,82,15,.13);--coral:#a83a2c;--on-coral:#fff;
+  --accent:#65460b;--on-accent:#fff8ea;--btn:#d3aa5a;--on-btn:#1c1503;--done:#23805a;--pot:#b98a3a;--hollow:#99702a;--soft-a:rgba(116,82,15,.13);--coral:#a83a2c;--on-coral:#fff;
   --gold:#b58430;--gold-t:#6a4a0c;--gold-bg:rgba(160,115,30,.17);--green:#23805a;--green-t:#175c40;--green-bg:rgba(35,128,90,.16);--idea:#3a6cc0;--idea-t:#2b549b;--idea-bg:rgba(58,108,192,.15);
   --blue:#3a6cc0;--cyan:#0e7f93;--purple:#6d4fc4;--orange:#a8621d;--pink:#ad4680;--muted:#4d545f;--ink:#fff;
   --shade:rgba(38,42,50,.42);--lift:0 24px 60px -20px rgba(30,34,42,.42);
@@ -94,7 +94,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:var(--st);backgroun
 #pills a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pills a[aria-current]{background:var(--btn);color:var(--on-btn);box-shadow:none}
 #top .new{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);flex:none}
-#view{position:relative;max-width:800px;margin:0 auto;padding:16px var(--gr) calc(104px + var(--dock)) var(--gl);outline:0}
+#view{position:relative;max-width:800px;margin:0 auto;padding:16px var(--gr) calc(40px + var(--dock)) var(--gl);outline:0}
 #view.gone{max-width:none;padding:0}
 .stack>*+*{margin-top:32px}
 .sect{margin-top:32px}
@@ -113,11 +113,6 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:var(--st);backgroun
 .count{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;line-height:18px;font-weight:700;background:var(--idea-bg);color:var(--idea-t);font-variant-numeric:tabular-nums}
 #dock .count{position:absolute;top:4px;left:calc(50% + 7px);padding:0 5px;font-size:10px;line-height:16px;background:var(--idea);color:var(--ink)}
 #dock .dot{position:absolute;top:8px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--coral)}
-#fab{position:fixed;z-index:39;right:16px;bottom:calc(var(--dock) + 18px);display:none;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--coral);color:var(--on-coral);box-shadow:0 8px 22px -4px rgba(23,37,43,.4);touch-action:none}
-#fab svg.i{width:27px;height:27px;stroke-width:2.3}
-#fab.left{right:auto;left:16px}
-#fab.left~#sync{left:86px}
-#fab.held{transition:none;transform:scale(1.1)}
 
 /* sidebar (computers) */
 .logo{display:flex;align-items:center;gap:9px;font:600 24px/1.2 var(--serif);text-decoration:none}
@@ -162,9 +157,6 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:var(--st);backgroun
 .itw.past{opacity:.68}
 .itw.next{box-shadow:inset 0 0 0 1.5px var(--accent),var(--soft)}
 .itw>.ib{align-self:center;margin-right:8px}
-.itw>.tick{color:var(--green);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green) 45%,transparent);width:36px;height:36px;margin-right:12px}
-.itw>.tick:hover{background:var(--green-bg);color:var(--green-t)}
-.itw>.tick svg.i{width:17px;height:17px;stroke-width:2.6}
 .slimr{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 14px;font-size:14px;color:var(--dim);border-radius:12px}
 .slimr:hover{color:var(--accent)}
 .slimr svg.i{width:16px;height:16px;margin:0 11px}
@@ -465,10 +457,8 @@ details.more[open] summary svg.i{transform:rotate(180deg)}
 @media (max-width:1023px){
   body.in-trip{--dock:calc(60px + var(--sb))}
   body.in-trip #dock{display:grid}
-  body.fab #fab{display:grid}
   body.sh-open{overflow:hidden}
   body.out #top{display:none}
-  body.fab #toasts{bottom:calc(var(--dock) + 86px)}
 }
 @media (max-width:360px){#dock a{font-size:11px}.allin .big{font-size:40px}}
 @media (min-width:560px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -515,7 +505,7 @@ h1{font:700 40px/1.05 var(--serif)}h2{font:700 25px/1.2 var(--serif)}h3{font:700
 h1,h2,h3{font-variant-numeric:lining-nums}
 .logo{font:700 23px/1.1 'Fraunces',Georgia,serif;letter-spacing:-.6px;font-variation-settings:'opsz' 144;gap:0}
 .logo i{color:var(--accent);font-style:normal}
-.btn{transition:box-shadow .15s,background .15s,transform .1s}.btn:active,.addbig:active,.nv:active,.st:active,.chip:active,.ib:active,#fab:active{transform:scale(.97)}
+.btn{transition:box-shadow .15s,background .15s,transform .1s}.btn:active,.addbig:active,.nv:active,.st:active,.chip:active,.ib:active{transform:scale(.97)}
 .nv,.st,.chip,.ib,.addbig{transition:background .15s,color .15s,box-shadow .15s,transform .1s}
 .sect-h{margin-bottom:8px}.sect-h>span{font-weight:400}
 .wx{font:400 14px var(--sans);color:var(--dim);letter-spacing:0;margin-left:6px;white-space:nowrap}
@@ -524,6 +514,7 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 .tp{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;padding-top:6px}
 .tp .when{color:var(--accent);font-weight:500;font-variant-numeric:tabular-nums;margin-bottom:4px}
 .tp h1{font-size:clamp(40px,6.4vw,56px);line-height:1;overflow-wrap:anywhere}
+.tp .when span{margin-left:14px;color:var(--dim);font-weight:400}
 .route{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;margin-top:8px;font-size:16px;color:var(--dim)}
 .route svg.i{width:13px;height:13px;transform:rotate(-90deg);opacity:.7}
 .tp-r,.ph-r{display:flex;align-items:center;gap:10px}
@@ -545,24 +536,19 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 .nv[aria-current]{background:var(--soft-a);color:var(--accent);font-weight:600}.nv[aria-current] svg.i{color:inherit}
 .lbl{letter-spacing:0;text-transform:none;font-size:13px;font-weight:500}
 .dash{border:0;justify-content:flex-start;padding:0 8px;gap:12px;font-weight:500;color:var(--dim)}.dash svg.i{width:42px;height:18px}.dash:hover{color:var(--accent)}
-.addbig,#fab{background:var(--btn);color:var(--on-btn)}
+.addbig{background:var(--btn);color:var(--on-btn)}
 .addbig{min-height:50px;font-weight:600}
 .count{background:var(--surface2);color:var(--dim)}#dock .count{background:var(--btn);color:var(--on-btn)}
 #dock{background:color-mix(in srgb,var(--side) 96%,transparent)}#dock a{font-weight:500}#dock a[aria-current]{font-weight:600}
 #pills a{font-weight:500}#pills a[aria-current]{background:var(--surface2);color:var(--text);box-shadow:none;font-weight:600}
 
-/* one line of figures, no boxes */
-.glance{display:flex;flex-wrap:wrap;gap:0 26px;margin:18px 0 0;padding:10px 0;border-block:1px solid var(--border)}
-.glance a{min-height:44px;display:inline-flex;align-items:baseline;gap:7px;padding-top:6px;color:var(--dim);text-decoration:none}
-.glance b{font:700 27px/1 var(--serif);color:var(--text);font-variant-numeric:lining-nums tabular-nums}
-.glance a:hover,.glance a:hover b{color:var(--accent)}
 .nudges{margin-top:16px}.nudge{border-radius:14px;min-height:46px;font-weight:500;font-size:14.5px}
 .ov{margin-top:26px}.ov>.stack+.stack{margin-top:32px}
 .card{padding:18px 20px;border-radius:20px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
-.card .big,.allin .big{font:700 46px/1 var(--serif);font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere}
-.card .bar2{margin-top:14px}.key{font-weight:500}
+.ov .big,.allin .big{font:700 46px/1 var(--serif);font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere}
+.ov .bar2,.card .bar2{margin-top:14px}.say{margin-top:14px;font-weight:500}.key{font-weight:500}
 .lb2{display:flex;justify-content:space-between;align-items:center;color:var(--dim);margin-bottom:6px}
-.pkc .mut{margin:10px 0 4px}.pkc .pk{background:none;box-shadow:none;padding:0}.pkc .pk .ck{min-height:44px}.pkc .pk>.ib{display:none}
+.pkc .pk{background:none;box-shadow:none;padding:0}.pkc .pk .ck{min-height:44px}.pkc .pk>.ib{display:none}
 
 /* a day is one panel, plans are rows in it */
 .list{gap:0;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);overflow:hidden}
@@ -579,8 +565,7 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 .it .end{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-height:22px}
 .it .amt{padding:0;line-height:22px;font-weight:500}
 .ok{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--green-bg);color:var(--green-t);margin:2px 0}.ok svg.i{width:11px;height:11px;stroke-width:3}
-.tent{font-size:12.5px;line-height:18px;color:var(--gold-t)}
-.itw>.tick{margin-right:14px}
+.tent{font-size:12.5px;line-height:18px;color:var(--dim)}
 .slimr{border-radius:0;min-height:42px;padding:0 16px}.slimr svg.i{margin:0 0 0 79px;width:18px;height:16px}
 .slimr:hover{background:var(--surface2);color:var(--text)}
 .open-d{border:1px dashed var(--line2);border-radius:18px;padding:13px 16px}
@@ -594,24 +579,67 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 .ghost.itw,.ghost.cw{background:var(--surface2);border-radius:16px;border:0}
 .ghost .slimr{display:none}
 
+/* the trip line */
+.tl{margin:26px calc(var(--gr)*-1) 0 calc(var(--gl)*-1);padding:0 var(--gr) 2px var(--gl);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.tl::-webkit-scrollbar{display:none}
+.tl-g{display:grid;grid-template-rows:auto auto 26px auto}
+.tl-p{grid-row:1;align-self:end;font:600 24px/1.1 var(--serif);padding:0 8px 4px 0}.tl.long .tl-p{font-size:20px}.tl-p span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.tl-s{grid-row:2;align-self:start;min-width:0;padding:2px 14px 6px 0;font-size:14px;line-height:1.35;color:var(--dim)}
+.tl-s span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.tl-s:hover{color:var(--text)}
+.tl-s i{display:block;font-style:normal;color:var(--accent);font-weight:600}
+.tl-l{grid-row:3;align-self:center;height:26px;position:relative}
+.tl-l::before{content:'';position:absolute;inset:8px 5px 8px 25px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--hollow)}
+.tl-l.ok1::before{background:var(--done);box-shadow:none}
+.tl-l:hover::before{filter:brightness(1.15)}
+.tl-d{grid-row:3/5;display:grid;grid-template-rows:26px auto auto 14px;justify-items:start;text-decoration:none;pointer-events:none;position:relative}
+.tl-d>*{pointer-events:auto}
+.tl-n{width:20px;height:26px;display:grid;place-items:center;color:var(--text)}.tl-n svg.i{width:18px;height:18px;border-radius:9px;background:var(--bg);box-shadow:0 0 0 2px var(--bg)}
+.tl-n u{width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--text)}
+.tl-d small{font-size:12.5px;line-height:16px;color:var(--dim);margin-top:4px;padding-right:6px}
+.tl-d b{font-weight:600;font-size:17px;line-height:22px;font-variant-numeric:tabular-nums;padding-right:12px}
+.tl-d:hover b{color:var(--accent)}.tl-d.now :is(b,small,.tl-n){color:var(--accent)}.tl-d.now u{border-color:var(--accent);background:var(--accent)}
+.tl-e{display:flex;gap:3px;align-items:center;height:14px}.tl-e i{width:7px;height:7px;border-radius:2px;box-shadow:inset 0 0 0 1.5px var(--hollow)}.tl-e i.ok1{background:var(--done);box-shadow:none}
+.tl-k{display:flex;gap:18px;margin-top:8px;font-size:13px;color:var(--dim)}
+.tl-k span{display:inline-flex;align-items:center;gap:7px}.tl-k span::before{content:'';width:18px;height:9px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--hollow)}.tl-k .ok1::before{background:var(--done);box-shadow:none}
+.tl-gap{display:none;margin-top:14px}.tl-gap.on{display:flex}.tl.long .tl-s{display:none}
+
+
+/* a panel holds what you can act on; the rest sits on the page */
+.list.flat{background:none;box-shadow:none;border-radius:0}.list.flat .it{padding-inline:0}.list.flat .itw{border-radius:10px}
+
+/* still to confirm */
+.dues{border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);overflow:hidden}
+.due{display:flex;align-items:center;gap:8px;padding-right:14px}.due+.due{border-top:1px solid var(--border)}
+.due-b{flex:1;min-width:0;display:flex;align-items:flex-start;gap:13px;padding:14px 0 14px 16px}.due-b:hover b{color:var(--accent)}
+.due .tx{flex:1;min-width:0}.due .tx b{display:block;font-weight:600;line-height:22px;overflow-wrap:anywhere}.due .tx small{display:block;font-size:13.5px;color:var(--dim)}
+.due .tx .dl{color:var(--gold-t);font-weight:500}
+.due .amt{font-weight:500;line-height:22px;font-variant-numeric:tabular-nums;padding-right:6px}
+.btn.cf{min-height:44px;padding:0 15px;background:var(--surface2);box-shadow:none;color:var(--accent);font-size:14px}.btn.cf:hover{background:var(--btn);color:var(--on-btn)}
+
+
 /* calendar */
 #view.cal{max-width:none;padding-bottom:0}
-.board{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;margin:14px calc(var(--gr)*-1) 0 calc(var(--gl)*-1);padding:0 var(--gr) 14px var(--gl);height:calc(100dvh - var(--st) - var(--dock) - 214px);min-height:360px}
-.col{flex:0 0 min(262px,74vw);display:flex;flex-direction:column;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);transition:background .15s,box-shadow .15s}
-.col.over{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
-.col.now{box-shadow:inset 0 0 0 1px var(--accent)}.col.now .col-h b{color:var(--accent)}
-.col.tray{background:none;box-shadow:inset 0 0 0 1px var(--border)}
-.col-h{display:flex;align-items:center;justify-content:space-between;padding:12px 6px 8px 16px}
+.board{--tw:min(236px,62vw);--cw:min(204px,56vw);display:grid;position:relative;overflow-x:auto;overscroll-behavior-x:contain;margin:14px calc(var(--gr)*-1) 0 calc(var(--gl)*-1);padding:0 var(--gr) 14px var(--gl);height:calc(100dvh - var(--st) - var(--dock) - 214px);min-height:360px}
+.col{grid-row:1/-1;display:grid;grid-template-rows:subgrid;min-width:0;border-left:1px solid var(--border);transition:background .15s,box-shadow .15s}
+.col.now{background:color-mix(in srgb,var(--accent) 5%,transparent)}.col.now .col-h b{color:var(--accent)}
+.col.over{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:10px}
+.col.tray{border:0;grid-template-rows:auto minmax(0,1fr)}
+.col-h{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 10px 14px}.tray .col-h{padding:8px 12px 10px 0}
 .col-h b{display:block;font-weight:600;line-height:1.3}.col-h small{font-size:13px;color:var(--dim)}
-.col-b{flex:1;overflow-y:auto;padding:0 8px 12px;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
-.bc{display:flex;gap:10px;width:100%;padding:10px 11px;border-radius:13px;background:var(--surface2);user-select:none;-webkit-user-select:none;transition:box-shadow .15s,transform .1s}
+.col-b{grid-row:-2/-1;overflow-y:auto;padding:4px 8px 12px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}.tray .col-b{padding:0 12px 12px 0}
+.bc{display:flex;gap:9px;width:100%;padding:10px;border-radius:10px;background:var(--surface2);user-select:none;-webkit-user-select:none;transition:box-shadow .15s,transform .1s}
 .bc:hover{box-shadow:inset 0 0 0 1px var(--accent)}.bc:active{transform:scale(.985)}.bc.drag{cursor:grab}
 .bc .tx{flex:1;min-width:0}.bc svg.i{width:16px;height:16px;margin-top:2px}.bc .ok svg.i{width:11px;height:11px;margin:0}
 .bc b{display:block;font-weight:550;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
-.bc small{display:block;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bc.tentative{background:none;box-shadow:inset 0 0 0 1px var(--border)}.bc.tentative:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.bc small{font-size:13px;line-height:1.35;color:var(--dim);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.bc small.t{color:color-mix(in srgb,var(--text) 80%,transparent);font-variant-numeric:tabular-nums}
+.bc.tentative{background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}.bc.tentative:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 .col .slimr{padding:0 11px;gap:10px;border-radius:10px}.col .slimr svg.i{margin:0;width:16px}
-.col-e{padding:8px;font-size:13.5px;color:var(--dim)}
+.band{position:relative;z-index:1;height:36px;margin:0 calc(var(--cw)/2 + 3px) 6px;padding:0 10px;border-radius:10px;min-width:0;overflow:clip;display:flex;align-items:center;font-size:14px}
+.band.confirmed{background:color-mix(in srgb,var(--done) 26%,var(--bg))}.band.tentative{box-shadow:inset 0 0 0 1.5px var(--hollow)}.band:hover{filter:brightness(1.12)}
+.band>span{position:sticky;left:12px;display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;white-space:nowrap}
+.band b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.band i{font-style:normal;color:var(--gold-t);font-size:13px}.band>span>svg.i{width:16px;height:16px;color:var(--dim)}
+.band.none{color:var(--accent);padding:0 6px}.band.none>span>svg.i{color:inherit}
+body.dragging .band{pointer-events:none}
 
 /* money */
 .mny{display:grid;gap:14px}
@@ -619,13 +647,12 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 .allin .big{font-size:clamp(50px,13vw,66px)}
 .allin .bar2{height:16px;border-radius:8px;background:var(--surface2)}.allin .bar2 i{background:var(--green)}.allin .bar2 .pot{background:var(--gold)}
 .allin .key span::before{background:var(--green)}.allin .key .p::before{background:var(--gold)}
-.lg{display:inline-flex;align-items:center;gap:7px;font-size:13px}.lg::before{content:'';width:2px;height:14px;border-radius:1px;background:var(--text)}
-.who{display:grid;gap:14px;margin-top:10px}
+.who{display:grid;gap:18px}
 .pp-h{display:flex;align-items:center;gap:9px}.pp-h .ava{width:26px;height:26px;font-size:12px;color:var(--text)}.pp-h b{flex:1;font-weight:600}.pp-h span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
-.pbar{position:relative;height:14px;margin-top:7px;border-radius:5px;background:var(--surface2)}
-.pbar i{display:block;height:100%;border-radius:5px;background:var(--blue);transition:width .35s var(--ease)}
-.pbar u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text);box-shadow:0 0 0 2px var(--surface)}
-.pp small{display:block;margin-top:5px;font-size:13px;color:var(--dim)}
+.pbar{display:flex;gap:2px;height:16px;margin-top:8px}.pbar i{display:block;min-width:3px;border-radius:4px;background:var(--blue);transition:width .35s var(--ease)}
+.pbar .xtra,.pkey .xtra::before{background:color-mix(in srgb,var(--blue) 42%,var(--surface))}.pbar .miss,.pkey .miss::before{background:none;box-shadow:inset 0 0 0 1.5px var(--blue)}
+.pkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:13px;color:var(--dim)}.pkey span{display:inline-flex;align-items:center;gap:7px}.pkey span::before{content:'';width:12px;height:12px;border-radius:3px;background:var(--blue)}
+.who5{padding:20px}.who5 h2{font-size:27px;line-height:1.15;margin-bottom:18px;max-width:18ch}
 .owes{margin-top:14px;padding-top:6px;border-top:1px solid var(--border)}
 .owes p{display:flex;gap:5px;padding:7px 0}.owes b{font-weight:600}.owes span{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 .gl svg.i{color:var(--dim)}
@@ -644,14 +671,14 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 #sheet :is(.kv,.acts>*,.rows){background:var(--bg)}#sheet .f :is(input:not([type=checkbox]):not([type=radio]),select,textarea),#sheet .chip,#sheet .mark,#sheet .say input{background:var(--bg)}
 #sheet .chip:has(input:checked),#sheet .chip[aria-pressed="true"]{background:var(--btn);color:var(--on-btn)}
 @media (min-width:560px){.it .tm{flex-basis:74px}.slimr svg.i{margin-left:87px}.col .slimr svg.i{margin:0}}
-@media (max-width:559px){.glance{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:0}.glance a{flex-direction:column;gap:3px;font-size:13px}.tp-r{width:100%;justify-content:space-between}.seg button{padding:0 13px}.board{height:calc(100dvh - var(--st) - var(--dock) - 226px)}}
+@media (max-width:559px){.tp-r{width:100%;justify-content:space-between}.seg button{padding:0 13px}.board{height:calc(100dvh - var(--st) - var(--dock) - 226px)}}
 @media (min-width:1024px){
   body:not(.out) #app{grid-template-columns:284px minmax(0,1fr)}
   body:not(.out) #side{background:var(--side)}
   #sideS{padding:22px 16px 10px;gap:20px}#sideS .top{padding-left:8px}#sideF{padding:12px 16px 20px}
   #view{max-width:920px;padding:36px 32px 64px;--gl:32px;--gr:32px}
-  .col.tray{position:sticky;left:0;z-index:3;background:var(--bg)}
-  .col.tray::before{content:'';position:absolute;z-index:-1;inset:-1px -10px -1px calc(var(--gl)*-1);background:var(--bg)}
+  .col.tray{position:sticky;left:0;z-index:3;background:var(--bg)}.band>span{left:calc(var(--tw) + 12px)}
+  .col.tray::before{content:'';position:absolute;z-index:-1;inset:-1px 0 -1px calc(var(--gl)*-1);background:var(--bg)}
   .board{height:calc(100dvh - 176px)}
   .chips{margin-top:14px}
 }
@@ -664,7 +691,6 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 }
 
 /* booked against not yet: green, and a duller gold that color-blind eyes can still tell apart */
-.board{position:relative}.col{min-width:0}
 .sect-h{min-height:44px}.ov .sect-h{margin-bottom:4px}
 .bar2 i,.allin .bar2 i{background:var(--done)}.bar2 .pot,.allin .bar2 .pot{background:var(--pot)}
 .key span::before,.allin .key span::before{background:var(--done)}.key .p::before,.allin .key .p::before{background:var(--pot)}
@@ -673,9 +699,21 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 .pk{background:none;box-shadow:none;border-radius:0}.pk+.pk{border-top:1px solid var(--border)}.pkc .pk+.pk{border:0}
 .bk{box-shadow:inset 0 0 0 1px var(--border)}.bk .facts{border-top-style:solid}
 .itw.ends .tent{display:none}
-.owes.sq{margin:0;padding:8px 20px;border:0}
-@media (max-width:559px){.it{gap:10px;padding:13px 14px}.it .tm{flex-basis:64px;font-size:13px}.it .tm i{font-size:12.5px}.itw>.tick{margin-right:12px}.slimr{padding:0 14px}.slimr svg.i{margin-left:74px}.col .slimr svg.i{margin:0}}
-@media (min-width:1200px){.mny .who4{grid-row:span 2}.mny{align-items:start}.mny .owes.sq p{padding:9px 0}}
+@media (max-width:559px){.it{gap:10px;padding:13px 14px}.it .tm{flex-basis:64px;font-size:13px}.it .tm i{font-size:12.5px}.slimr{padding:0 14px}.slimr svg.i{margin-left:74px}.col .slimr svg.i{margin:0}}
+@media (min-width:1200px){.mny{align-items:start}.mny>.sect{margin-top:0}.mny.two{grid-template-rows:auto 1fr}.mny.two>.who5{grid-column:2;grid-row:1/3}.mny.two>.sect{margin-top:18px}}
+
+/* phones: the + lives in the bar, and Ideas inside Plan */
+#dock.four{grid-template-columns:repeat(4,1fr)}
+#dock button{display:grid;place-items:center}#dock button span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--btn);color:var(--on-btn);transition:transform .1s}#dock button:active span{transform:scale(.95)}#dock button svg.i{width:24px;height:24px;stroke-width:2.3}
+.seg i{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}
+@media (max-width:1199px){.tl.mid .tl-s{display:none}.tl.mid~.tl-gap{display:flex}}
+@media (max-width:767px){.tl-s{display:none}.tl-gap{display:flex}}
+@media (max-width:559px){
+  .tl-p{font-size:20px}.tl-l::before{left:22px;right:3px}.tl-d small{font-size:12px;padding-right:3px}.tl-e{flex-wrap:wrap;height:auto;min-height:14px;max-width:32px;align-content:center}
+  .due{padding-right:12px}.due-b{padding-left:14px;gap:10px}.due .amt{display:none}
+  .ph-r{gap:2px}.ph .seg button{padding:0 11px}
+}
+@media (max-width:374px){.ph h1{font-size:27px}.ph .seg button{padding:0 8px;font-size:13px}.ph-r{gap:0}}
 </style>
 </head>
 <body class="out">
@@ -683,7 +721,6 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 <aside id="side" aria-label="Trips and sections"></aside>
 <header id="top"></header>
 <main id="view" tabindex="-1"></main>
-<button id="fab" data-act="add" aria-label="Add to trip"></button>
 <nav id="dock" aria-label="Trip sections"></nav>
 <div id="shScrim" data-act="sheetClose"></div>
 <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" tabindex="-1" inert></section>
@@ -702,7 +739,7 @@ const LOGIN_DOMAIN='wheretonext.app'; // usernames sign in as <name>@this
 const DB=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const HOME='/v4';
 
-const planAs=()=>LS.get('wtn4-plan','list');  // the plan as a list or a calendar
+const planAs=()=>LS.get('wtn4-plan','cal');  // the plan as a list or a calendar
 
 /* ═══════════════════════════════════════════════
    STATE
@@ -1528,11 +1565,10 @@ function countdown(t){
   if(!t.start_date)return'';const n=diffDays(today(),t.start_date);
   return isPast(t)?'Trip complete':n>1?`${n} days to go`:n===1?'Tomorrow':`Day ${1-n} of ${days(t).length||'?'}`;
 }
-const whenLine=t=>[fRange(t.start_date,t.end_date),countdown(t)].filter(Boolean).join(' · ');
 
 function shell(){
   const t=T(),d=t&&TD[t.id]?fill(TD[t.id]):null,b=document.body.classList,edit=!!t&&canEdit(t);
-  b.remove('out');b.toggle('in-trip',!!t);b.toggle('fab',edit&&MAIN.includes(R.view));
+  b.remove('out');b.toggle('in-trip',!!t);
   document.title=t?`${t.name} · WhereToNext`:'WhereToNext';
   const up=upcoming(),few=up.slice(0,3),n=d?loose(t,d).length:0;
   if(t&&!few.includes(t))few.splice(2,1,t);
@@ -1546,8 +1582,10 @@ function shell(){
     ${edit?`<div id="sideF"><button class="addbig" data-act="add">${ic('plus')}Add to trip</button></div>`:''}`;
   const row=t&&!up.includes(t)?[t,...up]:up;
   $('#top').innerHTML=TRIPS.length?`<nav id="pills" data-keep="pills" aria-label="Your trips">${row.map(x=>`<a href="${href(x.id,t?R.view:'overview')}"${x===t?' aria-current="true"':''}><span>${esc(x.name)}</span></a>`).join('')}${past().length||!t?`<a href="#/trips"${t?'':' aria-current="true"'}><span>All trips</span></a>`:''}</nav><button class="new" data-act="newTrip" aria-label="New trip">${ic('plus')}</button>`:'';
-  $('#dock').innerHTML=t?[...MAIN,'more'].map(v=>`<a href="${href(t.id,v)}"${v==='more'&&REST.includes(R.view)?' aria-current="true"':cur(v)}>${ic(VIEWS[v].i)}${VIEWS[v].label}${v==='ideas'?badge:v==='more'&&REQUESTS.length?'<span class="dot"></span>':''}</a>`).join(''):'';
-  if(!$('#fab').innerHTML)$('#fab').innerHTML=ic('plus');
+  // phones: Ideas lives inside Plan there, which leaves room for the + where it can't cover anything
+  const tab=(v,on)=>`<a href="${href(t.id,v)}"${on?' aria-current="page"':''}>${ic(VIEWS[v].i)}${VIEWS[v].label}${v==='more'&&REQUESTS.length?'<span class="dot"></span>':''}</a>`;
+  $('#dock').classList.toggle('four',!edit);
+  $('#dock').innerHTML=t?tab('overview',R.view==='overview')+tab('plan',R.view==='plan'||R.view==='ideas')+(edit?`<button data-act="add" aria-label="Add to trip"><span>${ic('plus')}</span></button>`:'')+tab('budget',R.view==='budget')+tab('more',R.view==='more'||REST.includes(R.view)):'';
 }
 const V={},AFTER={};let pillFor='';
 function render(){
@@ -1555,7 +1593,7 @@ function render(){
   const t=T(),el=$('#view');
   const at=Object.fromEntries($$('[data-keep]').map(e=>[e.dataset.keep,[e.scrollLeft,e.scrollTop]]));
   const open=new Set($$('#view details[open][data-k]').map(e=>e.dataset.k));
-  shell();el.className=!t?'':R.view==='plan'?planAs()==='cal'&&days(t).length?'cal':'wide':R.view;
+  shell();el.className=!t?'':R.view==='plan'?asCal(t)?'cal':'wide':R.view;
   if(!t)el.innerHTML=V.trips();
   else if(!TD[t.id])el.innerHTML=hero(t,fill({}),R.view!=='overview')+'<div class="skel"></div>'.repeat(4);
   else el.innerHTML=V[R.view](t,fill(TD[t.id]));
@@ -1574,24 +1612,24 @@ addEventListener('resize',()=>{if(big()!==wasBig){wasBig=big();softRender()}});
 // The trip's name opens the overview; every other page is just titled, since the
 // sidebar (or the row of trips on a phone) already says where you are.
 function hero(t,d,slim,tools=''){
-  if(slim)return`<header class="ph"><h1>${VIEWS[R.view].label}</h1>${tools}</header>`;
-  const who=crew(t,d).filter(m=>m.p),stops=dests(t).map(x=>x.split(',')[0]);
-  return`<header class="tp"><div><p class="when">${esc(whenLine(t))}</p><h1>${esc(t.name)}</h1>${stops.length?`<p class="route">${stops.map(esc).join(ic('chev'))}</p>`:''}</div>
+  if(slim)return`<header class="ph"><h1>${VIEWS[R.view==='ideas'&&!big()?'plan':R.view].label}</h1>${tools}</header>`;
+  const who=crew(t,d).filter(m=>m.p),stops=days(t).length>1?[]:dests(t).map(x=>x.split(',')[0]); // with dates, the trip line names the places
+  return`<header class="tp"><div><p class="when">${esc(fRange(t.start_date,t.end_date))}<span>${esc(countdown(t))}</span></p><h1>${esc(t.name)}</h1>${stops.length?`<p class="route">${stops.map(esc).join(ic('chev'))}</p>`:''}</div>
     <div class="tp-r">${who.length>1?`<a class="faces" href="${href(t.id,'people')}" aria-label="${plural(who.length,'person','people')} on this trip">${who.slice(0,4).map(m=>ava(m.p)).join('')}${who.length>4?`<span class="ava">+${who.length-4}</span>`:''}</a>`:''}${canEdit(t)?`<button class="btn" data-act="editTrip">${ic('notes')}Edit trip</button>`:''}</div></header>`;
 }
 
 /* ═══════════════════════════════════════════════
    WHAT'S ON THE TRIP — flights, stays and plans as one list, each with a status:
-   confirmed (booked), tentative (picked, not booked) or idea (no day yet).
+   confirmed (booked), to confirm (picked, not booked; `tentative` in the code) or idea (no day yet).
 ═══════════════════════════════════════════════ */
-const STAT={confirmed:['Confirmed','check'],tentative:['Tentative','alert'],idea:['Idea','idea']};
+const STAT={confirmed:['Confirmed','check'],tentative:['To confirm','alert'],idea:['Idea','idea']};
 const pill=(s,l)=>`<span class="pill ${s}">${ic(STAT[s][1])}${l||STAT[s][0]}</span>`;
 const statusOf=(kind,x)=>kind==='event'&&!x.date?'idea':x.confirmed?'confirmed':kind==='event'&&x.category==='idea'?'idea':'tentative';
 function items(t,d){
   const cur=t.currency||'$',out=[];
   d.events.forEach(e=>{const c=cat(e.category);out.push({kind:'event',id:e.id,x:e,date:e.date||'',time:e.time||'',sort:e.time||'99',title:e.title,i:c.i,where:e.location||e.address||'',cost:+e.cost||0,cur:e.currency||cur,notes:e.notes})});
-  d.flights.forEach(f=>{const m=mode(f);out.push({kind:'flight',id:f.id,x:f,date:f.depart_date||'',time:f.depart_time||'',sort:f.depart_time||'00',title:`${f.from_airport||'?'} → ${f.to_airport||'?'}`,i:m.i,where:[[f.airline,f.flight_num].filter(Boolean).join(' ')||m.label,f.arrive_time&&(!f.arrive_date||f.arrive_date===f.depart_date)?`arrives ${fTime(f.arrive_time)}`:''].filter(Boolean).join(' · '),cost:+f.cost||0,cur,notes:f.notes})});
-  d.stays.forEach(s=>{const n=s.check_in&&s.check_out?diffDays(s.check_in,s.check_out):0;out.push({kind:'stay',id:s.id,x:s,date:s.check_in||'',time:s.check_in_time||'',sort:s.check_in_time||'15:00',title:s.name,i:'stay',where:[n>0?plural(n,'night'):'',s.address].filter(Boolean).join(' · '),cost:+s.cost||0,cur,notes:s.notes})});
+  d.flights.forEach(f=>{const m=mode(f);out.push({kind:'flight',id:f.id,x:f,date:f.depart_date||'',time:f.depart_time||'',sort:f.depart_time||'00',title:`${f.from_airport||'?'} → ${f.to_airport||'?'}`,i:m.i,where:[[f.airline,f.flight_num].filter(Boolean).join(' ')||m.label,f.arrive_time&&(!f.arrive_date||f.arrive_date===f.depart_date)?`arrives ${fTime(f.arrive_time)}`:''].filter(Boolean).join(', '),cost:+f.cost||0,cur,notes:f.notes})});
+  d.stays.forEach(s=>{const n=s.check_in&&s.check_out?diffDays(s.check_in,s.check_out):0;out.push({kind:'stay',id:s.id,x:s,date:s.check_in||'',time:s.check_in_time||'',sort:s.check_in_time||'15:00',title:s.name,i:'stay',where:[n>0?plural(n,'night'):'',s.address].filter(Boolean).join(', '),cost:+s.cost||0,cur,notes:s.notes})});
   out.forEach(x=>x.status=statusOf(x.kind,x.x));
   return out.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||a.sort.localeCompare(b.sort));
 }
@@ -1611,7 +1649,7 @@ function placeOf(t,d,date){ // which city a day is in
 }
 const areaOf=(t,d,x)=>regionOf(t,x.x)||(x.date?placeOf(t,d,x.date):'')||'';
 const chatter=(d,kind,id)=>{const n=d.comments.filter(c=>c.target_kind===kind&&c.target_id===id).length+d.votes.filter(v=>v.target_kind===kind&&v.target_id===id).length;return n?`<span class="talk" title="Votes and comments">${ic('chat')}${n}</span>`:''};
-const MARK={confirmed:`<span class="ok" title="Confirmed">${ic('check')}<span class="sr">Confirmed</span></span>`,tentative:'<span class="tent">Tentative</span>',idea:''};
+const MARK={confirmed:`<span class="ok" title="Confirmed">${ic('check')}<span class="sr">Confirmed</span></span>`,tentative:'<span class="tent">To confirm</span>',idea:''};
 const tint4=x=>x.kind==='event'?cat(x.x.category).c||'--dim':x.kind==='stay'?'--purple':'--blue';
 function itemCard(x,o={}){
   const drag=o.drag&&x.kind==='event',tm=o.date?[x.date?fShort(x.date):'',x.time?fTime(x.time):'']:[x.time?fTime(x.time):''];
@@ -1619,38 +1657,80 @@ function itemCard(x,o={}){
     ${o.bare?'':`<span class="tm">${tm.filter(Boolean).map((s,i)=>i?`<i>${s}</i>`:`<b>${s}</b>`).join('')}</span>`}<span class="gi" style="color:var(${tint4(x)})">${ic(x.i)}</span><span class="tx"><b>${esc(x.title)}</b>${x.where?`<small>${esc(x.where)}</small>`:''}${o.talk||''}</span>
     <span class="end">${x.cost?`<span class="amt">${money(x.cost,x.cur)}</span>`:''}${MARK[x.status]}</span></button>${o.end||''}</div>`;
 }
-const tickBtn=x=>`<button class="ib tick" data-act="confirm" data-kind="${x.kind}" data-id="${x.id}" aria-label="Mark ${esc(x.title)} confirmed" title="Mark confirmed">${ic('check')}</button>`;
+
 
 /* ═══════════════════════════════════════════════
    OVERVIEW
 ═══════════════════════════════════════════════ */
 const title=(h,right='')=>`<div class="sect-h"><h2>${h}</h2>${right}</div>`;
-const note=s=>`<span>${s}</span>`;
+/* The trip as a line: a stop for each day, solid where the night is confirmed, hollow
+   where it isn't, and a gap where there is nowhere to sleep. A night in the air or on
+   a train counts as covered. */
+const nightRide=(d,x)=>(d.flights||[]).find(f=>f.depart_date&&f.arrive_date&&f.depart_date<=x&&x<f.arrive_date);
+function nights(d,ds){ // runs of nights spent in the same place, first day and last
+  const out=[];
+  for(let i=0;i<ds.length-1;i++){const s=nightAt(d,ds[i]),x=s||nightRide(d,ds[i])||null,l=out.at(-1);if(l&&l.x===x&&(x||ds[i]!==today()))l.b=i+1;else out.push({x,kind:s?'stay':x?'flight':'',a:i,b:i+1})} // an empty stretch starts afresh tonight: last night can't be fixed
+  return out;
+}
+function towns(t,d,legs,ds){ // where each stretch is
+  const near=x=>placeOf(t,d,x),p=[];
+  legs.forEach(l=>{
+    const on=ds.slice(l.a,l.b);if(l.kind==='flight')return on.forEach(()=>p.push(''));
+    if(!l.x)return on.forEach(x=>p.push(near(x)));
+    // one bed is one town, whatever day trips were made from it: its own region, or else where most of those days were
+    const n={};on.map(near).filter(Boolean).forEach(x=>n[x]=(n[x]||0)+1);
+    const best=regionOf(t,l.x)||Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||'';on.forEach(()=>p.push(best));
+  });
+  // a day we can't place stays blank, unless it sits between two in the same town
+  p.forEach((x,i)=>{if(!x&&i){const j=p.findIndex((y,k)=>k>i&&y);if(j>0&&p[j]===p[i-1])p[i]=p[j]}});
+  const out=[];p.forEach((x,i)=>{const l=out.at(-1);if(l&&l.p===x)l.b=i+1;else out.push({p:x,a:i,b:i+1})});return out.filter(x=>x.p).map(x=>({...x,p:x.p.split(',')[0]}));
+}
+function tripLine(t,d){
+  const ds=days(t),n=ds.length;if(n<2)return'';
+  const now=today(),edit=canEdit(t),all=items(t,d),legs=nights(d,ds),tw=towns(t,d,legs,ds),open=edit?legs.filter(l=>!l.x&&ds[l.a]>=now):[];
+  const at=(a,b)=>`style="grid-column:${a+1}/${b+1}"`,ride=x=>all.find(y=>y.kind==='flight'&&(y.date===x||y.x.arrive_date===x));
+  const name=l=>l.kind==='stay'?l.x.name:`Overnight ${mode(l.x).label.toLowerCase()}`,see=l=>`data-act="open" data-kind="${l.kind}" data-id="${l.x.id}"`;
+  // wide enough for the longest word of a town's name, within reason
+  const min=Math.min(72,Math.max(36,...tw.map(w=>Math.ceil((Math.max(...w.p.split(/\s+/).map(s=>s.length))*10.5+10)/(w.b-w.a)))));
+  const gone=open.reduce((a,l)=>a+l.b-l.a,0);
+  return`<section class="tl${n>14?' long':n>9?' mid':''}" aria-label="The trip, day by day" data-keep="tl${t.id}"><div class="tl-g" style="grid-template-columns:repeat(${n-1},minmax(${min}px,1fr)) 36px">
+    ${tw.map(w=>`<b class="tl-p" ${at(w.a,w.b)}><span>${esc(w.p)}</span></b>`).join('')}
+    ${legs.map(l=>l.x?`<button class="tl-s" ${at(l.a,l.b)} ${see(l)}><span>${esc(name(l))}</span></button><button class="tl-l${l.x.confirmed?' ok1':''}" ${at(l.a,l.b)} ${see(l)} tabindex="-1" aria-label="${esc(name(l))}, ${plural(l.b-l.a,'night')}, ${l.x.confirmed?'confirmed':'to confirm'}"></button>`
+      :open.includes(l)?`<button class="tl-s none" ${at(l.a,l.b)} data-act="add" data-kind="stay" data-date="${ds[l.a]}">No bed yet<i>Add one</i></button>`:'').join('')}
+    ${ds.map((x,i)=>{const r=ride(x),ev=all.filter(y=>y.kind==='event'&&y.date===x&&y.status!=='idea'),c=ev.filter(y=>y.status==='confirmed').length;return`<a class="tl-d${x===now?' now':''}" ${at(i,i+1)} href="${href(t.id,'plan',x)}" aria-label="${fLong(x)}: ${ev.length?plural(ev.length,'plan'):'nothing planned'}${r?', travel day':''}"><span class="tl-n">${r?ic(r.i):'<u></u>'}</span><small>${fD(x,{weekday:'short'})}</small><b>${+x.slice(8)}</b><span class="tl-e">${ev.slice(0,5).map((_,k)=>`<i${k<c?' class="ok1"':''}></i>`).join('')}</span></a>`}).join('')}
+  </div></section>
+  <div class="tl-k" aria-hidden="true"><span class="ok1">Confirmed</span><span>To confirm</span></div>
+  ${gone?`<button class="nudge tl-gap${n>14?' on':''}" data-act="add" data-kind="stay" data-date="${ds[open[0].a]}">${ic('stay')}<span>No bed yet for ${gone===1?fDay(ds[open[0].a]):`${gone} nights, starting ${fDay(ds[open[0].a])}`}</span></button>`:''}`;
+}
+// One thing to settle: what it is, when it's due, and the button that settles it
+function dueRow(x,edit){
+  const s=x.x,left=x.kind==='stay'&&s.cancel_by?diffDays(today(),s.cancel_by):-1;
+  const when=x.kind==='stay'&&x.date&&s.check_out>s.check_in?`${plural(diffDays(s.check_in,s.check_out),'night')} from ${fDay(x.date)}`:[x.date&&fDay(x.date),x.time&&fTime(x.time)].filter(Boolean).join(', ');
+  return`<div class="due"><button class="due-b" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span class="gi" style="color:var(${tint4(x)})">${ic(x.i)}</span><span class="tx"><b>${esc(x.title)}</b>${when?`<small>${esc(when)}</small>`:''}${left>=0?`<small class="dl">Free to cancel until ${fDay(s.cancel_by)}${left===0?', that’s today':left===1?', that’s tomorrow':left<=14?`, ${left} days left`:''}</small>`:''}</span>${x.cost?`<span class="amt">${money(x.cost,x.cur)}</span>`:''}</button>${edit?`<button class="btn cf" data-act="confirm" data-kind="${x.kind}" data-id="${x.id}" aria-label="Confirm ${esc(x.title)}">Confirm</button>`:''}</div>`;
+}
 V.overview=(t,d)=>{
   const edit=canEdit(t),all=items(t,d),now=today(),ds=days(t),on=ds.includes(now),over=isPast(t),time=new Date().toTimeString().slice(0,5);
-  const conf=all.filter(x=>x.status==='confirmed'),ideas=loose(t,d);
-  // nothing to decide about days that have gone. Travel and beds first: they sell out.
-  const tent=all.filter(x=>x.status==='tentative'&&(!x.date||x.date>=now)),rank=x=>x.kind==='event'?1:0;
-  const dec=[...tent].sort((a,b)=>rank(a)-rank(b));
+  // nothing to confirm about days that have gone. The nearest deadline first, then travel and beds: they sell out.
+  const due=x=>x.kind==='stay'&&x.x.cancel_by>=now?x.x.cancel_by:'9',rank=x=>x.kind==='event'?1:0;
+  const dec=over?[]:all.filter(x=>x.status==='tentative'&&(!x.date||x.date>=now)).sort((a,b)=>due(a).localeCompare(due(b))||rank(a)-rank(b)),top=dec.slice(0,4);
   const next=all.filter(x=>x.date&&(on?x.date>now:x.date>=now)&&x.status!=='idea');
-  const stat=(n,l,h,a='')=>`<a href="${h}"${a}><b>${n}</b> ${l}</a>`;
-  const cur=UI.cur||t.currency||'$',ex=expenses(t,d,cur).filter(x=>!x.mixed),sum=ex.reduce((a,x)=>a+x.amt,0),done=ex.filter(x=>x.booked).reduce((a,x)=>a+x.amt,0);
+  const cur=UI.cur||t.currency||'$',every=expenses(t,d,cur),ex=every.filter(x=>!x.mixed),sum=ex.reduce((a,x)=>a+x.amt,0),done=ex.filter(x=>x.booked).reduce((a,x)=>a+x.amt,0),say=every.length===ex.length?stand(shares(ex),cur):'';
   const pk=d.packItems,left=pk.filter(x=>!x.packed);
-  return`${hero(t,d)}
-  <nav class="glance" aria-label="At a glance">${stat(ds.length||'?',ds.length===1?'day':'days',href(t.id,'plan'))}${stat(conf.length,'confirmed',href(t.id,'bookings'))}${stat(over?0:tent.length,'to decide',href(t.id,'plan'),' data-act="decide"')}${stat(ideas.length,ideas.length===1?'idea':'ideas',href(t.id,'ideas'))}</nav>
-  ${over?'':nudges(t,d)}
+  return`${hero(t,d)}${tripLine(t,d)}
+  ${over?'':nudges(reminders(t,d).filter(r=>!(r.kind==='stay'&&top.some(x=>x.id===r.ref))))}
   ${!ds.length&&edit?`<section class="blank" style="margin-top:20px">${ic('plan')}<h2>When are you going?</h2><p>Add your dates and you can plan day by day.</p><button class="btn go" data-act="editTrip">Set the dates</button></section>`:''}
   <div class="ov"><div class="stack">
-  ${on?`<section>${title(`Today <small class="wx" data-wx="${now}"></small>`,`<a class="more-l" href="${href(t.id,'plan',now)}">Open in plan${ic('chev')}</a>`)}${dayList(t,d,now,all.filter(x=>x.date===now),{time})||'<p class="open-d">Wide open. Nothing planned today.</p>'}</section>`:''}
-  ${!over&&dec.length?`<section>${title('Needs a decision',note('Picked, not booked'))}<div class="list">${dec.slice(0,4).map(x=>itemCard(x,{date:true,end:edit?tickBtn(x):''})).join('')}</div>${dec.length>4?`<button class="more-l" data-act="decide">See all ${dec.length}${ic('chev')}</button>`:''}</section>`:''}
-  ${over?'':`<section>${title(on?'After today':'Coming up first')}${next.length?`<div class="list">${next.slice(0,4).map(x=>itemCard(x,{date:true})).join('')}</div>`:`<p class="mut">${on?'That’s the last of it. Safe travels home.':edit?'Nothing on the calendar yet. Add a flight, a stay, or just an idea.':'Nothing on the calendar yet.'}</p>`}</section>`}
+  ${on?`<section>${title(`Today <small class="wx" data-wx="${now}"></small>`,`<a class="more-l" href="${href(t.id,'plan',now)}">Open in plan${ic('chev')}</a>`)}${dayList(t,d,now,all.filter(x=>x.date===now),{time})||'<p class="mut">Wide open. Nothing planned today.</p>'}</section>`:''}
+  ${dec.length?`<section>${title('Still to confirm',dec.length>4?`<button class="more-l" data-act="decide">All ${dec.length}${ic('chev')}</button>`:'')}<div class="dues">${top.map(x=>dueRow(x,edit)).join('')}</div></section>`:''}
+  ${over?'':`<section>${title(on?'After today':'First up')}${next.length?`<div class="list flat">${next.slice(0,3).map(x=>itemCard(x,{date:true})).join('')}</div>`:`<p class="mut">${on?'That’s the last of it. Safe travels home.':edit?'Nothing on the calendar yet. Add a flight, a place to stay, or just an idea.':'Nothing on the calendar yet.'}</p>`}</section>`}
   </div><div class="stack">
-  <section>${title('Money',sum?`<a class="more-l" href="${href(t.id,'budget')}">Where it goes${ic('chev')}</a>`:'')}<div class="card">${sum?`<p class="big">${money(sum,cur,1)}</p>${bar(done,sum-done,sum)}<div class="key"><span>Confirmed ${money(done,cur,1)}</span><span class="p">Not yet ${money(sum-done,cur,1)}</span></div>${settleLine(t,d,expenses(t,d,cur),cur)}`:'<p class="mut">Add a price to anything and it adds up here.</p>'}</div></section>
-  ${over||(!pk.length&&!edit)?'':`<section>${title('Packing',pk.length?`<a class="more-l" href="${href(t.id,'packing')}">Whole list${ic('chev')}</a>`:'')}${pk.length?`<div class="card pkc"><div class="meter"><i style="width:${(pk.length-left.length)/pk.length*100}%"></i></div><p class="mut">${left.length?`${pk.length-left.length} of ${pk.length} packed. Still to go:`:'All packed. You’re ready.'}</p>${left.slice(0,4).map(x=>packRow(x,edit)).join('')}</div>`:`<div class="pick">${packChips()}</div>`}</section>`}
+  <section>${title('Money',sum?`<a class="more-l" href="${href(t.id,'budget')}">Budget${ic('chev')}</a>`:'')}${sum?`<p class="big">${money(sum,cur,1)}</p>${bar(done,sum-done,sum)}<div class="key"><span>Confirmed ${money(done,cur,1)}</span><span class="p">To confirm ${money(sum-done,cur,1)}</span></div>${say?`<p class="say">${say}.</p>`:''}`:'<p class="mut">Add a price to anything and it adds up here.</p>'}</section>
+  ${over||(!pk.length&&!edit)?'':`<section class="pkc">${title('Packing',pk.length?`<a class="more-l" href="${href(t.id,'packing')}">${left.length?`${left.length} left`:'All packed'}${ic('chev')}</a>`:'')}${pk.length?left.slice(0,4).map(x=>packRow(x,edit)).join(''):`<div class="pick">${packChips()}</div>`}</section>`}
   </div></div>`;
 };
 const bar=(a,b,max)=>`<div class="bar2" aria-hidden="true">${a>0?`<i style="width:${a/max*100}%"></i>`:''}${b>.5?`<i class="pot" style="width:${b/max*100}%"></i>`:''}</div>`;
-AFTER.overview=(t,d)=>weatherAll(t,d);
+AFTER.overview=(t,d)=>{weatherAll(t,d);const n=$('.tl-d.now'),l=$('.tl');if(n&&lineAt!==t.id){lineAt=t.id;l.scrollLeft=n.offsetLeft-l.clientWidth/3}};
+let lineAt=''; // on a long trip, open the line at today, once
 
 function reminders(t,d){
   const out=[],now=Date.now(),td=today();
@@ -1669,8 +1749,7 @@ function reminders(t,d){
   });
   return out;
 }
-function nudges(t,d){
-  const a=reminders(t,d);
+function nudges(a){
   return a.length?`<section class="nudges" aria-label="Reminders">${a.slice(0,UI.all?99:2).map(r=>`<button class="nudge" data-act="open" data-kind="${r.kind}" data-id="${r.ref}">${ic(r.i)}<span>${esc(r.msg)}</span></button>`).join('')}${a.length>2&&!UI.all?`<button class="more-l" data-act="allNudges">${a.length-2} more</button>`:''}</section>`:'';
 }
 
@@ -1690,7 +1769,7 @@ const findBtn=()=>`<button class="ib" data-act="find" aria-label="Search this tr
 const quickHTML=(kind,ph,btn)=>`<form class="quick" data-submit="quick" data-kind="${kind}"><div class="qrow"><input name="q" placeholder="${ph}" aria-label="${ph}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><button class="btn go">${ic(kind==='idea'?'idea':'plus')}${btn}</button></div><div class="hint" aria-live="polite"></div></form>`;
 function dayList(t,d,date,its,o={}){
   const isNow=date===today(),now=new Date().toTimeString().slice(0,5),nx=isNow?its.find(x=>x.time&&x.time>=now):null;
-  const rows=[...its.map(x=>({s:x.sort,h:itemCard(x,{drag:o.drag,talk:chatter(d,x.kind,x.id),cls:x===nx?'next':isNow&&x.time&&x.time<now?'past':''})})),...(o.plain?[]:marks(d,date)).map(m=>({s:m.sort,h:`<button class="slimr" data-act="open" data-kind="${m.kind}" data-id="${m.id}">${ic(m.i)}<span>${esc(m.text)}${m.time?` · ${fTime(m.time)}`:''}</span></button>`}))].sort((a,b)=>a.s.localeCompare(b.s));
+  const rows=[...its.map(x=>({s:x.sort,h:itemCard(x,{drag:o.drag,talk:chatter(d,x.kind,x.id),cls:x===nx?'next':isNow&&x.time&&x.time<now?'past':''})})),...(o.plain?[]:marks(d,date)).map(m=>({s:m.sort,h:`<button class="slimr" data-act="open" data-kind="${m.kind}" data-id="${m.id}">${ic(m.i)}<span>${esc(m.text)}${m.time?`, ${fTime(m.time)}`:''}</span></button>`}))].sort((a,b)=>a.s.localeCompare(b.s));
   return rows.length?`<div class="list">${rows.map(r=>r.h).join('')}</div>`:'';
 }
 const filtering=()=>UI.dest!=='all'||!!UI.st||!!UI.q.trim();
@@ -1709,29 +1788,41 @@ function planList(t,d){
   }).join('')+(undated.length?`<section class="day"><div class="day-h"><h3>No date yet</h3></div><div class="list">${undated.map(x=>itemCard(x)).join('')}</div></section>`:'')+(empties&&!f&&!none?`<button class="more-l" data-act="empty" style="margin-top:16px">${UI.empty?'Hide empty days':`Show ${plural(empties,'empty day')} too`}</button>`:'');
 }
 /* Every day side by side. Ideas stay put on the left, ready to drag onto a day. */
-function board(t,d){
-  const ds=days(t),edit=canEdit(t),all=items(t,d).filter(x=>matches(t,d,x)),ideas=loose(t,d),now=today(),out=new Set(ds);
-  const card=x=>{const dr=edit&&x.kind==='event',sub=[x.time?fTime(x.time):'',x.kind==='flight'?'':x.where].filter(Boolean).join(' · ');return`<div class="cw"${dr?` data-drag="event" data-id="${x.id}"`:''}><button class="bc${dr?' drag':''} ${x.status}" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span style="color:var(${tint4(x)})">${ic(x.i)}</span><span class="tx"><b>${esc(x.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${x.status==='confirmed'?MARK.confirmed:''}</button></div>`};
+function board(t,d){ // beds run across the top, from check-in to check-out; plans sit under their day
+  const ds=days(t),edit=canEdit(t),all=items(t,d).filter(x=>matches(t,d,x)),ideas=loose(t,d),now=today(),f=filtering();
+  const slept=x=>x.kind==='stay'&&x.x.check_out>x.x.check_in; // has both dates, so it gets a band; otherwise it's a card on its day
+  const card=x=>{const dr=edit&&x.kind==='event';return`<div class="cw"${dr?` data-drag="event" data-id="${x.id}"`:''}><button class="bc${dr?' drag':''} ${x.status}" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span style="color:var(${tint4(x)})">${ic(x.i)}</span><span class="tx">${x.time?`<small class="t">${fTime(x.time)}</small>`:''}<b>${esc(x.title)}</b>${x.where&&x.kind!=='flight'?`<small>${esc(x.where)}</small>`:''}</span>${x.status==='confirmed'?MARK.confirmed:''}</button></div>`};
   const mark=m=>`<button class="slimr" data-act="open" data-kind="${m.kind}" data-id="${m.id}">${ic(m.i)}<span>${esc(m.text)}</span></button>`;
-  const col=(v,h,sub,body,cls='')=>`<section class="col ${cls}" data-col="${v}"${edit?` data-drop="${v}"`:''}><div class="col-h"><div><b>${h}</b><small>${esc(sub)}</small></div>${edit?`<button class="ib" data-act="add" data-date="${v}" aria-label="Add to ${h}">${ic('plus')}</button>`:''}</div><div class="col-b" data-keep="col${v}">${body||`<p class="col-e">${edit?'Drop something here':'Nothing planned'}</p>`}</div></section>`;
   // the flight out the night before still belongs on the calendar
-  const outer=[...new Set(all.filter(x=>x.date&&!out.has(x.date)&&x.kind!=='event').map(x=>x.date))];
-  return`<div class="board" data-keep="board">${col('','Ideas',ideas.length?'No day yet':'Nothing waiting',all.filter(x=>x.kind==='event'&&ideas.includes(x.x)).map(card).join(''),'tray')}${[...ds,...outer].sort().map(x=>{const n=ds.indexOf(x),its=all.filter(y=>y.date===x&&(n<0?y.kind!=='event':true));
-    return col(x,fNum(x),[n<0?'Before you go':`Day ${n+1}`,placeOf(t,d,x).split(',')[0]].filter(Boolean).join(' · '),[...its.map(y=>({s:y.sort,h:card(y)})),...(filtering()?[]:marks(d,x)).map(m=>({s:m.sort,h:mark(m)}))].sort((a,b)=>a.s.localeCompare(b.s)).map(y=>y.h).join(''),x===now?'now':'')}).join('')}</div>`;
+  const cols=[...ds,...new Set(all.filter(x=>x.date&&!ds.includes(x.date)&&x.kind!=='event').map(x=>x.date))].sort(),lanes=[];
+  const band=(from,to,cls,attr,body)=>{ // half a day in, half a day out, so one stay hands over to the next. Overlaps stack
+    const a=cols.findIndex(c=>c>=from),k=cols.indexOf(to),b=k<0?cols.filter(c=>c<to).length-1:k,end=k<0?b+1:b;
+    let ln=lanes.findIndex(e=>e<=a);if(ln<0)ln=lanes.push(0)-1;lanes[ln]=end;
+    return`<button class="band ${cls}" style="grid-row:${ln+2};grid-column:${a+2}/${b+3}${k<0?';margin-right:4px':''}" ${attr}><span>${body}</span></button>`};
+  const bands=all.filter(slept).map(x=>band(x.x.check_in,x.x.check_out,x.status,`data-act="open" data-kind="stay" data-id="${x.id}"`,`${ic('stay')}<b>${esc(x.title)}</b>${x.status==='confirmed'?MARK.confirmed:'<i>To confirm</i>'}`));
+  if(edit&&!f)nights(d,ds).filter(l=>!l.x&&ds[l.a]>=now).forEach(l=>bands.push(band(ds[l.a],ds[l.b],'none',`data-act="add" data-kind="stay" data-date="${ds[l.a]}"`,`${ic('plus')}<b>No bed yet</b>`)));
+  const col=(v,i,h,sub,body,cls='')=>`<section class="col ${cls}" style="grid-column:${i}" data-col="${v}"${edit?` data-drop="${v}"`:''}><div class="col-h"><div><b>${h}</b><small>${esc(sub)}</small></div>${edit?`<button class="ib" data-act="add" data-date="${v}" aria-label="Add to ${h}">${ic('plus')}</button>`:''}</div><div class="col-b" data-keep="col${v}">${body}</div></section>`;
+  return`<div class="board" data-keep="board" style="grid-template-columns:var(--tw) repeat(${cols.length},var(--cw));grid-template-rows:auto repeat(${Math.max(1,lanes.length)},auto) minmax(0,1fr)">${col('',1,'Ideas',!ideas.length?'Nothing waiting':edit?'Drag one onto a day':'No day yet',all.filter(x=>x.kind==='event'&&ideas.includes(x.x)).map(card).join(''),'tray')}${cols.map((x,i)=>{const n=ds.indexOf(x);
+    return col(x,i+2,fNum(x),n<0?x<ds[0]?'Before you go':'After the trip':placeOf(t,d,x).split(',')[0]||`Day ${n+1}`,[...all.filter(y=>y.date===x&&!slept(y)&&(n>=0||y.kind!=='event')).map(y=>({s:y.sort,h:card(y)})),...(f?[]:marks(d,x).filter(m=>m.kind!=='stay')).map(m=>({s:m.sort,h:mark(m)}))].sort((a,b)=>a.s.localeCompare(b.s)).map(y=>y.h).join(''),x===now?'now':'')}).join('')}${bands.join('')}</div>`;
+}
+const asCal=t=>planAs()==='cal'&&!UI.st&&days(t).length>0; // "to confirm only" always reads as a list
+function planTools(t,d){ // on phones, Ideas is the third way to look at the plan
+  const n=loose(t,d).length,has=days(t).length>0,on=R.view==='ideas'?'ideas':asCal(t)?'cal':'list';
+  const o=big()?has&&R.view==='plan'?[['list','List'],['cal','Calendar']]:[]:[['list','List'],...(has?[['cal','Calendar']]:[]),['ideas',`Ideas${n?` <i>${n}</i>`:''}`]];
+  return`<div class="ph-r">${findBtn()}${o.length?`<div class="seg" role="group" aria-label="Show the plan as">${o.map(([k,l])=>`<button data-act="planAs" data-v="${k}" aria-pressed="${k===on}">${l}</button>`).join('')}</div>`:''}</div>`;
 }
 V.plan=(t,d)=>{
-  const cal=planAs()==='cal'&&days(t).length>0,tools=`<div class="ph-r">${findBtn()}${days(t).length?`<div class="seg" role="group" aria-label="Show the plan as">${[['list','List'],['cal','Calendar']].map(([k,l])=>`<button data-act="planAs" data-v="${k}" aria-pressed="${cal===(k==='cal')}">${l}</button>`).join('')}</div>`:''}</div>`;
-  if(cal)return`${hero(t,d,1,tools)}${filterBar(t)}<div id="list">${board(t,d)}</div>`;
+  if(asCal(t))return`${hero(t,d,1,planTools(t,d))}${filterBar(t)}<div id="list">${board(t,d)}</div>`;
   const ds=days(t),edit=canEdit(t),its=items(t,d),has=new Set(its.map(x=>x.date)),ideas=loose(t,d),now=today();
   const rail=its.filter(x=>x.kind==='event'&&ideas.includes(x.x));
-  return`${hero(t,d,1,tools)}<div class="planw"><div>${edit?quickHTML('plan',ds.length?'Dinner 8pm Friday, or just an idea':'Type an idea','Add'):''}${filterBar(t)}
+  return`${hero(t,d,1,planTools(t,d))}<div class="planw"><div>${edit?quickHTML('plan',ds.length?'Dinner 8pm Friday, or just an idea':'Type an idea','Add'):''}${filterBar(t)}
     ${ds.length>1?`<div id="stripWrap"><div id="strip" data-keep="strip" role="group" aria-label="Jump to a day">${ds.map(x=>`<button class="dchip${has.has(x)?' has':''}${x===now?' now':''}" data-act="day" data-day="${x}" aria-label="${fLong(x)}"${edit?` data-drop="${x}"`:''}>${fD(x,{weekday:'short'})}<b>${+x.slice(8)}</b></button>`).join('')}${edit?`<button class="dchip tray" data-act="toIdeas" data-drop="">${ic('idea')}Ideas</button>`:''}</div></div>`:''}
     <div id="list">${planList(t,d)}</div></div>
     <aside class="rail"${edit?' data-drop=""':''}><h3>Ideas</h3><p>${rail.length?edit?'Drag one onto a day, or drop a plan here to take it off the calendar.':'Things the group might do.':edit?'Nothing waiting. Drop a plan here to take it off the calendar.':'No ideas yet.'}</p><div class="list" data-keep="rail">${rail.map(x=>itemCard({...x,cost:0},{drag:edit,bare:1})).join('')}</div></aside></div>`;
 };
 AFTER.plan=(t,d)=>{spy();const b=$('.board');if(b&&calAt!==t.id){calAt=t.id;const ds=days(t);colTo(ds.includes(today())?today():ds[0],false)}weatherAll(t,d)};
 let calAt='';
-function colTo(x,smooth=true){const c=$(`.col[data-col="${x}"]`),b=$('.board'),tr=$('.col.tray');if(c&&b)b.scrollTo({left:c.offsetLeft-(getComputedStyle(tr).position==='sticky'?tr.offsetWidth+42:16),behavior:smooth?'smooth':'auto'})}
+function colTo(x,smooth=true){const c=$(`.col[data-col="${x}"]`),b=$('.board'),tr=$('.col.tray');if(c&&b)b.scrollTo({left:c.offsetLeft-(getComputedStyle(tr).position==='sticky'?tr.offsetWidth+32:16),behavior:smooth?'smooth':'auto'})}
 function drawList(){ // redraw results while the search box keeps its focus
   const t=T(),d=fill(D()),el=$('#list');if(!el)return;
   el.innerHTML=R.view==='ideas'?ideaList(t,d):$('.board')?board(t,d):planList(t,d);AFTER[R.view]?.(t,d);
@@ -1761,7 +1852,7 @@ function ideaList(t,d){
   const order=[...dests(t),'Anywhere',''].filter(k=>groups[k]);
   return`<p class="mut" style="margin:14px 0 4px">${plural(its.length,'idea')} without a day yet.${edit&&days(t).length?' Tap the calendar to put one in the plan.':''}</p>`+order.map(k=>`<section class="two">${k?`<h3 class="grp-h">${ic('other')}${esc(k.split(',')[0])}<small>${groups[k].length}</small></h3>`:'<div style="height:12px"></div>'}<div class="list">${groups[k].map(x=>itemCard(x.date?{...x,where:[`${fDay(x.date)}, outside your dates`,x.where].filter(Boolean).join(' · ')}:x,{bare:1,talk:chatter(d,'event',x.id),end:edit&&days(t).length?`<button class="ib" data-act="move" data-id="${x.id}" aria-label="Pick a day for ${esc(x.title)}" title="Pick a day">${ic('move')}</button>`:''})).join('')}</div></section>`).join('');
 }
-V.ideas=(t,d)=>`${hero(t,d,1,`<div class="ph-r">${findBtn()}</div>`)}${canEdit(t)?quickHTML('idea','Type an idea, anything counts','Add'):''}${filterBar(t)}<div id="list">${ideaList(t,d)}</div>`;
+V.ideas=(t,d)=>`${hero(t,d,1,planTools(t,d))}${canEdit(t)?quickHTML('idea','Type an idea, anything counts','Add'):''}${filterBar(t)}<div id="list">${ideaList(t,d)}</div>`;
 
 /* ═══════════════════════════════════════════════
    ALL TRIPS and MORE
@@ -1885,7 +1976,7 @@ document.addEventListener('click',e=>{if(Date.now()<SUPPRESS){e.preventDefault()
 
 /* ── Sideways rows slide under a mouse the way they already do under a finger.
    Grabbing a plan you can move still moves the plan; anywhere else slides. ── */
-const ROWS='.board,#pills,#strip,.chips,.chart';
+const ROWS='.board,.tl,#pills,#strip,.chips,.chart';
 let SLIDE=null,GLIDE=0;
 const runsOver=s=>s.scrollWidth>s.clientWidth+1;
 document.addEventListener('pointerover',e=>{const s=e.target.closest?.(ROWS);if(s)s.classList.toggle('slides',runsOver(s))});
@@ -1914,14 +2005,6 @@ function endSlide(e){
   let v=d.v*16;if(!e||e.timeStamp-d.pt>70||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const roll=()=>{if(Math.abs(v)<.4||!d.s.isConnected)return;d.s.scrollLeft-=v;v*=.94;GLIDE=requestAnimationFrame(roll)};roll(); // a flick keeps going a little
 }
-
-/* ── The + button can be dragged out of the way; it sticks to the nearer side ── */
-let FB=null;
-function placeFab(){const p=LS.get('wtn4-fab');if(!p)return;const f=$('#fab');f.classList.toggle('left',!!p.left);f.style.bottom=`calc(var(--dock) + ${Math.max(10,Math.min(p.up,innerHeight-220))}px)`}
-$('#fab').addEventListener('pointerdown',e=>{if(!e.button){const r=e.currentTarget.getBoundingClientRect();FB={x:e.clientX,y:e.clientY,r,on:false};try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}});
-$('#fab').addEventListener('pointermove',e=>{if(!FB)return;const x=e.clientX-FB.x,y=e.clientY-FB.y;if(!FB.on&&Math.hypot(x,y)<9)return;FB.on=true;FB.cx=e.clientX;FB.cy=FB.r.bottom+y;e.currentTarget.classList.add('held');e.currentTarget.style.translate=`${x}px ${y}px`});
-const endFab=()=>{if(!FB)return;const b=FB,f=$('#fab');FB=null;f.classList.remove('held');f.style.translate='';if(!b.on)return;SUPPRESS=Date.now()+350;LS.set('wtn4-fab',{left:b.cx<innerWidth/2,up:$('#dock').getBoundingClientRect().top-b.cy});placeFab()};
-$('#fab').addEventListener('pointerup',endFab);$('#fab').addEventListener('pointercancel',endFab);
 
 /* ── Weather beside each day (forecasts reach 16 days ahead) ── */
 const WX={};
@@ -1996,7 +2079,7 @@ V.bookings=(t,d)=>{
     return`<button class="bk" data-act="open" data-kind="stay" data-id="${s.id}"><div class="bk-top"><span>${esc([fRange(s.check_in,s.check_out),n>0?plural(n,'night'):''].filter(Boolean).join(' · '))}</span>${booked(s)}</div><h3>${esc(s.name)}</h3>${s.address?`<p class="mut" style="font-size:14px;margin-top:3px">${esc(s.address)}</p>`:''}
     ${s.confirm_num||cx?`<div class="facts">${s.confirm_num?`<span>Confirmation <b>${esc(s.confirm_num)}</b></span>`:''}${cx?`<span>Free to cancel until <b>${fShort(s.cancel_by)}</b></span>`:''}</div>`:''}</button>`};
   const chip=(v,l)=>`<button class="chip" data-act="bk" data-v="${v}" aria-pressed="${UI.bk===v}">${l}</button>`;
-  return head('Bookings',todo?`${plural(todo,'booking')} still tentative`:'Everything is confirmed',add)
+  return head('Bookings',todo?`${plural(todo,'booking')} to confirm`:'Everything is confirmed',add)
     +(d.flights.length&&d.stays.length?`<div class="chips">${chip('all','All')}${chip('flight','Travel')}${chip('stay','Accommodations')}</div>`:'')
     +`<div class="bks">${list.map(a=>a.k==='flight'?flight(a.x):stay(a.x)).join('')}</div>`;
 };
@@ -2050,23 +2133,26 @@ function chart(t,ex,cur){
   return`<section class="sect">${title('Day by day')}<div style="overflow-x:auto;scrollbar-width:none"><div class="chart">${cols.map(c=>{const m=c.f===fDay(top);return`<button class="cbar ${c.c||(m?'max':'')}" data-act="bar" data-say="${esc(`${c.f}: ${money(c.a,cur,1)}`)}" aria-label="${esc(`${c.f}: ${money(c.a,cur,1)}`)}">${m||c.c?`<span>${money(c.a,cur,1)}</span>`:''}<i style="height:${c.a?Math.max(3,Math.round(c.a/max*100)):0}px"></i></button>`}).join('')}</div>
   <div class="cx" aria-hidden="true">${cols.map((c,i)=>`<span>${c.c?c.l:i%show?'':c.l}</span>`).join('')}</div></div><p id="chartSay" aria-live="polite">Most expensive day: ${fDay(top)}, ${money(sum[top],cur,1)}. Accommodation is spread over its nights.</p></section>`;
 }
-/* Who has put in what, against what each person's share comes to. One scale for
-   everyone, so the bars can be compared; the line is where a bar would stop if
-   they were even. */
-function whoPaid(t,d,ex,st,cur){
-  if(st.mixed)return`<section class="card"><p class="lb2">Who’s paid</p><p class="mut">Can’t work this out without exchange rates. Try again when you’re online.</p></section>`;
-  const paid={},share={};ex.filter(x=>x.paid_by&&x.split_with.length).forEach(x=>{paid[x.paid_by]=(paid[x.paid_by]||0)+x.amt;x.split_with.forEach(u=>share[u]=(share[u]||0)+x.amt/x.split_with.length)});
-  const ids=[...new Set([...Object.keys(share),...Object.keys(paid)])].sort((a,b)=>(paid[b]||0)-(paid[a]||0)),max=Math.max(...ids.flatMap(u=>[paid[u]||0,share[u]||0]))*1.02,pc=n=>(n/max*100).toFixed(2)+'%';
-  const gap=u=>{const n=(paid[u]||0)-(share[u]||0);return Math.abs(n)<.5?'even':n>0?`${money(n,cur,1)} ahead`:`${money(-n,cur,1)} behind`};
-  return`<section class="card who4"><p class="lb2">Who’s paid<span class="lg">fair share</span></p>
-  <div class="who">${ids.map(u=>`<div class="pp"><div class="pp-h">${ava(crew(t,d).find(c=>c.id===u)?.p)}<b>${esc(nameOf(t,d,u))}</b><span>${money(paid[u]||0,cur,1)}</span></div><div class="pbar" role="img" aria-label="${esc(nameOf(t,d,u))}: paid ${money(paid[u]||0,cur,1)}, fair share ${money(share[u]||0,cur,1)}"><i style="width:${pc(paid[u]||0)}"></i><u style="left:${pc(share[u]||0)}"></u></div><small>${gap(u)}</small></div>`).join('')}</div></section>
-  <section class="card owes sq" aria-label="Settle up">${st.length?st.map(x=>`<p><b>${esc(nameOf(t,d,x.from))}</b> ${x.from===ME.id?'owe':'owes'} <b>${esc(x.to===ME.id?'you':nameOf(t,d,x.to))}</b><span>${money(x.amt,cur)}</span></p>`).join(''):'<p>Everyone is square.</p>'}</section>`;
+/* Who has put in what, against what each person's share comes to. Say the answer first,
+   then draw it on one scale: solid up to a fair share, lighter for what was paid on
+   others' behalf, hollow for what's still missing. */
+function shares(ex){
+  const paid={},share={};
+  ex.filter(x=>x.paid_by&&x.split_with.length).forEach(x=>{paid[x.paid_by]=(paid[x.paid_by]||0)+x.amt;x.split_with.forEach(u=>share[u]=(share[u]||0)+x.amt/x.split_with.length)});
+  return{paid,share};
 }
-// The one line of that worth seeing on the overview: where you stand
-function settleLine(t,d,ex,cur){
-  const st=settle(ex);if(st.mixed||!st.length)return'';
-  const mine=st.filter(x=>x.from===ME.id||x.to===ME.id);if(!mine.length)return'';
-  return`<div class="owes">${mine.map(x=>`<p>${x.from===ME.id?`You owe <b>${esc(nameOf(t,d,x.to))}</b>`:`<b>${esc(nameOf(t,d,x.from))}</b> owes you`}<span>${money(x.amt,cur)}</span></p>`).join('')}</div>`;
+function stand({paid,share},cur){ // where you stand, in words. Nothing to say if you're not part of it
+  if(!(ME.id in paid)&&!(ME.id in share))return'';const n=(paid[ME.id]||0)-(share[ME.id]||0);
+  return Math.abs(n)<.5?'You’ve paid exactly your share':n>0?`You’ve covered ${money(n,cur,1)} more than your share`:`You’ve paid ${money(-n,cur,1)} less than your share`;
+}
+function whoPaid(t,d,ex,st,cur){
+  if(st.mixed)return`<section class="card who5"><h2>Who’s paid</h2><p class="mut">Can’t work this out without exchange rates. Try again when you’re online.</p></section>`;
+  const s=shares(ex),paid=u=>s.paid[u]||0,share=u=>s.share[u]||0,ids=[...new Set([...Object.keys(s.share),...Object.keys(s.paid)])].sort((a,b)=>paid(b)-paid(a)),max=Math.max(...ids.flatMap(u=>[paid(u),share(u)]))||1,pc=n=>(n/max*100).toFixed(2)+'%';
+  const off=ids.map(u=>paid(u)-share(u)),key=[['','Own share'],...(off.some(n=>n>.5)?[['xtra','Paid for others']]:[]),...(off.some(n=>n<-.5)?[['miss','Still owed']]:[])];
+  return`<section class="card who5"><h2>${stand(s,cur)||'Who’s paid what'}</h2>
+  <div class="who">${ids.map((u,i)=>{const p=paid(u),n=off[i];return`<div class="pp"><div class="pp-h">${ava(crew(t,d).find(c=>c.id===u)?.p)}<b>${esc(nameOf(t,d,u))}</b><span>${money(p,cur,1)}</span></div><div class="pbar" role="img" aria-label="${esc(nameOf(t,d,u))}: paid ${money(p,cur,1)}, fair share ${money(share(u),cur,1)}">${p>.5&&share(u)>.5?`<i style="width:${pc(Math.min(p,share(u)))}"></i>`:''}${n>.5?`<i class="xtra" style="width:${pc(n)}"></i>`:n<-.5?`<i class="miss" style="width:${pc(-n)}"></i>`:''}</div></div>`}).join('')}</div>
+  <div class="pkey" aria-hidden="true">${key.map(([c,l])=>`<span class="${c}">${l}</span>`).join('')}</div>
+  <div class="owes" aria-label="Settle up">${st.length?st.map(x=>`<p><b>${esc(nameOf(t,d,x.from))}</b> ${x.from===ME.id?'owe':'owes'} <b>${esc(x.to===ME.id?'you':nameOf(t,d,x.to))}</b><span>${money(x.amt,cur)}</span></p>`).join(''):'<p>Everyone is square.</p>'}</div></section>`;
 }
 V.budget=(t,d)=>{
   const edit=canEdit(t),base=t.currency||'$',cur=UI.cur||base,ex=expenses(t,d,cur),ok=ex.filter(x=>!x.mixed),odd=ex.filter(x=>x.mixed),add=c=>edit?`<button class="btn ${c}" data-act="add" data-kind="budget">${ic('plus')}Add an expense</button>`:'';
@@ -2076,13 +2162,12 @@ V.budget=(t,d)=>{
   const curs=[...new Set([base,'$','€','£',...ex.map(x=>x.from)])],tops=[...ok].sort((a,b)=>b.amt-a.amt).slice(0,5);
   const row=(x,sub)=>`<button class="row" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span class="tx"><b>${esc(x.name)}</b><small>${esc(sub)}</small></span><span class="amt">${x.mixed?money(x.raw,x.from):money(x.amt,cur)}</span></button>`;
   return`${hero(t,d,1,`<div class="ph-r"><select data-change="cur" aria-label="Show totals in">${curs.map(c=>`<option value="${esc(c)}"${c===cur?' selected':''}>${esc(c)} ${CURS[c]?.[0]&&CURS[c][0]!==c?CURS[c][0]:''}</option>`).join('')}</select></div>`)}
-  <div class="mny"><section class="card allin"><p class="lb2">All in</p>
-  <p class="big">${money(sum,cur,1)}</p>${bar(done,sum-done,sum)}<div class="key"><span>Confirmed ${money(done,cur,1)}</span><span class="p">Not yet ${money(sum-done,cur,1)}</span></div>
+  <div class="mny${shared?' two':''}"><section class="card allin"><p class="lb2">All in</p>
+  <p class="big">${money(sum,cur,1)}</p>${bar(done,sum-done,sum)}<div class="key"><span>Confirmed ${money(done,cur,1)}</span><span class="p">To confirm ${money(sum-done,cur,1)}</span></div>
   ${loosely>.5?`<p>${money(loosely,cur,1)} of that is ideas without a day.</p>`:''}</section>
-  ${shared?whoPaid(t,d,ex,st,cur):''}</div>
+  ${shared?whoPaid(t,d,ex,st,cur):''}${chart(t,ex,cur)}</div>
   ${odd.length?`<p class="nudge" style="margin-top:12px">${ic('alert')}<span>${plural(odd.length,'item')} left out: no exchange rate right now</span></p>`:''}
-  <section class="sect">${title('Where it goes',edit?`<button class="btn mini" data-act="add" data-kind="budget">${ic('plus')}Expense</button>`:'')}<div class="rows">${gs.map(({g,it,a,b})=>`<details class="grp" data-k="${g}"><summary><span class="gl">${ic(GROUPS[g][0])}<b>${g}</b><span>${money(a,cur,1)}</span>${ic('chev','chev')}</span>${bar(b,a-b,max)}</summary><div class="rows">${it.map(x=>row(x,[x.sub,x.booked?'':x.idea?'':'Not confirmed',x.paid_by?`${nameOf(t,d,x.paid_by)} paid`:'',x.split_with.length>1?`split ${x.split_with.length} ways`:''].filter(Boolean).join(' · '))).join('')}</div></details>`).join('')}</div></section>
-  ${chart(t,ex,cur)}
+  <section class="sect">${title('Where it goes',edit?`<button class="btn mini" data-act="add" data-kind="budget">${ic('plus')}Expense</button>`:'')}<div class="rows">${gs.map(({g,it,a,b})=>`<details class="grp" data-k="${g}"><summary><span class="gl">${ic(GROUPS[g][0])}<b>${g}</b><span>${money(a,cur,1)}</span>${ic('chev','chev')}</span>${bar(b,a-b,max)}</summary><div class="rows">${it.map(x=>row(x,[x.sub,x.booked||x.idea?'':'To confirm',x.paid_by?`${nameOf(t,d,x.paid_by)} paid`:'',x.split_with.length>1?`split ${x.split_with.length} ways`:''].filter(Boolean).join(' · '))).join('')}</div></details>`).join('')}</div></section>
   ${tops.length>2?`<section class="sect">${title('Biggest costs')}<div class="rows">${tops.map(x=>row(x,[x.g,x.date?fDay(x.date):''].filter(Boolean).join(' · '))).join('')}</div></section>`:''}`;
 };
 AFTER.budget=(t,d)=>{const c=UI.cur||t.currency||'$';if(!RATES[SYM2ISO[c]]&&!UI['r'+c]&&expenses(t,d,c).some(x=>x.mixed)){UI['r'+c]=1;ensureRates(c).then(()=>{if(R.view==='budget')softRender()})}};
@@ -2213,7 +2298,7 @@ AFTER.emergency=async(t,d)=>{
    SHEETS — slide up on a phone, a centered box on anything bigger
 ═══════════════════════════════════════════════ */
 let SHEET=null;
-const outside=()=>['#side','#top','#view','#dock','#fab'].map(s=>$(s));
+const outside=()=>['#side','#top','#view','#dock'].map(s=>$(s));
 const shHead=(h)=>`<div class="sh-h"><h2 id="shT">${h}</h2><button class="ib" data-act="sheetClose" aria-label="Close">${ic('x')}</button></div>`;
 function openSheet(html,o={}){
   const el=$('#sheet'),from=SHEET?.from||document.activeElement;
@@ -2480,13 +2565,17 @@ const ACT={
   menu:()=>openSheet(`${shHead('Menu')}<div class="sh-b">${menuHTML(T())}</div>`,{menu:1}),
   decide(){UI.next='tentative';go(href(R.trip,'plan'))},allNudges(){UI.all=true;render()},
   find(){UI.find=!(UI.find||UI.q);UI.q='';render();if(UI.find)$('#q')?.focus()},findOff(){UI.find=false;UI.q='';render()},
-  planAs(el){LS.set('wtn4-plan',el.dataset.v);calAt='';render();scrollTo(0,0)},
+  planAs(el){
+    const v=el.dataset.v;if(v==='ideas')return go(href(R.trip,v));
+    LS.set('wtn4-plan',v);calAt='';if(v==='cal')UI.st='';
+    if(R.view==='ideas')go(href(R.trip,'plan'));else{render();scrollTo(0,0)}
+  },
   dest(el){UI.dest=el.dataset.v;render()},clearSt(){UI.st='';render()},clearQ(){UI.q='';render();$('#q')?.focus()},
   empty(){const y=scrollY;UI.empty=!UI.empty;render();scrollTo(0,y)},
   day:el=>jumpDay(el.dataset.day),toIdeas:()=>go(href(R.trip,'ideas')),
   open:el=>openItem(el.dataset.kind,el.dataset.id),
   add(el){
-    const k=el.dataset.kind;if(k)return formSheet(k,{});
+    const k=el.dataset.kind;if(k)return formSheet(k,k==='stay'&&el.dataset.date?{check_in:el.dataset.date}:{});
     const v=R.view,ds=days(T());
     if(v==='packing')return formSheet('pack',{},{pick:1});if(v==='budget')return formSheet('budget',{},{pick:1});if(v==='bookings')return formSheet('flight',{},{pick:1});
     // on the plan, the day you're reading; during the trip, today; otherwise it starts as an idea
@@ -2510,7 +2599,7 @@ const ACT={
   moveTo(el){const{id,day,st}=el.dataset;closeSheet(true);moveTo(id,day,st?{confirmed:st==='confirmed'}:{})},
   async confirm(el){
     const{kind,id}=el.dataset,p=patch(kind,id,{confirmed:true});render();
-    if(await p)toast('Marked confirmed',{undo:async()=>{const q=patch(kind,id,{confirmed:false});render();await q}});
+    if(await p)toast('Confirmed',{undo:async()=>{const q=patch(kind,id,{confirmed:false});render();await q}});
   },
   async status(el){
     const{kind,id,v}=el.dataset,x=find(kind,id);if(!x||statusOf(kind,x)===v)return;
@@ -2585,7 +2674,7 @@ const CHANGE={
     await pull(id,['docs']);render();toast('Uploaded');
   },
 };
-function moveSheet(x,st){ // st: also mark it tentative or confirmed
+function moveSheet(x,st){ // st: also set where it stands
   if(!x)return;const t=T(),n={},ds=days(t);items(t,fill(D())).forEach(i=>n[i.date]=(n[i.date]||0)+1);
   openSheet(`${shHead(`${x.date?'Move':'Pick a day for'} ${esc(x.title)}`)}<div class="sh-b">${ds.length?ds.map((v,i)=>`<button class="trow" data-act="moveTo" data-id="${x.id}" data-day="${v}"${st?` data-st="${st}"`:''}><span class="dn">${+v.slice(8)}</span><span class="tx"><b>${fD(v,{weekday:'long'})}</b><small>${[`Day ${i+1}`,n[v]?plural(n[v],'plan'):'wide open'].join(' · ')}</small></span>${x.date===v?ic('check'):''}</button>`).join(''):`<p class="mut" style="margin-bottom:14px">This trip has no dates yet. Set them and you can plan day by day.</p><button class="btn go wide" data-act="editTrip">Set the dates</button>`}${x.date?`<button class="trow" data-act="moveTo" data-id="${x.id}" data-day=""><span class="dn">${ic('idea')}</span><span class="tx"><b>Ideas</b><small>Take it off the calendar</small></span></button>`:''}</div>`);
 }
@@ -2655,6 +2744,7 @@ let INSTALL=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;softRender()});
 const applyTheme=()=>{document.documentElement.dataset.theme=LS.get('wtn4-theme')||'dark';tint()};
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>applyTheme());
+matchMedia('(min-width:1024px)').addEventListener('change',()=>{if(READY)softRender()}); // a turned tablet swaps the bar for the sidebar
 const tint=()=>{const m=$('meta[name=theme-color]');m.content=getComputedStyle(document.body).backgroundColor};
 function wipe(){try{Object.keys(localStorage).filter(k=>/^wtn4-(td-|trips|me|outbox|features|last)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}}
 function gate(h,p,html){
@@ -2677,7 +2767,7 @@ const waiting=()=>gate('Almost there','Your request is in. You’ll have access 
 // Show what's on this device straight away, then catch up with the server
 function fromDevice(uid){
   const me=LS.get('wtn4-me');if(!me||(uid&&me.id!==uid)||!me.approved)return false;
-  ME=me;TRIPS=LS.get('wtn4-trips',[]);S=LS.get('wtn4-features',{});READY=true;placeFab();route();return true;
+  ME=me;TRIPS=LS.get('wtn4-trips',[]);S=LS.get('wtn4-features',{});READY=true;route();return true;
 }
 async function afterSignIn(user){
   const had=LS.get('wtn4-me');if(had&&had.id!==user.id)wipe(); // a different person on this device
@@ -2696,7 +2786,7 @@ async function afterSignIn(user){
     return gate(`Hi ${esc(nick(me))}`,'WhereToNext is invite-only. Send a note and you’ll be let in.',`<form data-submit="request"><div class="f"><label for="f_msg">Who are you travelling with? (optional)</label><textarea id="f_msg" name="msg"></textarea></div><button class="btn go wide">Ask for access</button></form>${outBtn}`);
   }
   await detect();if(outbox().length)await flushOutbox();if(!outbox().length)await loadTrips();
-  READY=FRESH=true;placeFab();await joinInvite();
+  READY=FRESH=true;await joinInvite();
   if(warm){if(R.trip&&trip(R.trip)){CH_ID=null;await enter(R.trip)}else route();softRender()}else route();
   await loadRequests();softRender();syncPill();
 }
