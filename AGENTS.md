@@ -147,7 +147,7 @@ What differs in v4 from v3:
 | `DESIGN.md` | The visual design system — color tokens, typography, the "liquid glass" treatment, component specs. Read before any visual change. |
 | `MOBILE.md` | The mobile/PWA system — safe areas, bottom nav, gestures, service worker. Written to be portable to other projects. |
 | `supabase/wheretonext.sql` | The base schema: tables, RLS policies, triggers. |
-| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v17. |
+| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v18. v18 is the security one: run it again after re-running any older file. |
 | `supabase/seed_*.sql` | One-off data scripts the user runs by hand. |
 
 ---
@@ -226,6 +226,13 @@ the RLS policies. A past audit found and fixed genuinely serious holes here, so:
   A third was in all four versions at once: the trip's **currency symbol**, which
   looks like a constant but is stored text. `money()` and `curSym()` strip it. Treat
   every column as hostile, short ones included, and never put one in an `onclick`.
+- **A new `wtn_` function is callable by anyone, signed in or not, until you revoke it**
+  (v18 did this for all of them; only `wtn_get_shared_trip` is meant for visitors). A
+  `security definer` one skips every policy, so it must check `wtn_is_approved()` and
+  the caller's role itself. Write policies `to authenticated`.
+- A person's own profile row is **read-only** to them: `approved` lives on it.
+- `wtn_get_shared_trip` lists its fields one by one. If the public page needs another,
+  add it there on purpose; never go back to sending whole rows.
 - **Check Supabase errors.** `await DB.from(...).update(...)` returns
   `{error}`; ignoring it and toasting success caused silent data loss. Always
   destructure and handle it.

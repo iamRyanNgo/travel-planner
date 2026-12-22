@@ -1,3 +1,6 @@
+-- Already part of the live database; kept for the record. If you ever run it again,
+-- run migration_v18.sql straight after.
+--
 -- Fix: remaining infinite recursion via wtn_members_owner <-> wtn_trips_member_read
 --
 -- wtn_members_owner reads wtn_trips directly. wtn_trips has wtn_trips_member_read

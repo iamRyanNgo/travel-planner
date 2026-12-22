@@ -1,3 +1,6 @@
+-- Already part of the live database; kept for the record. If you ever run it again,
+-- run migration_v18.sql straight after.
+--
 -- Fix: infinite recursion in wtn_trip_members RLS policy
 --
 -- The wtn_members_read policy contained a sub-SELECT on wtn_trip_members itself.

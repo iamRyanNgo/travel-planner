@@ -1,6 +1,7 @@
 -- WhereToNext — canonical schema
 -- Run in: Supabase Dashboard → SQL Editor
--- (For an existing install, run reset_policies.sql instead)
+-- For a brand-new, empty project only: afterwards run migration_v2.sql to
+-- migration_v18.sql in order. An existing install needs only the newest migration.
 
 -- ── Profiles ──────────────────────────────────────────────────────
 create table if not exists wtn_profiles (
