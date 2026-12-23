@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WhereToNext">
 <title>WhereToNext</title>
-<meta name="build" content="76f5fc4297">
+<meta name="build" content="bd2098a15d">
 <link rel="manifest" href="/v4-manifest.json">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/v2-180.png">
@@ -2308,7 +2308,7 @@ function menuHTML(t){
   return`${REQUESTS.length?`<button class="nudge" data-act="requests" style="margin-bottom:.75rem">${ic('bell')}<span>${plural(REQUESTS.length,'person is','people are')} waiting for access</span></button>`:''}
   <div class="rows">${t&&canEdit(t)?row('editTrip','set','Trip settings','Dates, places, currency, contacts'):''}${t?row('print','print','Print itinerary','On paper, or saved as a PDF')+row('ics','down','Add to calendar','Saves a file your calendar can open'):''}${t&&'Notification'in window&&Notification.permission==='default'?row('notify','bell','Turn on reminders','Check-in, cancellation and passport dates'):''}${INSTALL?row('install','down','Install the app'):''}</div>
   <div class="f" style="margin:1.125rem 0"><span class="lb">Appearance</span><div class="seg3">${[['dark','Charcoal'],['light','Light gray']].map(([k,l])=>`<button data-act="theme" data-v="${k}" aria-pressed="${(th||'dark')===k}">${l}</button>`).join('')}</div></div>
-  <div class="rows">${link('/guide','book','Handbook','How everything works')}${row('signOut','out',IN_HUB?'Sign out of WhereToNext':'Sign out',esc(ME?.name||ME?.email||''))}</div>`;
+  <div class="rows">${TRIPS.length?row('getAll','down','Download your trips','Everything you can see, in one file'):''}${link('/guide','book','Handbook','How everything works')}${row('signOut','out',IN_HUB?'Sign out of WhereToNext':'Sign out',esc(ME?.name||ME?.email||''))}</div>`;
 }
 
 /* Search every trip: this device first (instant), then the server */
@@ -3211,6 +3211,11 @@ SUBMIT.trip=async f=>{
    TAPS — every button names its action in data-act
 ═══════════════════════════════════════════════ */
 const ACT={
+  getAll(){TAKEN=null;openSheet(`${shHead('Download your trips')}<div class="sh-b"><p>One file with every trip you can see: plans, bookings, budget, packing and journal as spreadsheets, and your documents as they are.</p></div><div class="sh-f"><button class="btn go" data-act="getGo">Get it ready</button></div>`,{take:1})},
+  getGo(){takeAll()},
+  // Its own tap: an iPhone only opens its save window straight after one
+  async getSave(){const f=TAKEN;if(!f)return;if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)},
   sheetClose:()=>closeSheet(),askNo(){$('#ask')?.remove();if(SHEET?.bare)closeSheet(true)},
   askYes(){const f=ASK;$('#ask')?.remove();if(SHEET?.bare)closeSheet(true);f?.()},
   menu:()=>openSheet(`${shHead('Menu')}<div class="sh-b">${menuHTML(T())}</div>`,{menu:1}),
@@ -3474,6 +3479,56 @@ async function printFile(t){
   const f=new File([`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.name)}</title><style>body{margin:1.5rem;background:#fff}${css}</style></head><body><div id="paper">${$('#paper').innerHTML}</div></body></html>`],name,{type:'text/html'});
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('Couldn’t save the file.',{err:true})}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Itinerary saved as a file');
+}
+
+/* ── Download your trips ── */
+// Everything this person can see on every trip: spreadsheets, and their files as they are. Asked for fresh and
+// put together in memory, because it can have passports in it and those are never kept on the device.
+const CRC=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xedb88320:n>>>1;return n>>>0});
+function zipUp(files){ // [path, text or bytes]. Not squeezed: photos and PDFs already are
+  const put=(...a)=>{const d=new DataView(new ArrayBuffer(a.reduce((n,x)=>n+x[0],0)));let i=0;for(const[s,n]of a){s===2?d.setUint16(i,n,true):d.setUint32(i,n>>>0,true);i+=s}return d},parts=[],index=[],names=new Set,w=new Date;let at=0;
+  const day=(w.getFullYear()-1980)<<9|(w.getMonth()+1)<<5|w.getDate(),time=w.getHours()<<11|w.getMinutes()<<5|w.getSeconds()>>1;
+  for(const[path,body]of files){
+    const data=typeof body==='string'?new TextEncoder().encode(body):body;let name=path;for(let n=2;names.has(name.toLowerCase());n++)name=path.replace(/(\.[^./]*)?$/,` (${n})$1`);names.add(name.toLowerCase());
+    let c=~0;for(let i=0;i<data.length;i++)c=CRC[(c^data[i])&255]^c>>>8;
+    const t=new TextEncoder().encode(name),same=[[2,0x800],[2,0],[2,time],[2,day],[4,~c],[4,data.length],[4,data.length],[2,t.length],[2,0]];
+    parts.push(put([4,0x04034b50],[2,20],...same),t,new Blob([data]));index.push(put([4,0x02014b50],[2,20],[2,20],...same,[2,0],[2,0],[2,0],[4,0],[4,at]),t);at+=30+t.length+data.length;
+  }
+  const end=new Blob(index);return new Blob([...parts,end,put([4,0x06054b50],[2,0],[2,0],[2,names.size],[2,names.size],[4,end.size],[4,at],[2,0])],{type:'application/zip'});
+}
+function csvOf(cols,rows){ // cols: {Heading: field, or a function}. A cell that starts like a formula gets a ' in front, or Excel would run it
+  const cell=v=>{let s=v==null?'':v===true?'yes':v===false?'no':typeof v==='object'?JSON.stringify(v):String(v);if(/^\s*[=@]|^[\t\r]|^\s*[+-](?![\d\s().-]*$)/.test(s))s="'"+s;return/[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+  return'\uFEFF'+[Object.keys(cols),...rows.map(r=>Object.values(cols).map(c=>typeof c==='string'?r[c]:c(r)))].map(r=>r.map(cell).join(',')).join('\r\n');
+}
+const fileName=s=>String(s??'').normalize('NFC').replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]+/g,' ').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80)||'Untitled';
+async function takeTrip(t){
+  const d={},got=await Promise.all(Object.keys(LOAD).map(async k=>{const q=LOAD[k](t.id);return[k,q?await q:{data:[]}]}));
+  for(const[k,r]of got){if(r.error)throw r.error;d[k]=k==='members'?crewOf(r.data):k==='travelers'?r.data.map(({wtn_open_numbers:n,...p})=>({...p,...n})):r.data}
+  const own=await DB.from('wtn_profiles').select('id,name,email').eq('id',t.owner_id).maybeSingle();d.owner=own.data;
+  const at=fileName(t.name)+'/',st=k=>x=>({idea:'Idea',tentative:'To confirm',confirmed:'Confirmed'})[statusOf(k,x)],by=k=>x=>x[k]?crew(t,d).find(c=>c.id===x[k])?.p?.name||'':'',money={Cost:'cost','Paid by':by('paid_by')},conf={'Confirmation number':'confirm_num',Notes:'notes'};
+  const out=[
+    ['Plans',d.events,{Title:'title',Status:st('event'),Date:'date',Time:'time',Kind:'category',Place:'location',Address:'address',...money,Link:'url',...conf}],
+    ['Flights and transport',d.flights,{From:'from_airport',To:'to_airport',By:x=>x.mode||'flight',Company:'airline',Number:'flight_num',Status:st('flight'),Leaves:'depart_date','Leaves at':'depart_time',Arrives:'arrive_date','Arrives at':'arrive_time',Terminal:'terminal',Seat:'seat',...money,...conf}],
+    ['Accommodations',d.stays,{Name:'name',Kind:'type',Status:st('stay'),'Check-in':'check_in','Check-in time':'check_in_time','Check-out':'check_out','Check-out time':'check_out_time',Address:'address',Phone:'phone',...money,'Free to cancel until':'cancel_by',...conf}],
+    ['Budget',d.budgetItems,{Name:'name',Kind:'category',Planned:'planned',Paid:'actual','Paid by':by('paid_by'),Notes:'notes'}],
+    ['Packing',d.packItems,{Item:'name',Group:'category',Quantity:'qty',Packed:'packed',Notes:'notes'}],
+    ['Journal',d.journal.filter(j=>j.content),{Date:'date',Text:'content'}],
+    ['People',crew(t,d),{Name:x=>x.p?.name,Email:x=>x.p?.email,Role:'role'}],
+    ['Travelers',d.travelers,{Name:'name',Email:'email',Phone:'phone',Nationality:'nationality',Born:'date_of_birth',Passport:'passport_number','Passport from':'passport_country','Passport expires':'passport_expiry','Known traveler number':'known_traveler_number','Redress number':'redress_number',Visa:'visa_type','Visa expires':'visa_expiry','Emergency contact':'emergency_contact_name','Their phone':'emergency_contact_phone',Seat:'seat_preference',Meals:'meal_preference',Notes:'notes'}],
+  ].filter(x=>x[1].length).map(([n,rows,cols])=>[`${at}${n}.csv`,csvOf(cols,rows)]);
+  let missed=0;
+  for(const f of d.docs){const{data}=await DB.storage.from('wtn-docs').download(f.path);if(data)out.push([`${at}Files/${fileName(f.name)}`,new Uint8Array(await data.arrayBuffer())]);else missed++}
+  return{out,missed};
+}
+let TAKEN=null;
+function takeSheet(body,btn,act){if(SHEET?.take)$('#sheet .sh-b').innerHTML=body,$('#sheet .sh-f').innerHTML=`<button class="btn go" data-act="${act}"${act?'':' disabled'}>${btn}</button>`}
+async function takeAll(){
+  const n=TRIPS.length,all=[['Trips.csv',csvOf({Name:'name',Starts:'start_date',Ends:'end_date',Destination:'destination',Country:'country',Currency:'currency',Notes:'notes'},TRIPS)]];let missed=0,i=0;
+  if(!SIGNAL)return toast('This needs a connection',{err:true});
+  try{for(const t of[...TRIPS]){takeSheet(`<p aria-live="polite">Trip ${++i} of ${n}: ${esc(t.name)}</p>`,'Working…','');const r=await takeTrip(t);all.push(...r.out);missed+=r.missed;if(!SHEET?.take)return}}
+  catch{return takeSheet('<p>Something didn’t arrive, so there’s no file yet. Check your connection and try again.</p>','Try again','getGo')}
+  TAKEN=new File([zipUp(all)],`WhereToNext ${today()}.zip`,{type:'application/zip'});
+  takeSheet(`<p>Ready: ${plural(n,'trip')}.</p>${missed?`<p style="margin-top:.75rem;color:var(--coral)">${plural(missed,'file')} couldn’t be downloaded. Try again later for a complete copy.</p>`:''}<p style="margin-top:.75rem">Anyone who gets this file can read it, passport numbers too. Keep it somewhere private.</p>`,'Save the file','getSave');
 }
 
 /* ── Calendar file ── */

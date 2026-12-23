@@ -158,6 +158,10 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   out passports and everything else in `wtn_travelers`; keep it that way. Ctrl+P prints it too.
   `printFile()` saves the same page as a file, for phones that won't print from an installed app.
   Anything fixed to the screen has to be hidden in `@media print`, or it covers a strip of every page.
+- **Download your trips** (`ACT.getAll`, `takeAll()`) puts every trip the person can see in one zip, spreadsheets and files.
+  It's built in memory from fresh answers because it has passport numbers in it. A new column people fill in goes in `takeTrip()`.
+- **Backups** of this database are made every night by Mainframe: `BACKUPS.md` in the `life-dashboard` repo. The function
+  that seals them (`backup`) is deployed in this Supabase project too, and `migration_v22.sql` is its half here.
 - **Finding places** is `findSpot()`, by name first and address second, only near the town the plan
   belongs to and only in the trip's countries. It accepts an answer when the words match
   (`sameName()`, `byAddr()`), so "no pin" is a normal result and better than a wrong one. A street
