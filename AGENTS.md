@@ -71,6 +71,8 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   sender. This site sends its address, title, theme, and trip **names and dates only**.
 - Google refuses to open in a frame, so Mainframe opens it in the whole window and `TO_HUB`
   brings the person back. `confirm()`, `alert()` and notifications don't work in a frame.
+- Signing out means this device only (`scope:'local'`; Supabase's default is every device).
+  Mainframe's "Sign out everywhere" sends `{hub:'out',all:true}`, which signs out of all of them here too.
 - Both sites share one design. Change a color, a button or the phone's bar in one, and
   change it in the other.
 

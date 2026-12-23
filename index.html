@@ -2905,7 +2905,7 @@ const ACT={
     const{error}=await DB.from('wtn_access_requests').update({status:ok?'approved':'rejected',reviewed_at:new Date().toISOString()}).eq('id',r.id);if(error)return oops('Couldn’t save',error);
     REQUESTS=REQUESTS.filter(x=>x!==r);toast(ok?'Approved':'Declined');REQUESTS.length?requestSheet():closeSheet(true);softRender()},
   hubHome(){tell('home')},
-  signOut(){const n=outbox().length;const out=async()=>{READY=false;try{await DB.auth.signOut()}catch{}wipe();location.replace(HOME)};n?ask('Sign out?',`${plural(n,'change')} made offline ${n===1?'hasn’t':'haven’t'} been sent yet and will be lost.`,'Sign out anyway','Stay',out):out()},
+  signOut(){const n=outbox().length;const out=async()=>{READY=false;try{await DB.auth.signOut({scope:'local'})}catch{}wipe();location.replace(HOME)};n?ask('Sign out?',`${plural(n,'change')} made offline ${n===1?'hasn’t':'haven’t'} been sent yet and will be lost.`,'Sign out anyway','Stay',out):out()},
   // Google refuses to open inside another page, so Mainframe takes the whole window there and TO_HUB brings it back
   async google(){
     const{data,error}=await DB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+HOME,skipBrowserRedirect:IN_HUB}});
@@ -3102,7 +3102,7 @@ if(IN_HUB){
       if(!data.session)await DB.auth.setSession({access_token:m.access_token,refresh_token:m.refresh_token});
       tell('took');
     }
-    else if(m.hub==='out'){READY=false;try{await DB.auth.signOut({scope:'local'})}catch{}wipe();tell('gone')}
+    else if(m.hub==='out'){READY=false;try{await DB.auth.signOut({scope:m.all===true?'global':'local'})}catch{}wipe();tell('gone')}
   });
 }
 
