@@ -4535,7 +4535,7 @@ function renderHandbook(){
     <h1 style="font-size:32px">How to use WhereToNext</h1>
     <button class="btn sm ghost" style="margin-left:auto" onclick="leaveHandbook()">${GUIDE_ROUTE?'← Back to WhereToNext':ME?'← Back to my trips':'← Back to sign in'}</button>
   </div>
-  ${GUIDE_ROUTE?`<div class="gd-note" style="max-width:1060px;margin:0 auto 22px">This handbook was written for the earlier design. The app still does nearly all of this, but some buttons have moved, and printing, importing places, saved travelers and data export aren’t in it now.</div>`:''}
+  ${GUIDE_ROUTE?`<div class="gd-note" style="max-width:1060px;margin:0 auto 22px">This handbook was written for the earlier design. The app still does nearly all of this, but some buttons have moved, printing is now in the menu, and importing places, saved travelers and data export aren’t in it now.</div>`:''}
   <div class="gd-wrap">
     <nav class="gd-nav" id="gdNav" aria-label="Handbook contents">
       ${nav.map(([lbl,items])=>`<div class="gd-lbl">${lbl}</div>${items.map(([id,t])=>`<a href="#gd-${id}">${t}</a>`).join('')}`).join('')}

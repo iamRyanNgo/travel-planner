@@ -337,6 +337,18 @@ html:not([data-theme="light"]) #map .leaflet-tile-pane{filter:invert(1) hue-rota
 #map .leaflet-control-attribution,#map .leaflet-bar a{background:var(--surface);color:var(--dim);border-color:var(--border)}
 #map .leaflet-control-attribution a{color:var(--dim)}
 .pin{display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--c);color:var(--ink);font:700 .8125rem var(--sans);border:2.5px solid var(--surface);box-shadow:0 .1875rem .625rem rgba(0,0,0,.35)}
+.pin.rough{background:var(--surface);color:var(--c);border-color:var(--c)}
+#mapSlot{position:relative}
+/* the pin that stays put while the map moves: its tip is the middle of the map */
+.xpin{position:absolute;z-index:3;left:50%;top:50%;pointer-events:none;translate:-50% -100%;padding-bottom:.75rem}
+.xpin::after{content:'';position:absolute;left:50%;bottom:0;width:2.5px;height:1rem;translate:-50% 0;border-radius:2px;background:var(--btn);box-shadow:0 0 0 1.5px var(--surface)}
+.xpin .pin{width:2.5rem;height:2.5rem;box-shadow:none;color:var(--on-btn);position:relative;z-index:1}
+.setb{position:absolute;z-index:3;left:.75rem;right:.75rem;bottom:1.625rem;display:flex;gap:.625rem;justify-content:center}
+.setb .btn{min-height:3rem;border-radius:1rem;background:var(--surface);box-shadow:0 0 0 1px var(--border),0 .25rem .875rem rgba(0,0,0,.35)}.setb .go{background:var(--btn);color:var(--on-btn);flex:0 1 16rem}
+/* what was found lies over the map, so the map doesn't move about underneath */
+.pinhits,.pinsay{position:absolute;z-index:3;left:.75rem;right:.75rem;top:.75rem;box-shadow:0 0 0 1px var(--border),0 .25rem .875rem rgba(0,0,0,.35)}
+.pinhits{max-height:calc(100% - 6.125rem);overflow-y:auto}
+.pinsay{background:var(--surface);border-radius:1rem;padding:.75rem 1rem;color:var(--dim)}
 .pin svg.i{width:.9375rem;height:.9375rem;stroke-width:2.2}
 .pinw{background:none;border:0;width:2rem;height:2rem;margin:-1rem 0 0 -1rem}
 
@@ -851,6 +863,58 @@ html[data-theme="light"] :is(#bar .ava,#side .ava,#side .st:not([aria-current]) 
   .people .halves>.rows{grid-row:1/9}.people .halves>.sect{grid-column:2}
   .notes .pad{min-height:60vh}
 }
+
+/* ═══ The printed itinerary. Points, not rem: it's paper. Lines are borders, because
+   printers leave backgrounds out ═══ */
+@media screen{#paper{display:none}}
+@media print{
+  html.papered,html.papered body{background:#fff;color-scheme:light;font-size:16px;min-height:0;overflow:visible}
+  html.papered body:is(*,.in-trip)::before,html.papered body:is(*,.in-trip)::after{display:none} /* the fade behind the phone's bar hid the last lines of every page */
+  html.papered body>:not(#paper){display:none!important}
+  html:not(.papered) #paper{display:none}
+}
+@page{margin:14mm 15mm}
+/* ON PAPER */
+#paper{font:400 9.5pt/1.42 Inter,-apple-system,"Segoe UI",sans-serif;color:#16181d;text-align:left}
+#paper *{margin:0;padding:0;box-sizing:border-box}
+#paper :is(h1,h2,h3){font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.15;break-after:avoid;overflow-wrap:anywhere}
+#paper h1{font-size:30pt;line-height:1.02}
+#paper header{padding-bottom:9pt;border-bottom:1.5pt solid #16181d}
+#paper header h1+p{margin-top:5pt;font-size:11pt}
+#paper section{margin-top:17pt}
+#paper h2{font-size:17pt;margin-bottom:5pt}
+#paper h3{font-size:13pt}
+#paper :is(p,b){overflow-wrap:anywhere}
+#paper b{font-weight:600}#paper :is(i,em){font-style:normal}
+#paper .pp-k article{display:grid;grid-template-columns:42mm 1fr 40mm;gap:0 6mm;padding:7pt 0;border-top:.5pt solid #b9bcc3;break-inside:avoid}
+#paper .pp-k .pp-w span,#paper .pp-c span{display:block;font-size:8pt;color:#5c616b}
+#paper .pp-k .pp-w p+p{margin-top:3pt}
+#paper .pp-k .pp-b p{color:#3b3f47}
+#paper .pp-c{text-align:right}
+#paper .pp-c b{font-size:11.5pt;letter-spacing:.02em;font-variant-numeric:slashed-zero}
+#paper i{color:#7a5a12;font-weight:600}
+#paper .pp-n{white-space:pre-line;color:#5c616b}
+#paper .pp-d{display:grid;grid-template-columns:27mm 1fr;break-inside:avoid}
+#paper .pp-d .pp-w{padding-bottom:9pt}
+#paper .pp-d .pp-w p{font-size:8.5pt;color:#5c616b}
+#paper .pp-d .pp-w .pp-t{color:#7a5a12;font-weight:600}
+#paper .pp-d .pp-b{position:relative;padding:1.5pt 0 13pt 9mm;min-height:33pt}
+#paper .pp-d .pp-b::before{content:"";position:absolute;left:0;top:3.5pt;width:7pt;height:7pt;border:1.5pt solid #16181d;border-radius:50%}
+#paper .pp-d .pp-b::after{content:"";position:absolute;left:2.75pt;top:12pt;bottom:-2pt;border-left:1.5pt solid #16181d}
+#paper :is(.last,.gap) .pp-b::after{display:none}
+#paper .pp-i{display:grid;grid-template-columns:18mm 1fr auto;gap:0 3mm;break-inside:avoid}
+#paper .pp-i+.pp-i,#paper .pp-i+.pp-0{margin-top:5pt}
+#paper .pp-i>span{white-space:nowrap}
+#paper .pp-i p{color:#3b3f47}#paper .pp-i .pp-n,#paper .pp-0{color:#5c616b}
+#paper .pp-i>em{text-align:right}
+#paper .pp-2 p{padding:4pt 0;border-top:.5pt solid #b9bcc3;break-inside:avoid}
+#paper .pp-2 b{margin-right:4pt}#paper .pp-1{break-inside:avoid}
+#paper .pp-3{columns:3;column-gap:8mm}#paper .pp-3 h2{column-span:all}
+#paper .pp-g{break-inside:avoid;margin-bottom:9pt}
+#paper .pp-x{padding-left:14pt;position:relative}
+#paper .pp-x::before{content:"";position:absolute;left:0;top:2.5pt;width:7.5pt;height:7.5pt;border:.75pt solid #16181d;border-radius:1.5pt}
+#paper .pp-x.on{color:#5c616b;text-decoration:line-through}
+/* END OF PAPER */
 </style>
 </head>
 <body class="out">
@@ -863,6 +927,7 @@ html[data-theme="light"] :is(#bar .ava,#side .ava,#side .st:not([aria-current]) 
 <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" tabindex="-1" inert></section>
 <div id="toasts" aria-live="polite"></div>
 </div>
+<div id="paper" aria-hidden="true"></div>
 <script src="/supabase.js"></script>
 <script>
 'use strict';
@@ -968,6 +1033,7 @@ const P={
   map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
   packing:'<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M9 11v5M15 11v5M8 20v1.5M16 20v1.5"/>',
   people:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  print:'<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
   papers:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5"/>',
   notes:'<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7.4 18.6l-4 1 1-4z"/>',
   emergency:'<path d="M12 2.5 4 5.500v6c0 5 3.400 8.600 8 10 4.600-1.400 8-5 8-10v-6z"/><path d="M12 8.500v7M8.500 12h7"/>',
@@ -1159,47 +1225,6 @@ async function geocodePlace(q){
     if(g===undefined)transient=true;
   }
   if(!transient)geoCacheSet(key,null);
-  return null;
-}
-// Addresses that fail whole often work once the hyper-local parts go:
-// "Block 6, Phuoc Hai, Hội An Đông, Đà Nẵng 51300, Vietnam"
-//  → "Phuoc Hai, Hội An Đông, Đà Nẵng, Vietnam" → "Hội An Đông, Đà Nẵng, Vietnam" → …
-function geoSimplify(q){
-  const parts=(q||'').split(',').map(s=>s.replace(/\b\d{4,6}\b/g,'').trim()).filter(Boolean);
-  const out=[];
-  for(let i=1;i<parts.length-1&&out.length<3;i++)out.push(parts.slice(i).join(', '));
-  return out;
-}
-async function geocodeTries(tries,nameOnly,cacheKey){
-  const c=geoCache();
-  if(cacheKey in c)return c[cacheKey];
-  let transient=false;
-  const exact=tries.filter(Boolean);
-  // Pass 1: Photon (fast, fuzzy, unthrottled) over exact candidates
-  for(const q of exact){
-    const g=await geoPhoton(q);
-    if(g){geoCacheSet(cacheKey,g);return g;}
-    if(g===undefined)transient=true;
-  }
-  // Pass 2: Nominatim (strict, 1 req/s) over the first two candidates
-  for(const q of exact.slice(0,2)){
-    const g=await geoNominatim(q);
-    if(g){geoCacheSet(cacheKey,g);return g;}
-    if(g===undefined)transient=true;
-  }
-  // Pass 3: progressively simplified address → approximate area pin
-  for(const q of geoSimplify(exact[0]||'')){
-    const g=await geoPhoton(q);
-    if(g){const v={...g,approx:true};geoCacheSet(cacheKey,v);return v;}
-    if(g===undefined)transient=true;
-  }
-  // Pass 4: bare place-name lookup
-  if(nameOnly){
-    const g2=await geoOpenMeteo(nameOnly);
-    if(g2){geoCacheSet(cacheKey,g2);return g2;}
-    if(g2===undefined)transient=true;
-  }
-  if(!transient)geoCacheSet(cacheKey,null); // only cache confirmed misses, so retries stay possible
   return null;
 }
 // UTC offset (seconds) for an airport/city string. Tries an OSM aerodrome
@@ -1694,6 +1719,7 @@ function route(){
   UI.day=R.view==='overview'&&m?.[3]||'';
   render();
   if(moved){scrollTo(0,0);if(SHOWN)$('#view').focus({preventScroll:true})}
+  if(R.view!=='map')SETPIN=null;
   tell('at',{hash:location.hash,title:document.title});
   if(R.view==='plan'){const ds=days(T()),d=ds.includes(m?.[3])?m[3]:moved&&!UI.st&&ds.includes(today())?today():null;if(d)jumpDay(d,false)}
 }
@@ -2201,7 +2227,7 @@ V.more=(t,d)=>`${head('More',big()?esc(t.name):'')}<div class="tiles">${REST.map
 function menuHTML(t){
   const row=(a,i,b,s='')=>`<button class="row" data-act="${a}">${ic(i)}<span class="tx"><b>${b}</b>${s?`<small>${s}</small>`:''}</span></button>`,link=(h,i,b,s)=>`<a class="row" href="${h}"${IN_HUB?' target="_blank" rel="noopener"':''}>${ic(i)}<span class="tx"><b>${b}</b><small>${s}</small></span></a>`,th=LS.get('wtn4-theme','');
   return`${REQUESTS.length?`<button class="nudge" data-act="requests" style="margin-bottom:.75rem">${ic('bell')}<span>${plural(REQUESTS.length,'person is','people are')} waiting for access</span></button>`:''}
-  <div class="rows">${t&&canEdit(t)?row('editTrip','set','Trip settings','Dates, places, currency, contacts'):''}${t?row('ics','down','Add to calendar','Saves a file your calendar can open'):''}${t&&'Notification'in window&&Notification.permission==='default'?row('notify','bell','Turn on reminders','Check-in, cancellation and passport dates'):''}${INSTALL?row('install','down','Install the app'):''}</div>
+  <div class="rows">${t&&canEdit(t)?row('editTrip','set','Trip settings','Dates, places, currency, contacts'):''}${t?row('print','print','Print itinerary','On paper, or saved as a PDF')+row('ics','down','Add to calendar','Saves a file your calendar can open'):''}${t&&'Notification'in window&&Notification.permission==='default'?row('notify','bell','Turn on reminders','Check-in, cancellation and passport dates'):''}${INSTALL?row('install','down','Install the app'):''}</div>
   <div class="f" style="margin:1.125rem 0"><span class="lb">Appearance</span><div class="seg3">${[['dark','Charcoal'],['light','Light gray']].map(([k,l])=>`<button data-act="theme" data-v="${k}" aria-pressed="${(th||'dark')===k}">${l}</button>`).join('')}</div></div>
   <div class="rows">${link('/guide','book','Handbook','How everything works')}${row('signOut','out',IN_HUB?'Sign out of WhereToNext':'Sign out',esc(ME?.name||ME?.email||''))}</div>`;
 }
@@ -2501,18 +2527,106 @@ AFTER.budget=(t,d)=>{const c=UI.cur||t.currency||'$';if(!RATES[SYM2ISO[c]]&&!UI[
 /* ═══════════════════════════════════════════════
    MAP
 ═══════════════════════════════════════════════ */
+/* ── Finding places ──
+   A place is looked for by its name first and its address second, always inside the part
+   of the world the trip is in. What comes back has to look like what was asked for: the
+   search will happily offer a namesake, a branch across town or the middle of the city.
+   A street or a neighborhood is a guess, and drawn as one. Only a city is no spot at all. */
+const bare=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').normalize('NFC').toLowerCase();
+const words=s=>[...new Set(bare(s).match(/[\p{L}\p{N}]+/gu)||[])];
+// words that say what sort of thing it is, or nothing: they never make a match by themselves
+const PLAIN=new Set('a an the of and at in on for to by with hotel hostel resort villa villas suite suites apartment airbnb home house family restaurant cafe coffee bar pub market shop store spa museum temple beach station park tour visit dinner lunch breakfast brunch idea tentative arrival night afternoon morning evening tbd tbc check'.split(' '));
+const sameLand=(a,b)=>{a=bare(a);b=bare(b);return a===b||!!EMERGENCY_ALIAS[a]&&EMERGENCY_ALIAS[a]===EMERGENCY_ALIAS[b]};
+const landsOf=t=>[...new Set([t.country,...dests(t).filter(x=>x.includes(',')).map(x=>x.split(',').pop())].map(x=>(x||'').trim()).filter(Boolean))];
+function sameName(want,got,town){ // 0 to 1: how sure it is that these are one place
+  const skip=new Set(words(town)),w=x=>skip.has(x)?0:PLAIN.has(x)?.4:1,A=words(want),B=words(got),sum=l=>l.reduce((n,x)=>n+w(x),0),both=A.filter(x=>B.includes(x)),s=sum(both),own=both.filter(x=>w(x)===1).length;
+  if(!own)return 0;const a=s/sum(A),b=s/sum(B);
+  return a>=.8&&b>=.5||own>2&&a>=.5&&b>.99?(a+b)/2:0;
+}
+const isUrl=s=>/^https?:/.test(s||'');
+function placeOfRow(t,d,kind,x){ // what there is to go on
+  const lands=landsOf(t),land=s=>lands.some(l=>sameLand(l,s)),full=(kind==='stay'?x.address:x.address||x.location)||'',addr=isUrl(full)?'':full.trim(),seg=addr.split(',').map(s=>s.trim()).filter(Boolean),end=seg.filter(s=>!land(s)&&!/^\d+$/.test(s)).pop()||'';
+  // which town: the one it was given, then the one its address ends with, then where that night is spent
+  const day=x.date||x.check_in,near=[x.region,seg.length>1&&end.replace(/\s\d{4,6}$/,''),day&&placeOf(t,d,day),seg.length===1&&!/\d/.test(end)&&end,t.destination].filter(Boolean).map(s=>s.includes(',')||land(s)||!t.country?s:`${s}, ${lands.length<2?t.country:''}`.replace(/, $/,''));
+  const parts=String(x.title||x.name||'').split(/\s[—–-]\s|[()/|:]|\s-|,\s/).map(s=>s.replace(/^.*\bat (?=\p{Lu})/u,'').trim()).filter(s=>s&&!/^(idea|tentative)$/i.test(s));
+  const first=seg[0]&&!/\d/.test(seg[0])&&seg.length>1&&seg[0]!==end?[seg[0]]:seg.length===1&&kind==='event'&&!/\d/.test(seg[0])?[seg[0]]:[];
+  return{names:[...new Set([...first,...parts])],addr,near:[...new Set(near)],lands};
+}
+// Asks for places like this one. undefined means it couldn't be asked, which is not the same as "none"
+async function askPlaces(q,c,n=6){
+  const w=c&&!c.wide?1.3/Math.max(.2,Math.cos(c.lat*Math.PI/180)):0,box=c?`&lat=${c.lat.toFixed(3)}&lon=${c.lon.toFixed(3)}${w?`&bbox=${[c.lon-w,c.lat-1.3,c.lon+w,c.lat+1.3].map(v=>v.toFixed(3)).join(',')}`:''}`:'';
+  try{
+    const r=await fetch(`https://photon.komoot.io/api/?lang=en&limit=${n}${box}&q=${encodeURIComponent(q)}`);if(!r.ok)return undefined;
+    return((await r.json()).features||[]).map(f=>{const p=f.properties||{},[lon,lat]=f.geometry.coordinates;return{lat,lon,name:p.name||'',no:p.housenumber||'',street:p.street||'',area:[p.locality,p.district,p.city||p.county].filter(Boolean),state:p.state||'',country:p.country||'',type:p.type||(p.osm_key==='highway'?'street':/^(place|boundary)$/.test(p.osm_key)?'district':'house'),sort:p.osm_value||''}});
+  }catch{return undefined}
+}
+async function askStrict(q,c){ // the second opinion: slower, but it only answers when every word fits
+  const wait=GEO_LAST+1100-Date.now();if(wait>0)await new Promise(r=>setTimeout(r,wait));GEO_LAST=Date.now();
+  const box=c&&!c.wide?`&bounded=1&viewbox=${[c.lon-1.5,c.lat+1.3,c.lon+1.5,c.lat-1.3].map(v=>v.toFixed(3)).join(',')}`:'';
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=3&accept-language=en${box}&q=${encodeURIComponent(q)}`);if(!r.ok)return undefined;
+    return(await r.json()||[]).map(p=>{const a=p.address||{};return{lat:+p.lat,lon:+p.lon,name:p.name||(p.display_name||'').split(',')[0],no:a.house_number||'',street:a.road||'',area:[a.suburb,a.city_district,a.city||a.town].filter(Boolean),state:a.state||'',country:a.country||'',type:p.place_rank>27?'house':p.place_rank>25?'street':p.place_rank>16?'district':'city',sort:''}});
+  }catch{return undefined}
+}
+async function townFor(p){ // the middle of where to look. A town that turns up in another country isn't it
+  for(const q of p.near){
+    const g=await geocodePlace(q);if(!g)continue;
+    const land=(g.label||'').split(', ').pop(),wide=p.lands.some(l=>sameLand(l,q.split(',')[0]));
+    if(!p.lands.length||p.lands.some(l=>sameLand(l,land))||wide)return{lat:+g.lat,lon:+g.lon,wide,name:q.split(',')[0]};
+  }
+  return null;
+}
+const spotName=h=>[h.name||h.street,...h.area].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,2).join(', ');
+async function findSpot(p){ // {lat,lon,rough,label} or null, or undefined when there's no connection
+  const key=`spot1|${p.near[0]||''}|${p.names.join('|')}|${p.addr}`,had=geoCache()[key];
+  if(had&&(!had.none||diffDays(had.none,today())<7))return had.none?null:had;
+  const c=await townFor(p),town=c?.name||'',done=v=>{geoCacheSet(key,v||{none:today()});return v||null};
+  const fits=h=>!p.lands.length||!h.country||p.lands.some(l=>sameLand(l,h.country)),tail=p.lands.length===1&&(!town||c.wide)?p.lands[0]:town,ask=(q,f=askPlaces)=>f(q.toLowerCase().includes(tail.toLowerCase())?q:`${q}, ${tail}`,c).then(r=>r===undefined?(off=true,[]):r.filter(fits));
+  const aw=words(p.addr),nos=bare(p.addr).split(/[\s,]+/),lane=/-gil\b|\d길/.test(bare(p.addr));let off=false,at=null;
+  const byName=hs=>hs.map(h=>({...h,s:/^(city|county|state|country)$/.test(h.type)?0:Math.max(...p.names.map(n=>sameName(n,h.name,town)))})).filter(h=>h.s>0).sort((a,b)=>b.s-a.s);
+  const onAddr=h=>h.street&&words(h.street).every(w=>aw.includes(w));
+  // 3 the door, 2 the street, 1 the neighborhood
+  const byAddr=hs=>hs.map(h=>{const st=h.type==='street'?h.name:h.street,sw=words(st),on=sw.length&&sw.every(w=>aw.includes(w));
+    const l=on&&h.no&&nos.includes(bare(h.no))&&!(lane&&!/-gil\b|길/.test(bare(st)))?3:on?2:/^(district|locality|other)$/.test(h.type)&&words(h.name).length&&words(h.name).every(w=>aw.includes(w))&&bare(h.name)!==bare(town)?1:0;return{...h,l,n:sw.length}}).filter(h=>h.l).sort((a,b)=>b.l-a.l||b.n-a.n)[0]||null;
+  const exact=h=>done({lat:h.lat,lon:h.lon,label:spotName(h)}),pick=hs=>{ // of several with that name, the one the address points to
+    if(at)hs=hs.filter(h=>kmBetween(h.lat,h.lon,at.lat,at.lon)<[0,12,4,1][at.l]);if(!hs.length)return null;
+    const best=hs.filter(h=>h.s===hs[0].s),far=best.some(h=>kmBetween(h.lat,h.lon,best[0].lat,best[0].lon)>.5);
+    return far&&!at?best.find(onAddr)||null:best.sort((a,b)=>at?kmBetween(a.lat,a.lon,at.lat,at.lon)-kmBetween(b.lat,b.lon,at.lat,at.lon):0)[0]};
+  const real=p.names.filter(n=>words(n).some(w=>!PLAIN.has(w)&&!words(town).includes(w))).slice(0,2),found=[];
+  if(real[0]){const hs=byName(await ask(real[0]));found.push(...hs);const on=hs.find(onAddr);if(on||hs.length&&!/\d/.test(p.addr)&&pick(hs))return exact(on||pick(hs))}
+  const says=aw.some(w=>!words(town).includes(w)&&!p.lands.some(l=>words(l).includes(w)));
+  if(says){at=byAddr(await ask(p.addr));if(at?.l===3)return exact(at)}
+  let h=pick(found);if(h)return exact(h);
+  if(real[1]){found.length=0;found.push(...byName(await ask(real[1])));h=pick(found);if(h)return exact(h)}
+  if(!off&&(!at||at.l<2)&&(says||real[0])){
+    const hs=await ask(says&&/\d/.test(p.addr)?p.addr:real[0]||p.addr,askStrict),b=says&&byAddr(hs);if(b?.l===3)return exact(b);
+    h=pick(byName(hs));if(h)return exact(h);if(b&&b.l>(at?.l||0))at=b;
+  }
+  if(off&&!at)return undefined; // never remember what we couldn't ask
+  return off?{lat:at.lat,lon:at.lon,rough:1,label:spotName(at)}:done(at&&{lat:at.lat,lon:at.lon,rough:1,label:spotName(at)});
+}
+const pinned=x=>x.lat!=null&&x.lng!=null?{lat:+x.lat,lon:+x.lng}:null;
 function places(t,d){
-  const main=[t.destination,t.country].filter(Boolean).join(', '),out=[];
-  (d.stays||[]).forEach(s=>{const r=regionOf(t,s)||main;out.push({kind:'stay',id:s.id,i:'stay',c:'--purple',name:s.name,sub:fRange(s.check_in,s.check_out),from:s.check_in,to:s.check_out,fix:s.lat!=null&&s.lng!=null?{lat:+s.lat,lon:+s.lng}:null,
-    tries:[s.address&&r?`${s.address}, ${r}`:null,s.address||null,r?`${s.name}, ${r}`:s.name],only:s.name,key:`stay|${s.address||s.name}|${r}`})});
-  (d.events||[]).filter(e=>e.location||e.address||e.lat!=null).forEach(e=>{const r=regionOf(t,e)||main,l=e.address||e.location||e.title,c=cat(e.category);out.push({kind:'event',id:e.id,i:c.i,c:c.c,name:e.title,sub:[e.location,e.date?`${fDay(e.date)}${e.time?' '+fTime(e.time):''}`:'Idea'].filter(Boolean).join(' · '),date:e.date,time:e.time,fix:e.lat!=null&&e.lng!=null?{lat:+e.lat,lon:+e.lng}:null,
-    tries:[r?`${l}, ${r}`:l,l,e.address&&e.location?`${e.location}, ${r}`:null],only:e.location||null,key:`ev|${l}|${r}`})});
+  const out=[],add=(kind,x,o)=>out.push({kind,id:x.id,x,fix:pinned(x),...o});
+  (d.stays||[]).forEach(s=>add('stay',s,{i:'stay',c:'--purple',name:s.name,from:s.check_in,to:s.check_out}));
+  (d.events||[]).filter(e=>e.location||e.address||e.lat!=null).forEach(e=>{const c=cat(e.category);add('event',e,{i:c.i,c:c.c,name:e.title,date:e.date,time:e.time})});
   return out;
 }
+const canPin=(t,kind)=>canEdit(t)&&(kind==='stay'?S.stayPins:S.pins);
 V.map=(t,d)=>{
+  if(SETPIN?.trip===t.id&&find(SETPIN.kind,SETPIN.id,d))return setPinHTML(find(SETPIN.kind,SETPIN.id,d));
+  SETPIN=null;
   const ps=places(t,d),ds=days(t).filter(x=>ps.some(p=>p.date===x)),chip=(v,l)=>`<button class="chip" data-act="mapDay" data-v="${v}" aria-pressed="${UI.mapDay===v}">${l}</button>`;
-  return head('Map',ps.length?'<span id="mapSay"></span>':'')+(ps.length?duo()?'':`<div class="chips" data-keep="mapchips">${chip('all','Everything')}${ds.map(x=>chip(x,fNum(x))).join('')}${ps.some(p=>p.kind==='event'&&!p.date)?chip('ideas','Ideas'):''}</div>`:`<p class="mut" style="margin-bottom:1rem">Give a plan or a stay a place, and it appears here.</p>`)+'<div id="mapSlot"></div>';
+  return head('Map',ps.length?'<span id="mapSay"></span>':'')+(ps.length?duo()?'':`<div class="chips" data-keep="mapchips">${chip('all','Everything')}${ds.map(x=>chip(x,fNum(x))).join('')}${ps.some(p=>p.kind==='event'&&!p.date)?chip('ideas','Ideas'):''}</div>`:`<p class="mut" style="margin-bottom:1rem">Give a plan or a stay a place, and it appears here.</p>`)+'<div id="mapSlot"></div><div id="mapFix"></div>';
 };
+/* Putting a pin where it belongs: the map slides under it, which works with one thumb */
+let SETPIN=null,STAY_PUT=false; // {trip,kind,id,q,hits,say}
+function setPinHTML(x){
+  const p=SETPIN,name=esc(x.title||x.name);
+  return`<div class="head"><div><h1>Set the spot</h1><p>Move the map until the pin is on ${name}.</p></div></div>
+  <form class="quick" data-submit="pinFind"><div class="qrow"><input name="q" value="${esc(p.q)}" placeholder="Name, street or Google Maps link" aria-label="Find the place" autocomplete="off" enterkeyhint="search"><button class="btn">Find</button></div></form>
+  <div id="mapSlot"><div class="xpin" aria-hidden="true"><div class="pin" style="--c:var(--btn)">${ic(p.kind==='stay'?'stay':cat(x.category).i)}</div></div>${p.hits?.length?`<div class="rows pinhits">${p.hits.map((h,i)=>`<button class="row" data-act="pinGo" data-i="${i}">${ic('other')}<span class="tx"><b>${esc(h.name||[h.no,h.street].filter(Boolean).join(' '))}</b><small>${esc([h.name&&h.street&&[h.no,h.street].filter(Boolean).join(' '),...h.area].filter(Boolean).slice(0,3).join(', '))}</small></span></button>`).join('')}</div>`:''}${p.say?`<p class="pinsay" role="status">${esc(p.say)}</p>`:''}<div class="setb"><button class="btn" data-act="pinOff">Cancel</button><button class="btn go" data-act="pinSave">Save spot</button></div></div>`;
+}
 let LL=null,MAP=null,MAPEL=null,PINS=null,MSIG='',MRUN=0;
 function loadMapLib(){ // only fetched when a map is first opened (the library claims the global name "leaflet")
   return LL||(LL=new Promise(ok=>{
@@ -2521,30 +2635,37 @@ function loadMapLib(){ // only fetched when a map is first opened (the library c
   }));
 }
 AFTER.map=async(t,d)=>{
-  const slot=$('#mapSlot');if(MAPEL){slot.append(MAPEL);MAP?.invalidateSize()}
+  const slot=$('#mapSlot');if(MAPEL){slot.prepend(MAPEL);MAP?.invalidateSize()}
   if(!await loadMapLib()){if($('#mapSlot'))$('#mapSlot').innerHTML='<p class="mut">The map needs a connection. Try again in a moment.</p>';return}
   if(R.view!=='map'||R.trip!==t.id)return;
   if(!MAP){
-    MAPEL=document.createElement('div');MAPEL.id='map';$('#mapSlot').append(MAPEL);
+    MAPEL=document.createElement('div');MAPEL.id='map';$('#mapSlot').prepend(MAPEL);
     MAP=L.map(MAPEL,{zoomControl:big()}).setView([20,10],2);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP);
     PINS=L.layerGroup().addTo(MAP);
   }
+  if(SETPIN)return aimPin(t,d);
   const day=UI.mapDay,ps=places(t,d).filter(p=>day==='all'||(day==='ideas'?p.kind==='event'&&!p.date:p.kind==='stay'?p.from<=day&&p.to>=day:p.date===day)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||byTime(a,b));
-  const sig=t.id+day+JSON.stringify(ps.map(p=>[p.id,p.key,p.fix,p.name,p.sub]));if(sig===MSIG)return say();
+  ps.forEach(p=>{if(!p.fix)p.ask=placeOfRow(t,d,p.kind,p.x)});
+  const sig=t.id+day+JSON.stringify(ps.map(p=>[p.id,p.ask,p.fix,p.name,p.i]));if(sig===MSIG)return say();
   const fresh=!MSIG.startsWith(t.id);MSIG=sig;const run=++MRUN;PINS.clearLayers();MAP.stats=null;
-  if(fresh||!ps.length){const q=[t.destination,t.country].filter(Boolean).join(', '),g=q&&await geocodePlace(q);if(run!==MRUN)return;if(g)MAP.setView([g.lat,g.lon],11)}
-  const pts=[],lost=[];let n=0;
+  if(fresh&&!STAY_PUT||!ps.length){const q=[t.destination,t.country].filter((x,i,a)=>x&&a.indexOf(x)===i).join(', '),g=q&&await geocodePlace(q);if(run!==MRUN)return;if(g)MAP.setView([g.lat,g.lon],11)}
+  const pts=[],fix=[];let n=0,off=false;
   for(const p of ps){
-    const g=p.fix||await geocodeTries(p.tries,p.only,p.key);if(run!==MRUN||R.view!=='map')  {if(run===MRUN)MSIG='';return}
-    if(!g){lost.push(p.name);continue}
+    const g=p.fix||await findSpot(p.ask);if(run!==MRUN||R.view!=='map'||SETPIN){if(run===MRUN)MSIG='';return}
+    if(g===undefined)off=true;else if(!g||g.rough)fix.push({p,g});if(!g)continue;
     const num=day!=='all'&&day!=='ideas'&&p.kind==='event'?++n:0;pts.push([g.lat,g.lon]);
-    L.marker([g.lat,g.lon],{title:p.name,alt:p.name,icon:L.divIcon({className:'pinw',html:`<div class="pin" style="--c:var(${p.c})">${num||ic(p.i)}</div>`,iconSize:null})}).addTo(PINS).on('click',()=>openItem(p.kind,p.id));
-    MAP.stats=[pts.length,ps.length,lost];say();
+    L.marker([g.lat,g.lon],{title:p.name+(g.rough?', a best guess':''),alt:p.name,icon:L.divIcon({className:'pinw',html:`<div class="pin${g.rough?' rough':''}" style="--c:var(${p.c})">${num||ic(p.i)}</div>`,iconSize:null})}).addTo(PINS).on('click',()=>openItem(p.kind,p.id));
+    MAP.stats={on:pts.length,of:ps.length,fix,off};say();
   }
-  MAP.stats=[pts.length,ps.length,lost,1];say();
-  if(pts.length>1)MAP.fitBounds(pts,{padding:[46,46],maxZoom:15});else if(pts.length)MAP.setView(pts[0],14);
-  function say(){const el=$('#mapSay'),s=MAP.stats;if(el&&s)el.textContent=!s[3]&&s[0]+s[2].length<s[1]?`Finding places, ${s[0]} of ${s[1]}`:s[2].length?`Couldn’t place ${s[2].slice(0,3).join(', ')}${s[2].length>3?` and ${s[2].length-3} more`:''}. A fuller address helps.`:`${plural(s[0],'place')}. Tap a pin for details.`}
+  MAP.stats={on:pts.length,of:ps.length,fix,off,done:1};if(off)MSIG='';say(); // with no connection, look again next time
+  if(STAY_PUT)STAY_PUT=false;else if(pts.length>1)MAP.fitBounds(pts,{padding:[46,46],maxZoom:15});else if(pts.length)MAP.setView(pts[0],14);
+  function say(){
+    const el=$('#mapSay'),s=MAP.stats,box=$('#mapFix');if(!el||!s)return;
+    const rough=s.fix.filter(f=>f.g).length,lost=s.fix.length-rough;
+    el.textContent=!s.done?`Finding places, ${s.on+lost} of ${s.of}`:s.off?'Some places need a connection to look up.':[`${plural(s.on,'place')} on the map.`,rough?`${rough===1?'The hollow pin is':`The ${rough} hollow pins are`} a best guess.`:'',lost?`${lost} couldn’t be placed.`:'',s.fix.length?'':'Tap a pin for details.'].filter(Boolean).join(' ');
+    if(box&&s.done)box.innerHTML=s.fix.length?`<section class="sect">${title('Not sure where these are')}<div class="rows">${s.fix.map(({p,g})=>`<div class="due"><button class="due-b" data-act="open" data-kind="${p.kind}" data-id="${p.id}"><span class="gi" style="color:var(${p.c})">${ic(p.i)}</span><span class="tx"><b>${esc(p.name)}</b><small>${esc(g?`Best guess: ${g.label}`:/\d/.test(p.ask.addr)?`Couldn’t find ${p.ask.addr}`:p.ask.addr?`It only says ${p.ask.addr}`:'It has no address yet')}</small></span></button>${canPin(t,p.kind)?`<button class="btn cf" data-act="pinIt" data-kind="${p.kind}" data-id="${p.id}" aria-label="Set the spot for ${esc(p.name)}">Set spot</button>`:''}</div>`).join('')}</div></section>`:'';
+  }
 };
 
 /* ═══════════════════════════════════════════════
@@ -2597,7 +2718,7 @@ addEventListener('pagehide',saveNotes);
 function helpSpots(t,d){
   const main=[t.destination,t.country].filter(Boolean).join(', '),now=today();
   const a=dests(t).slice(0,6).map(q=>({label:q.split(',')[0],q:q.includes(',')||!t.country?q:`${q}, ${t.country}`,country:(q.includes(',')?q.split(',').pop():t.country||'').trim()}));
-  const b=d.stays.filter(s=>s.name||s.address).slice(0,8).map(s=>{const r=regionOf(t,s)||main;return{label:s.name,stay:s,country:(r.includes(',')?r.split(',').pop():t.country||'').trim(),fix:s.lat!=null&&s.lng!=null?{lat:+s.lat,lon:+s.lng}:null,tries:[s.address&&r?`${s.address}, ${r}`:null,s.address||null,r?`${s.name}, ${r}`:null],key:`emstay|${s.address||s.name}|${r}`}});
+  const b=d.stays.filter(s=>s.name||s.address).slice(0,8).map(s=>{const r=regionOf(t,s)||main;return{label:s.name,stay:s,country:(r.includes(',')?r.split(',').pop():t.country||'').trim(),fix:pinned(s),q:r}});
   const all=[...a,...b],night=nightAt(d,now),i=night?all.findIndex(x=>x.stay===night):0;
   return{all,at:UI.spot??Math.max(0,i)};
 }
@@ -2616,7 +2737,7 @@ V.emergency=(t,d)=>{
 AFTER.emergency=async(t,d)=>{
   const{all,at}=helpSpots(t,d),s=all[at];if(!s)return;
   const here=()=>R.view==='emergency'&&R.trip===t.id&&helpSpots(t,d).at===at&&$('#near');
-  const g=s.fix||(s.stay?await geocodeTries(s.tries,null,s.key):await geocodePlace(s.q));if(!here())return;
+  const g=s.fix||s.stay&&await findSpot(placeOfRow(t,d,'stay',s.stay))||await geocodePlace(s.q);if(!here())return;
   const none=()=>{$('#near').innerHTML='<p class="mut">Couldn’t look this up right now.</p>'};if(!g)return none();
   const got=await Promise.all(['hospital','police'].map(k=>nearestAmenity(g.lat,g.lon,k)));if(!here())return;if(!got.some(Boolean))return none();
   const draw=ph=>{$('#near').innerHTML=got.map((p,i)=>{if(!p)return'';const q=[p.name,p.address].filter(Boolean).join(', '),n=p.osm_type&&ph[String(p.osm_type)[0].toUpperCase()+p.osm_id];return`<div class="row"><span class="dotic">${ic(i?'police':'hospital')}</span><span class="tx"><b>${esc(p.name||(i?'Police':'Hospital'))}</b><small>${esc(p.address)}</small></span>${n?`<a class="ib" href="tel:${telOf(n)}" aria-label="Call ${esc(p.name)}, ${esc(n)}">${ic('phone')}</a>`:''}<a class="ib" href="${esc(mapsUrl(q))}" target="_blank" rel="noopener" aria-label="Directions">${ic('go')}</a></div>`}).join('')};
@@ -2688,6 +2809,11 @@ addEventListener('pointerup',endSP);addEventListener('pointercancel',endSP);
 /* ── Looking at one thing ── */
 const kv=(k,v,copy)=>v?`<${copy?`button data-act="copy" data-v="${esc(v)}" data-l="${esc(k)} copied"`:'div'}><span>${k}</span><b>${esc(v)}${copy?ic('copy'):''}</b></${copy?'button':'div'}>`:'';
 const act=(a,i,l,x='')=>`<button data-act="${a}" ${x}>${ic(i)}${l}</button>`;
+async function aimPin(t,d){ // start from the best we know, close enough to see streets
+  const p=SETPIN;if(p.aimed)return;p.aimed=true;MSIG='';MRUN++;
+  const x=find(p.kind,p.id,d),g=pinned(x)||await findSpot(placeOfRow(t,d,p.kind,x)),c=g||await townFor(placeOfRow(t,d,p.kind,x));
+  if(SETPIN!==p||!MAP)return;MAP.invalidateSize();if(c)MAP.setView([c.lat,c.lon],g?g.rough?15:17:c.wide?7:13);
+}
 function whereQ(t,x){const a=x.address||x.location;if(x.lat!=null&&x.lng!=null&&!a)return`${x.lat},${x.lng}`;if(!a&&!(x.name))return'';const r=regionOf(t,x)||[t.destination,t.country].filter(Boolean).join(', ');return[x.name&&!(a||'').includes(x.name)?x.name:'',a,(a||'').includes(',')?'':r].filter(Boolean).join(', ')}
 const LABEL={event:'Plan',flight:'Travel',stay:'Accommodation',budget:'Expense',pack:'Item',traveler:'Traveler'};
 function openItem(kind,id){
@@ -2710,7 +2836,7 @@ function openItem(kind,id){
   }else if(kind==='traveler'){
     title=x.name;body=[['Role','role'],['Passport','passport_number',1],['Issued by','passport_country'],['Passport expires','passport_expiry'],['Nationality','nationality'],['Born','date_of_birth'],['Known traveler number','known_traveler_number',1],['Redress number','redress_number',1],['Memberships','memberships',1],['Visa','visa_type'],['Visa expires','visa_expiry'],['Visa notes','visa_notes'],['Phone','phone',1],['Email','email',1],['Emergency contact','emergency_contact_name'],['Their phone','emergency_contact_phone',1],['Seat','seat_preference'],['Meals','meal_preference']].map(([l,k,c])=>kv(l,/expiry|birth/.test(k)?fD(x[k],{month:'short',day:'numeric',year:'numeric'}):x[k],c)).join('');
   }
-  const acts=[q?`<a href="${esc(mapsUrl(q))}" target="_blank" rel="noopener">${ic('go')}Directions</a>`:'',kind==='stay'&&telOf(x.phone)?`<a href="tel:${telOf(x.phone)}">${ic('phone')}Call</a>`:'',edit&&kind==='event'?act('move','move',x.date?'Move':'Pick a day',ref):'',edit?act('edit','notes','Edit',ref):'',edit?act('del','trash','Delete',ref):''].filter(Boolean);
+  const acts=[q?`<a href="${esc(mapsUrl(q))}" target="_blank" rel="noopener">${ic('go')}Directions</a>`:'',kind==='stay'&&telOf(x.phone)?`<a href="tel:${telOf(x.phone)}">${ic('phone')}Call</a>`:'',edit&&kind==='event'&&R.view!=='map'?act('move','move',x.date?'Move':'Pick a day',ref):'',R.view==='map'&&(kind==='event'||kind==='stay')&&canPin(t,kind)?act('pinIt','other','Set spot',ref):'',edit?act('edit','notes','Edit',ref):'',edit?act('del','trash','Delete',ref):''].filter(Boolean);
   const talk=S.talk&&['event','stay','flight','budget'].includes(kind)?talkHTML(t,d,kind,id):'';
   const keepY=SHEET?.item===id?$('.sh-b')?.scrollTop:0,typed=SHEET?.item===id?$('.say input',$('#sheet'))?.value:'';
   openSheet(`${shHead(esc(title))}<div class="sh-b">${top?edit?standHTML(kind,top,(k,l)=>`<button data-act="status" ${ref} data-v="${k}" aria-pressed="${k===top}">${l}</button>`):`<p style="margin:0 0 .875rem">${pill(top)}</p>`:''}${acts.length?`<div class="acts">${acts.join('')}</div>`:''}<div class="kv">${body}</div>${x.notes?`<p class="note">${linkify(x.notes)}</p>`:''}${talk}</div>`,{item:id,kind});
@@ -2839,6 +2965,14 @@ const READ={
   traveler(v){if(!v.name)return bad('name','Add their name');const o={};$$('#shForm [name]').forEach(i=>o[i.name]=N(v[i.name]));return o},
 };
 const SUBMIT={};
+SUBMIT.pinFind=async f=>{
+  const p=SETPIN,q=f.q.value.trim();if(!p||!q)return;p.q=q;p.hits=null;p.say='';document.activeElement?.blur?.();
+  if(/goo\.gl/.test(q)){p.say='Short links hide the spot. Open it, then copy the long address from your browser.';return render()}
+  if(isUrl(q)){const g=parseGmapsLink(q);if(g)MAP?.setView([g.lat,g.lng],18);else p.say='There’s no spot in that link. Try the name instead.';return render()}
+  p.say='Looking…';render();
+  const x=find(p.kind,p.id);if(!x)return;const c=await townFor(placeOfRow(T(),fill(D()),p.kind,x)),r=await askPlaces(q,c,5);if(SETPIN!==p||p.q!==q)return;
+  p.hits=r||[];p.say=r===undefined?'Couldn’t look that up. Check your connection.':r.length?'':'Nothing by that name nearby. Try the street, or move the map by hand.';render();
+};
 // Marking something paid: who by, and between whom, the same two questions the forms ask
 function paidSheet(kind,x){
   const t=T(),d=fill(D()),cost=kind==='budget'?+x.planned:+x.cost;
@@ -2991,7 +3125,18 @@ const ACT={
     const p=patch(kind,id,{confirmed:v==='confirmed',...(x.category==='idea'?{category:guess(x.title)}:{})});STALE=true;openItem(kind,id);$(`[data-act="status"][data-v="${v}"]`)?.focus();
     if(!await p&&SHEET?.item===id)openItem(kind,id);
   },
-  bk(el){UI.bk=el.dataset.v;render()},mapDay(el){UI.mapDay=el.dataset.v;render()},left(el){UI.left=el.dataset.v;render()},spot(el){UI.spot=+el.dataset.i;render()},
+  bk(el){UI.bk=el.dataset.v;render()},mapDay(el){SETPIN=null;UI.mapDay=el.dataset.v;render()},
+  pinIt(el){
+    const{kind,id}=el.dataset,x=find(kind,id);if(!x)return;if(SHEET)closeSheet(true);
+    const p=placeOfRow(T(),fill(D()),kind,x);const known=words([...dests(T()),...p.lands].join(' ')),own=p.names.filter(n=>words(n).length>1||n!==p.addr).find(n=>words(n).some(w=>!PLAIN.has(w)&&!known.includes(w)));SETPIN={trip:R.trip,kind,id,q:own||p.addr};render();scrollTo(0,0);
+  },
+  pinOff(){SETPIN=null;STAY_PUT=true;MSIG='';render()},
+  pinGo(el){const h=SETPIN?.hits?.[el.dataset.i];if(!h||!MAP)return;SETPIN.hits=null;render();MAP.setView([h.lat,h.lon],h.type==='street'?16:/^(house|other)$/.test(h.type)?18:14)},
+  async pinSave(){
+    const p=SETPIN,x=p&&find(p.kind,p.id);if(!x||!MAP)return;const c=MAP.getCenter(),was={lat:x.lat??null,lng:x.lng??null};SETPIN=null;STAY_PUT=true;MSIG='';
+    const ok=patch(p.kind,p.id,{lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6)});render();
+    if(await ok)toast('Spot saved',{undo:async()=>{const q=patch(p.kind,p.id,was);MSIG='';render();await q}});
+  },left(el){UI.left=el.dataset.v;render()},spot(el){UI.spot=+el.dataset.i;render()},
   toGrp(el){const g=$(`#view details[data-k="${el.dataset.v}"]`);if(!g)return;g.open=true;g.scrollIntoView({block:'center',behavior:'smooth'})},
   toSec(el){$$('#view [data-sec]').find(e=>e.dataset.sec===el.dataset.v)?.scrollIntoView({block:'center',behavior:'smooth'})},
   bar(el){const s=$('#chartSay');if(s)s.textContent=el.dataset.say},
@@ -3033,6 +3178,9 @@ const ACT={
   delTrip(){const t=T();ask(`Delete ${esc(t.name)}?`,'The whole trip goes, for everyone on it: plans, bookings, money and journal. This can’t be undone.','Delete forever','Keep it',async()=>{const{error}=await DB.from('wtn_trips').delete().eq('id',t.id);if(error)return oops('Couldn’t delete',error);TRIPS=TRIPS.filter(x=>x.id!==t.id);delete TD[t.id];clearTimeout(keepT[t.id]);LS.del('wtn4-td-'+t.id);LS.set('wtn4-trips',TRIPS);go('#/trips');toast('Trip deleted')})},
   theme(el){const v=el.dataset.v;v?LS.set('wtn4-theme',v):LS.del('wtn4-theme');applyTheme();tell('theme',{v:v||'dark'});SHEET?.menu?ACT.menu():render()},
   ics:()=>ics(T(),fill(D())),
+  print:()=>printSheet(T(),fill(D())),
+  printNow:()=>printNow(),
+  printFile:()=>printFile(T()),
   async install(){INSTALL?.prompt();await INSTALL?.userChoice;INSTALL=null;SHEET?.menu?closeSheet(true):render()},
   async notify(){const p=await Notification.requestPermission();if(p==='granted'){toast('Reminders are on');notifyReminders()}SHEET?.menu?closeSheet(true):render()},
   requests:()=>requestSheet(),
@@ -3053,6 +3201,7 @@ const ACT={
 };
 async function setTrip(o,msg='Saved'){const t=T(),{error}=await DB.from('wtn_trips').update(o).eq('id',t.id);if(error)return oops('Couldn’t save',error);Object.assign(t,o);render();toast(msg)}
 const CHANGE={
+  print(el){LS.set('wtn4-print',{...printing(),[el.name]:el.checked});setPaper()},
   cur(el){UI.cur=el.value;ensureRates(el.value).then(render)},
   async role(el){const{error}=await DB.from('wtn_trip_members').update({role:el.value}).eq('trip_id',R.trip).eq('user_id',el.dataset.id);error?oops('Couldn’t change that',error):toast('Saved');await pull(R.trip,['members']);render()},
   async public(el){const r=await DB.rpc('wtn_set_share',{p_trip:R.trip,p_on:el.checked});if(r.error)oops('Couldn’t change sharing',r.error);else{T().share_token=r.data||null;toast(r.data?'Public link is on':'Public link is off')}render()},
@@ -3106,9 +3255,70 @@ document.addEventListener('input',e=>{
 document.addEventListener('pointerover',e=>{const b=e.target.closest('.cbar');if(b&&e.pointerType==='mouse')ACT.bar(b)});
 document.addEventListener('keydown',e=>{
   const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-  if(e.key==='Escape'){if(DRAG)return endDrag(false);if($('#ask'))return ACT.askNo();if(SHEET)return closeSheet();if(e.target.id==='q')return ACT.findOff()}
+  if(e.key==='Escape'){if(DRAG)return endDrag(false);if($('#ask'))return ACT.askNo();if(SHEET)return closeSheet();if(SETPIN)return ACT.pinOff();if(e.target.id==='q')return ACT.findOff()}
   if(e.key==='/'&&!typing&&ME&&!SHEET){e.preventDefault();if(!$('#q,#allQ'))go(T()?href(R.trip,'plan'):'#/trips');$('#q,#allQ')?.focus()}
 });
+
+/* ── On paper ──
+   #paper sits in the page unseen and is the only thing a printer gets (see "ON PAPER" in
+   the styles). It says what's needed at a counter or on the way: bookings with their
+   numbers, then the days. Never passports: what's on paper gets left in a hotel lobby. */
+const PRINT={codes:['Confirmation numbers',1],notes:['Notes',1],prices:['Prices',0],ideas:['Ideas',0],packing:['Packing list',0]};
+const printing=()=>({...Object.fromEntries(Object.entries(PRINT).map(([k,v])=>[k,!!v[1]])),...LS.get('wtn4-print',{})});
+function paper(t,d,o){
+  const all=items(t,d),cur=t.currency||'$',on=all.filter(x=>x.status!=='idea'),ds=[...new Set([...days(t),...on.map(x=>x.date),...d.flights.map(f=>f.arrive_date),...d.stays.map(s=>s.check_out)])].filter(Boolean).sort();
+  const say=(...a)=>a.filter(Boolean).map(esc).join(', '),when=(x,h)=>[fDay(x),fTime(h)].filter(Boolean).join(', ');
+  const code=x=>o.codes&&x.confirm_num?esc(x.confirm_num):'',cost=x=>o.prices&&x.cost?money(x.cost,x.cur):'',open=x=>x.status==='tentative'?'<i>To confirm</i>':'';
+  const note=x=>o.notes&&String(x.notes||'').trim()?`<p class="pp-n">${esc(String(x.notes).trim())}</p>`:'';
+  const book=(x,l)=>`<article><div class="pp-w">${l.map(([k,v])=>v?`<p><span>${k}</span>${esc(v)}</p>`:'').join('')}</div><div class="pp-b"><h3>${esc(x.title)}</h3>${x.lines.map(s=>s?`<p>${s}</p>`:'').join('')}${note(x)}</div><div class="pp-c">${code(x.x)?`<p><span>Confirmation</span><b>${code(x.x)}</b></p>`:''}${open(x)?`<p>${open(x)}</p>`:''}${cost(x)?`<p>${cost(x)}</p>`:''}</div></article>`;
+  const rides=on.filter(x=>x.kind==='flight').map(x=>{const f=x.x;return book({...x,lines:[say([f.airline,f.flight_num].filter(Boolean).join(' ')||mode(f).label),say(f.terminal&&(/terminal/i.test(f.terminal)?f.terminal:/^\w{1,3}$/.test(f.terminal)?`Terminal ${f.terminal}`:`${f.terminal} terminal`),f.seat&&`Seat ${f.seat}`)]},[['Leaves',when(f.depart_date,f.depart_time)],['Arrives',when(f.arrive_date,f.arrive_time)]])}).join('');
+  const beds=on.filter(x=>x.kind==='stay').map(x=>{const s=x.x,n=s.check_in&&s.check_out?diffDays(s.check_in,s.check_out):0;return book({...x,lines:[esc(s.address||''),say(s.phone),n>0?plural(n,'night'):'']},[['Check in',when(s.check_in,s.check_in_time)],['Check out',when(s.check_out,s.check_out_time)]])}).join('');
+  // the trip's line, turned upright: it runs from day to day and breaks where there's no bed
+  let was='';const trip=new Set(days(t));
+  const day=(x,i)=>{
+    const its=[...on.filter(y=>y.date===x),...marks(d,x).map(m=>({...m,title:m.text,mark:1}))].sort((a,b)=>a.sort.localeCompare(b.sort)),city=placeOf(t,d,x).split(',')[0],new_=city&&city!==was;if(city)was=city;
+    const bed=nightAt(d,x)||nightRide(d,x),last=i===ds.length-1,none=trip.has(x)&&!bed&&x!==t.end_date;
+    return`<article class="pp-d${last?' last':none?' gap':''}"><div class="pp-w"><h3>${fShort(x)}</h3><p>${fD(x,{weekday:'long'})}</p>${new_?`<p class="pp-t">${esc(city)}</p>`:''}</div><div class="pp-b">${its.map(y=>{
+      const e=y.x||{},w=y.mark?'':y.kind==='event'?say(e.location,e.address!==e.location&&e.address,e.duration&&dur(+e.duration)):y.kind==='flight'?esc(y.where):'';
+      return`<div class="pp-i"><span>${fTime(y.time)}</span><div><b>${esc(y.kind==='stay'&&!y.mark?`Check in at ${y.title}`:y.title)}</b>${w?`<p>${w}</p>`:''}${y.kind==='event'&&!y.mark?`${code(e)?`<p>Confirmation <b>${code(e)}</b></p>`:''}${note(y)}`:''}</div>${y.mark||y.kind!=='event'?'':`<em>${[open(y),cost(y)].filter(Boolean).join('<br>')}</em>`}</div>`}).join('')||(none?'':'<p class="pp-0">Nothing planned</p>')}${none?`<p class="pp-0">${its.length?'':'Nothing planned, and n'}${its.length?'N':''}o place to stay yet</p>`:''}</div></article>`};
+  const ideas=o.ideas?all.filter(x=>x.status==='idea'):[],packs=o.packing?d.packItems:[],cs=contacts(t),ins=t.insurance||{},who=crew(t,d).filter(m=>m.p).map(m=>nick(m.p));
+  const lands=[t.country||'',...dests(t).map(x=>x.includes(',')?x.split(',').pop().trim():'')].filter((c,i,a)=>{const k=x=>EMERGENCY_ALIAS[x.toLowerCase()];return k(c)&&a.findIndex(x=>k(x)===k(c))===i}).map(c=>[c,emergencyInfo(c)]); // only countries we have real numbers for
+  const help=[...lands.map(([c,e])=>[c,[e.emerg&&`Emergency ${e.emerg}`,e.police&&`Police ${e.police}`,e.amb&&`Ambulance ${e.amb}`,e.fire&&`Fire ${e.fire}`].filter(Boolean).join(', ')]),...cs.map(c=>[c.name||'Contact',c.phone]),...(ins.provider||ins.policy||ins.phone?[['Travel insurance',[ins.provider,o.codes&&ins.policy&&`policy ${ins.policy}`,ins.phone].filter(Boolean).join(', ')]]:[])];
+  const sect=(h,b,c='')=>b?`<section class="${c}"><h2>${h}</h2>${b}</section>`:'';
+  return`<header><h1>${esc(t.name)}</h1><p>${t.start_date?`${fD(t.start_date,{month:'long',day:'numeric'})}${t.end_date&&t.end_date!==t.start_date?` to ${t.end_date.slice(0,7)===t.start_date.slice(0,7)?`${+t.end_date.slice(8)}, ${t.end_date.slice(0,4)}`:fD(t.end_date,{month:'long',day:'numeric',year:'numeric'})}`:fD(t.start_date,{year:'numeric'}).replace(/^/,', ')}`:'No dates yet'}</p>${who.length>1?`<p>${say(...who)}</p>`:''}</header>`
+    +sect('Getting there and around',rides,'pp-k')+sect('Where you’re staying',beds,'pp-k')+sect('Day by day',ds.map(day).join(''),'pp-l')
+    +sect('Ideas, if there’s time',ideas.map(x=>`<p><b>${esc(x.title)}</b>${x.where?` ${esc(x.where)}`:''}</p>`).join(''),'pp-2')
+    +sect('If you need help',help.map(([a,b])=>`<p><b>${esc(a)}</b> ${esc(b||'')}</p>`).join(''),'pp-2 pp-1')
+    +sect('Notes',o.notes&&String(t.notes||'').trim()?`<p class="pp-n">${esc(String(t.notes).trim())}</p>`:'')
+    +sect('Packing',[...new Set(packs.map(p=>p.category||'Misc'))].map(c=>`<div class="pp-g"><h3>${esc(c)}</h3>${packs.filter(p=>(p.category||'Misc')===c).map(p=>`<p class="pp-x${p.packed?' on':''}">${esc(p.name)}</p>`).join('')}</div>`).join(''),'pp-3');
+}
+function setPaper(){ // ready before it's asked for: a printer won't wait for letters that are still loading
+  const t=T(),el=$('#paper');if(!t){el.innerHTML='';return false}
+  el.innerHTML=paper(t,fill(D()),printing());
+  const s=el.textContent.slice(0,6000);['400 16px Inter','600 16px Inter','600 16px "Cormorant Garamond"'].forEach(f=>document.fonts?.load(f,s).catch(()=>{}));
+  return true;
+}
+function printSheet(t,d){
+  const o=printing(),has={codes:[...d.flights,...d.stays,...d.events].some(x=>x.confirm_num),notes:!!t.notes||[...d.flights,...d.stays,...d.events].some(x=>x.notes),prices:items(t,d).some(x=>x.cost&&x.status!=='idea'),ideas:items(t,d).some(x=>x.status==='idea'),packing:d.packItems.length>0},ks=Object.keys(PRINT).filter(k=>has[k]);
+  setPaper();
+  openSheet(`${shHead('Print itinerary')}<div class="sh-b"><p class="mut">Bookings first, then each day. To keep it as a PDF, pick that in the print window.</p>${ks.length?`<div class="rows" style="margin-top:.875rem">${ks.map(k=>`<label class="sw"><span>${PRINT[k][0]}</span><input type="checkbox" data-change="print" name="${k}"${o[k]?' checked':''}></label>`).join('')}</div>`:''}<div id="noPrint" role="status"></div></div><div class="sh-f"><button class="btn go" data-act="printNow">Print</button></div>`);
+}
+let PRINTED=0,TITLE='';
+function printNow(){
+  const at=Date.now(),t=T();setPaper();TITLE=document.title;document.title=`${t.name} itinerary`; // the PDF's name
+  document.documentElement.classList.add('papered');print();
+  // an app that can't print says nothing at all, so say it here and hand over a file instead
+  setTimeout(()=>{if(PRINTED>=at)return;unPaper();const el=$('#noPrint');if(el)el.innerHTML='<p class="mut" style="margin:.875rem 0 .625rem">Did no print window open? Save the page as a file and print it from there.</p><button class="btn wide" data-act="printFile">Save as a file</button>'},2500);
+}
+function unPaper(){document.documentElement.classList.remove('papered');if(TITLE){document.title=TITLE;TITLE=''}}
+addEventListener('beforeprint',()=>{PRINTED=Date.now();if(!IN_HUB&&ME&&setPaper())document.documentElement.classList.add('papered')}); // Ctrl+P too
+addEventListener('afterprint',()=>setTimeout(unPaper,/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?6e4:0)); // iPhones say they're done while the preview is still being drawn
+async function printFile(t){
+  const css=$$('style').map(s=>s.textContent).join('\n').match(/\/\* ON PAPER \*\/([\s\S]*?)\/\* END OF PAPER \*\//)?.[1]||'',name=`${(t.name||'Trip').replace(/[^\w\- ]+/g,'').trim()||'Trip'} itinerary.html`;
+  const f=new File([`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.name)}</title><style>body{margin:1.5rem;background:#fff}${css}</style></head><body><div id="paper">${$('#paper').innerHTML}</div></body></html>`],name,{type:'text/html'});
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('Couldn’t save the file.',{err:true})}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Itinerary saved as a file');
+}
 
 /* ── Calendar file ── */
 function ics(t,d){

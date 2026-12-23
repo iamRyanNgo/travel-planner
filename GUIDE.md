@@ -10,7 +10,8 @@ version.
 
 > This guide is also built into the site: **⋯ menu → 📖 Handbook**, or go to `/guide`.
 > It was written for the earlier design. The app still does all of this, but some buttons
-> have moved, and printing, importing places, saved travelers and data export went with it.
+> have moved. Printing is in the menu; importing places, saved travelers and data export went
+> with the old design.
 
 ---
 
