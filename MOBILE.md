@@ -45,7 +45,7 @@ Then work in shippable increments, pausing after each so I can test on a phone:
   4. Bottom nav + collapsing header (§4).
   5. Bottom-sheet modals (§7).
   6. Touch targets (§6) — 44px floor on (pointer:coarse), focus-visible ring.
-  7. PWA (§3) — manifest + maskable icon, network-first service worker, install
+  7. PWA (§3) — manifest + maskable icon, service worker, install
      button. Confirm the shell is served no-cache and sw.js no-store.
 
 Stop after step 7 and check with me before adding gestures (§5), offline (§8),
@@ -187,64 +187,32 @@ Linked from `<head>` with `<link rel="manifest" href="/manifest.json">`. The
 **maskable** icon is what lets Android crop it into the platform's icon shape
 without clipping your logo — provide a version with ~20% padding around the mark.
 
-### 3b. Service worker — network-first HTML, cache-first assets
+### 3b. Service worker — the device first, updated quietly
 
-The strategy that avoids the classic PWA trap (users stuck on a stale build):
+Network-first HTML looks safe, but on a weak connection the app hangs on a blank page until the
+network gives up, which is exactly when a traveler needs it. So:
 
-- **HTML navigation → network-first**, falling back to the last good copy only
-  when offline. The page is never stale.
-- **Scripts/fonts → cache-first** (stable, content rarely changes).
-- **Images and live-data APIs → never cached** (avatars change; API data must be
-  fresh).
-- **Navigation preload** starts the HTML fetch in parallel with SW boot, so the
-  worker adds ~0 latency.
+- **The page → from the device, always**, while a newer one is looked for in the background. When there
+  is one, it's stored and the open page is told; the page reloads itself if nobody has touched anything
+  yet, or the next time they come back to the app. No one stays on a stale build, and no one waits.
+- **What the page is made of (scripts, fonts, icons) → saved up front**, at install, and again just before
+  a new page is stored, so a new page never meets an old library.
+- **Live data → never cached by the worker.** The app keeps its own copy (§8).
+- **Things that are only sometimes needed** (a handbook, a public page) → network, or the last copy
+  after 3 seconds.
+
+`sw.js` is the reference implementation: copy it, change `PARTS`, and give your page a
+`<meta name="build" content="…">` that changes with every build. The page's half is `swap()`:
 
 ```js
-const CACHE = 'app-v6';   // bump to invalidate cached assets on deploy
-
-self.addEventListener('activate', e => e.waitUntil(Promise.all([
-  caches.keys().then(k => Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))),
-  self.registration.navigationPreload?.enable().catch(()=>{}),
-  self.clients.claim(),
-])));
-
-self.addEventListener('fetch', e => {
-  const {request} = e; const url = new URL(request.url);
-  if (request.method !== 'GET') return;
-  if (isLiveApi(url)) return;                       // supabase, weather, geo… → live
-  if (request.mode === 'navigate') {                // HTML → network-first
-    e.respondWith((async () => {
-      try {
-        const res = (await e.preloadResponse) || await fetch(request);
-        if (res?.ok) (await caches.open(CACHE)).put('/', res.clone());
-        return res;
-      } catch { return (await caches.match('/')) || Promise.reject(); }
-    })());
-    return;
-  }
-  if (request.destination === 'image') return;      // never cache images
-  e.respondWith(caches.open(CACHE).then(async c => { // assets → cache-first
-    return (await c.match(request)) || fetch(request).then(r => { if(r.ok)c.put(request,r.clone()); return r; });
-  }));
+navigator.serviceWorker?.register('/sw.js');
+navigator.serviceWorker?.addEventListener('message', e => {
+  if (e.data?.build && e.data.build !== BUILD) { NEWER = true; swap(); } // reloads if nobody is busy
 });
 ```
 
-Register it and auto-reload once when a new worker takes control:
-
-```js
-if ('serviceWorker' in navigator) {
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!refreshing) { refreshing = true; location.reload(); }
-  });
-  navigator.serviceWorker.register('/sw.js');
-}
-```
-
-> **Deploy note:** serve the HTML shell with `Cache-Control: no-cache` (revalidate,
-> so unchanged visits are a cheap 304) and `sw.js` with `no-store`. If you keep
-> un-hashed asset URLs (`/app.js`), remember to bump `CACHE` on each asset change
-> — or switch those to stale-while-revalidate so they update without a bump.
+> **Deploy note:** serve the page with `Cache-Control: no-cache` (so an unchanged one is a cheap 304)
+> and `sw.js` with `no-store`. The page is stored with its headers, so a changed CSP counts as a new page.
 
 ### 3c. The install prompt (Android/Chrome)
 
@@ -503,12 +471,19 @@ a11y treatment: `role="dialog"`, focus trap, Escape, focus restore).
 
 Two layers cooperate:
 
-1. **The service worker** keeps the app *shell* openable with no connection
-   (last good HTML + cached assets).
-2. **The app** caches its own *data* in `localStorage` (last-synced records) and
-   an **outbox** of pending writes that flush when back online. On a failed
-   fetch it falls back to the cached snapshot and shows a `📡 Offline` toast,
-   so the itinerary stays readable on a plane.
+1. **The service worker** opens the app from the device (§3b).
+2. **The app** keeps every trip in `localStorage` and draws from it at once, before it has even checked the
+   session. Changes go onto the screen and into a queue on the device first, and to the server
+   after, in order. The server's answer is only news if it's a no.
+
+Lessons that cost something to learn:
+
+- `navigator.onLine` says whether there's Wi-Fi, not whether it goes anywhere. Judge by the last answer.
+- Give every request a time limit. A captive portal never refuses, it just never answers.
+- "The session couldn't be renewed" and "signed out" are different things. Don't show a sign-in page for the first.
+- Never let a failed or logged-out read replace the saved copy. Empty and unknown are different too.
+- Make ids on the device, so a change sent twice is still one change.
+- Decide what may never be stored (here: passports) and keep it out of the queue as well as the cache.
 
 Keep the data layer's cache writes **debounced/idle-coalesced** so you're not
 serializing a big blob on every keystroke, and give each cache a size cap so it
@@ -550,7 +525,7 @@ Do these in order; each is independently shippable.
 5. **Bottom-sheet modals (§7):** dock dialogs to the bottom, `dvh`, sticky
    footer.
 6. **Touch targets (§6):** 44px floor on `(pointer:coarse)`, focus-visible ring.
-7. **PWA (§3):** manifest + maskable icon, the network-first service worker,
+7. **PWA (§3):** manifest + maskable icon, the service worker,
    the install button.
 8. **Gestures (§5), à la carte:** swipe-tabs and pull-to-refresh give the biggest
    native-feel payoff for the least code; add long-press, touch-DnD, draggable FAB

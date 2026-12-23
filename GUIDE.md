@@ -222,9 +222,10 @@ at a glance. Changes appear live for everyone with the trip open.
 - **Today card** on the Overview: the day's plan, today's weather, tonight's hotel
   and the local emergency numbers.
 - **📍 Today button** on the itinerary jumps straight to today.
-- **Works offline.** Everything you've already loaded stays readable with no
-  signal, and changes you make are saved and sent as soon as you're back online —
-  a pill at the bottom shows anything waiting.
+- **Works offline.** Every trip is kept on your device and opens with no
+  signal. You can add and change things too, and they're sent as soon as you're
+  back online. A small sign at the bottom shows when you're offline. Files and
+  passport details still need a connection.
 - **Reminders** for check-in windows and cancellation deadlines. Tap **🔔 Enable
   alerts** once to get them as notifications.
 - **Journal:** tap 📔 on a day to write down how it went. Once the trip ends, the

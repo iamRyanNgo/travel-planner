@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WhereToNext">
 <title>WhereToNext</title>
+<meta name="build" content="3af3ef3856">
 <link rel="manifest" href="/v4-manifest.json">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/v2-180.png">
@@ -458,7 +459,8 @@ details.more[open] summary svg.i{transform:rotate(180deg)}
 .toast.err{background:var(--coral);color:var(--on-coral)}
 .toast button{pointer-events:auto;font-weight:700;padding:.5rem .375rem;margin:-.25rem -.375rem -.25rem 0;text-decoration:underline;text-underline-offset:.1875rem}
 @keyframes up{from{opacity:0;transform:translateY(.625rem)}}
-#sync{position:fixed;z-index:38;left:1rem;bottom:calc(var(--dock) + .875rem);min-height:2.375rem;padding:0 .9375rem;border-radius:1.1875rem;background:var(--gold-bg);font-size:.875rem;font-weight:600;color:var(--gold-t);box-shadow:var(--lift)}
+#sync{position:fixed;z-index:38;left:1rem;bottom:calc(var(--dock) + .875rem);display:flex;align-items:center;gap:.5rem;height:2.375rem;padding:0 .9375rem 0 .6875rem;border-radius:1.1875rem;background:linear-gradient(var(--gold-bg),var(--gold-bg)),var(--surface);border:1px solid var(--border);font-size:.875rem;font-weight:600;color:var(--gold-t);box-shadow:var(--lift)}
+#sync svg{width:1rem;height:1rem;flex:none}#sync.sm{width:2.375rem;padding:0;justify-content:center}#sync.sm span{display:none}
 .gate{min-height:100dvh;display:grid;place-items:center;padding:calc(1.5rem + var(--st)) 1.25rem 1.75rem;text-align:center}
 .gate>div{width:min(100%,24.375rem)}
 .gate h1{margin-bottom:.5rem}
@@ -945,7 +947,8 @@ const LOGIN_DOMAIN='wheretonext.app'; // usernames sign in as <name>@this
 // Back from a Google sign-in that was started inside Mainframe. Read before Supabase tidies the address.
 let TO_HUB=false;
 try{const at=+localStorage.getItem('wtn4-hub');if(at&&window.parent===window&&/access_token=|[?&#](error|code)=/.test(location.href)){localStorage.removeItem('wtn4-hub');TO_HUB=Date.now()-at<6e5}}catch{}
-const DB=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const DB=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:net}}); // net(): see OFFLINE
+const TOKEN=`sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`; // where Supabase keeps the session
 const HOME='/'; // /v4 still opens it, for apps and links from when it lived there
 // Mainframe shows this site in its Trips panel. It is the only address allowed to frame it
 // (frame-ancestors in vercel.json), and messages go to and come from nowhere else.
@@ -966,7 +969,7 @@ let UI=freshUI();                              // filters and folds, per trip
 let REQUESTS=[];                               // pending sign-ups; the server only returns these to the admin
 const LS={
   get(k,d=null){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},
-  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}, // false: the device is full
   raw(k){try{return localStorage.getItem(k)}catch{return null}},
   put(k,v){try{localStorage.setItem(k,v)}catch{}},
   del(k){try{localStorage.removeItem(k)}catch{}},
@@ -1014,11 +1017,12 @@ function toast(msg,o={}){
   const el=document.createElement('div');el.className='toast'+(o.err?' err':'');
   if(o.err)el.setAttribute('role','alert');
   el.append(msg);
-  if(o.undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{el.remove();o.undo()};el.append(b)}
+  const act=o.act||o.undo&&['Undo',o.undo];
+  if(act){const b=document.createElement('button');b.textContent=act[0];b.onclick=()=>{el.remove();act[1]()};el.append(b)}
   const box=$('#toasts');while(box.children.length>1)box.firstChild.remove();
-  box.append(el);setTimeout(()=>el.remove(),o.undo?6500:o.err?5000:2400);
+  box.append(el);setTimeout(()=>el.remove(),act?6500:o.err?5000:2400);
 }
-const oops=(what,error)=>toast(`${what}${error?.message&&!/fetch/i.test(error.message)?': '+error.message:''}`,{err:true});
+const oops=(what,error,o)=>toast(!SIGNAL?`${what}. There’s no connection right now.`:`${what}${error?.message&&!/fetch|abort/i.test(error.message)?': '+error.message:''}`,{err:true,...o});
 async function copyText(v,label='Copied'){
   try{await navigator.clipboard.writeText(v);toast(label)}
   catch{const t=document.createElement('textarea');t.value=v;document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();ok?toast(label):toast('Couldn’t copy. Press and hold to select it.',{err:true})}
@@ -1026,6 +1030,7 @@ async function copyText(v,label='Copied'){
 
 /* ── Line icons (Lucide shapes) ── */
 const P={
+  nosignal:'<path d="M12 20h.01"/><path d="M8.500 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.170-2.690"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.820a15 15 0 0 1 4.177-2.643"/><path d="M22 8.820a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/>',
   spade:'<path d="M12 2.500C9.500 6.500 4 9.800 4 14a4 4 0 0 0 7 2.600c0 2-.700 3.700-2 4.900h6c-1.300-1.200-2-2.900-2-4.900a4 4 0 0 0 7-2.600c0-4.200-5.500-7.500-8-11.500z" fill="currentColor" stroke-width="1"/>',
   compass:'<circle cx="12" cy="12" r="10"/><path d="m16.200 7.800-2.100 6.300-6.300 2.100 2.100-6.300z"/>',
   more:'<circle cx="5" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/>',
@@ -1424,96 +1429,135 @@ const GRADIENTS=[
 function icsEsc(s){return String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
 
 /* ═══════════════════════════════════════════════
-   OFFLINE — changes made with no signal are applied here at once, kept in a
-   queue, and sent when the connection returns. Only network failures are
-   queued; if the server says no, the person is told. Last write wins.
-   (supabase-js reports a dead connection as {status:0,error}, not a throw.)
+   OFFLINE — a change is made on this screen at once, kept in a queue on the
+   device, and the queue is sent in order. So nobody waits for a save, and
+   nothing is lost when the signal goes or the app is closed. If the server
+   says no, the change is taken back and the person is told. Last write wins.
 ═══════════════════════════════════════════════ */
-const OUTBOX='wtn4-outbox';
-const outbox=()=>LS.get(OUTBOX,[]);
-const FILTERS=new Set(['eq','neq','gt','gte','lt','lte','like','ilike','is','in','contains','containedBy','match','not','or','filter']);
-const NO_ID=new Set(['wtn_votes','wtn_trip_members']); // composite keys, no id column
-let WRITING=0,WROTE_AT=0,SIGNAL=true;
+let SIGNAL=true,BACK_AT=0; // whether the server answered last time. navigator.onLine only knows about the Wi-Fi, not what's behind it
+const OUTBOX='wtn4-outbox',FULL=[]; // FULL: changes a full device had no room for
+const outbox=()=>[...LS.get(OUTBOX,[]),...FULL];
+const down=s=>!s||s>501; // nobody there: no answer at all, or only the gateway's
+// Every request to Supabase goes through here. A connection that never answers has to end somewhere.
+async function net(u,o={}){
+  const url=String(u.url||u),files=url.includes('/storage/');
+  // Signed in, but with no signal to renew the session, the library asks as a stranger. A stranger is
+  // told the trip is empty, and that would replace the good copy on this device.
+  if(url.includes('/rest/')&&new Headers(o.headers).get('authorization')===`Bearer ${SUPABASE_KEY}`)throw new TypeError('Failed to fetch: not signed in yet');
+  const c=new AbortController(),stop=files?0:setTimeout(()=>c.abort(),url.includes('/auth/')?30000:12000);
+  o.signal?.addEventListener('abort',()=>c.abort());
+  try{
+    const r=await fetch(u,{...o,signal:c.signal});if(files)return r;
+    const body=[204,205,304].includes(r.status)?null:await r.arrayBuffer(); // the answer can stall halfway too
+    signal(!down(r.status));
+    return new Response(body,{status:r.status,statusText:r.statusText,headers:r.headers});
+  }catch(e){signal(false);throw e}
+  finally{clearTimeout(stop)}
+}
+function signal(ok){
+  if(ok===SIGNAL)return;SIGNAL=ok;syncPill();
+  if(!ok)for(const h of HELD.values())h.tell(); // it's in the queue, so nobody has to go on waiting
+  else if(Date.now()-BACK_AT>8000){BACK_AT=Date.now();setTimeout(()=>{flushOutbox();refresh()},300)}
+}
+
+// What is changed here first and sent afterwards. Passports aren't on this list, because the queue is
+// kept on the device and they never are. Neither is who may see a trip: "Removed" has to be true.
+const LOCAL={wtn_events:'events',wtn_flights:'flights',wtn_stays:'stays',wtn_pack_items:'packItems',wtn_budget_items:'budgetItems',wtn_journal:'journal',wtn_comments:'comments',wtn_votes:'votes'};
 const rawFrom=DB.from.bind(DB);
-DB.from=t=>wrap(rawFrom(t),{table:t,op:null,data:null,opts:null,filters:[]});
-function wrap(target,d){
-  return new Proxy(target,{get(t,prop){
-    if(prop==='then'){
-      if(!d.op)return t.then.bind(t);
-      WRITING++;let done=false;
-      const settle=()=>{if(done)return;done=true;WRITING=Math.max(0,WRITING-1);WROTE_AT=Date.now()};
-      setTimeout(settle,15000); // a hung request must not block live updates forever
-      const p=t.then(r=>{
-        settle();
-        if(!(r.error&&r.status===0))return r;
-        queueOp(d);
-        const rows=[].concat(d.data??[]);
-        return{data:d.op==='insert'||d.op==='upsert'?(d.single?rows[0]:rows):null,error:null,queued:true};
-      });
-      return p.then.bind(p);
-    }
-    const v=Reflect.get(t,prop);if(typeof v!=='function')return v;
-    return(...a)=>{
-      if(prop==='insert'||prop==='upsert'){d.op=prop;d.data=a[0];d.opts=a[1]||null}
-      else if(prop==='update'){d.op=prop;d.data=a[0]}
-      else if(prop==='delete')d.op=prop;
-      else if(prop==='single'||prop==='maybeSingle')d.single=true;
-      else if(d.op&&FILTERS.has(prop))d.filters.push([prop,...a]); // every filter, or a replay could hit too many rows
-      const out=v.apply(t,a);
-      return out&&typeof out==='object'&&typeof out.then==='function'?wrap(out,d):out;
-    };
-  }});
+DB.from=t=>{
+  const q=rawFrom(t);
+  if(t==='wtn_trips'||LOCAL[t])for(const op of['insert','upsert','update','delete'])q[op]=(data,opts)=>change({k:crypto.randomUUID(),table:t,op,data,opts,filters:[]});
+  return q;
+};
+function change(d){ // reads like the library's own: .update(…).eq(…), sent once it's awaited
+  let p;const q=new Proxy({},{get:(_,f)=>f==='then'?(p||=send(d),p.then.bind(p)):(...a)=>{
+    if(f==='select')d.sel=a;else if(f==='single'||f==='maybeSingle')d.single=true;else d.filters.push([f,...a]); // every filter, or a replay could hit too many rows
+    return q;
+  }});return q;
 }
-const LOCAL={wtn_events:'events',wtn_flights:'flights',wtn_stays:'stays',wtn_pack_items:'packItems',wtn_budget_items:'budgetItems',wtn_journal:'journal'};
-function queueOp(d){
-  // ids are fixed on this side so the local copy and the eventual insert agree
-  if(d.op==='insert'&&!NO_ID.has(d.table))[].concat(d.data).forEach(r=>{if(!r.id)r.id=crypto.randomUUID()});
-  LS.set(OUTBOX,[...outbox(),d]);applyLocal(d);syncPill();
-}
-function applyLocal(d){
-  const id=(d.filters.find(f=>f[0]==='eq'&&f[1]==='id')||[])[2];
-  if(d.table==='wtn_trips'){
-    if(d.op==='insert')[].concat(d.data).forEach(r=>TRIPS.push({...r}));
-    if(d.op==='update'&&id){const t=trip(id);if(t)Object.assign(t,d.data)}
-    if(d.op==='delete'&&id)TRIPS=TRIPS.filter(t=>t.id!==id);
-    return LS.set('wtn4-trips',TRIPS);
-  }
-  const key=LOCAL[d.table];if(!key)return;
-  if(d.op==='insert'||d.op==='upsert')[].concat(d.data).forEach(r=>{
-    const td=TD[r.trip_id];if(!td)return;const a=td[key]=td[key]||[];
-    const i=a.findIndex(x=>r.id?x.id===r.id:key==='journal'&&x.date===r.date);
-    i>=0?Object.assign(a[i],r):a.push({...r});keep(r.trip_id);
+const HELD=new Map(); // changes on their way: how to take one back, and who is waiting to hear
+let DONE=[],WRITING=0; // DONE: changes that arrived a moment ago
+function send(d){
+  const one=!Array.isArray(d.data);
+  // ids are made here, so the copy on this screen, the first try and any later one are all the same row
+  if(d.op==='insert'){d.data=[].concat(d.data).map(r=>({id:crypto.randomUUID(),...r}));if(one)d.data=d.data[0]}
+  if(!LS.set(OUTBOX,[...LS.get(OUTBOX,[]),d])){spare();if(!LS.set(OUTBOX,[...LS.get(OUTBOX,[]),d]))FULL.push(d)}
+  const undo=applyLocal(d);
+  return new Promise(ok=>{
+    const h={undo,told:false,tell(r){if(h.told)return;h.told=true;ok(r||{data:d.op==='insert'||d.op==='upsert'?d.data:null,error:null,queued:true})}};
+    HELD.set(d.k,h);SIGNAL?setTimeout(h.tell,4000):h.tell(); // safe on the device by now, so four seconds is long enough to wait
+    syncPill();flushOutbox();
   });
-  else if(id)for(const tid in TD){const a=TD[tid][key]||[],i=a.findIndex(x=>x.id===id);if(i<0)continue;d.op==='update'?Object.assign(a[i],d.data):a.splice(i,1);keep(tid);break}
 }
-let FLUSHING=false;
-async function flushOutbox(){
-  if(FLUSHING||!ME)return;
-  const q=outbox();if(!q.length)return syncPill();
-  FLUSHING=true;let sent=0,refused=0,left=[];
-  for(let i=0;i<q.length;i++){
-    const d=q[i];let b=rawFrom(d.table);
-    b=d.op==='insert'?b.insert(d.data):d.op==='upsert'?b.upsert(d.data,d.opts||undefined):d.op==='update'?b.update(d.data):b.delete();
-    for(const f of d.filters)b=b[f[0]](...f.slice(1));
-    const r=await b;
-    if(r.error&&r.status===0){left=q.slice(i);break}       // still offline: keep this and the rest, in order
-    r.error&&r.error.code!=='23505'?refused++:sent++;        // 23505 = already arrived the first time
-  }
-  // anything queued while we were sending stays queued
-  LS.set(OUTBOX,[...left,...outbox().slice(q.length)]);FLUSHING=false;syncPill();
-  if(sent){toast(`${plural(sent,'change')} synced`);refresh()}
-  if(refused)toast(`${plural(refused,'offline change')} couldn’t be saved. You may not have permission to edit that trip any more.`,{err:true});
+function spare(){try{Object.keys(localStorage).filter(k=>k.startsWith('wtn4-td-')&&k!=='wtn4-td-'+R.trip).forEach(k=>localStorage.removeItem(k))}catch{}}
+const ORDER={events:'time',flights:'depart_date',stays:'check_in',journal:'date'};
+// Make a change to what's on this device. "only": just this trip, which has just come from the server ('' is the list of trips). Returns how to take it back.
+function applyLocal(d,only){
+  const key=LOCAL[d.table],undo=[],by=d.opts?.onConflict?.split(',')||['id'],same=(x,r)=>by.every(k=>x[k]===r[k]);
+  const at=!key?only?[]:['']:only===''?[]:only?[only]:Object.keys(TD),list=id=>id?TD[id]&&(TD[id][key]=TD[id][key]||[]):TRIPS;
+  const fits=x=>d.filters.length&&d.filters.every(([f,a,b])=>f==='eq'?x[a]===b:f==='match'?Object.entries(a).every(([k,v])=>x[k]===v):f==='in'&&b.includes(x[a]));
+  const set=(id,x,o)=>{const was=Object.fromEntries(Object.keys(o).map(k=>[k,x[k]]));Object.assign(x,o);undo.push(()=>{const n=list(id)?.find(y=>x.id?y.id===x.id:y===x);if(n)Object.assign(n,was)})};
+  const saved=id=>{if(!id)return LS.set('wtn4-trips',TRIPS);const k=ORDER[key]||'created_at';list(id).sort((a,b)=>String(a[k]??'~').localeCompare(String(b[k]??'~')));keep(id)};
+  const touched=at.filter(id=>{
+    const a=list(id);let hit=false;if(!a)return false;
+    if(d.op==='insert'||d.op==='upsert')for(const r of[].concat(d.data)){
+      if(id&&r.trip_id!==id)continue;hit=true;const x=a.find(x=>same(x,r));
+      if(x)set(id,x,r);else{a.push({created_at:new Date().toISOString(),...r});undo.push(()=>{const l=list(id),i=l?l.findIndex(x=>same(x,r)):-1;if(i>=0)l.splice(i,1)})}
+    }
+    else for(const x of a.filter(fits)){
+      hit=true;if(d.op==='update')set(id,x,d.data);
+      else{a.splice(a.indexOf(x),1);undo.push(()=>{const l=list(id);if(l&&!l.some(y=>x.id?y.id===x.id:y===x))l.push(x)})}
+    }
+    if(hit)saved(id);return hit;
+  });
+  return()=>{undo.reverse().forEach(f=>f());touched.forEach(id=>list(id)&&saved(id))};
 }
+// The server's copy can be a moment older than what was just changed here. Put those changes back on top.
+const ontop=(id,since)=>[...DONE.filter(x=>x.at>=since).map(x=>x.d),...outbox()].forEach(d=>applyLocal(d,id));
+function deliver(d){
+  let b=rawFrom(d.table);b=d.op==='delete'?b.delete():b[d.op](d.data,d.opts||undefined);
+  for(const f of d.filters)b=b[f[0]](...f.slice(1));
+  if(d.sel)b=b.select(...d.sel);return d.single&&d.sel?b.single():b;
+}
+let FLUSHING=null;
+function flushOutbox(){
+  if(FLUSHING)return FLUSHING; // it picks up whatever is added meanwhile
+  if(!ME||!outbox().length){syncPill();return Promise.resolve()}
+  return FLUSHING=(async()=>{
+    let late=0,refused=0,old=LS.get(OUTBOX,[]);WRITING=1;
+    if(old.some(d=>!d.k))LS.set(OUTBOX,old.map(d=>({k:crypto.randomUUID(),...d}))); // from before changes had a key
+    for(let d;ME&&(d=outbox()[0]);){
+      let r=await deliver(d);const h=HELD.get(d.k);
+      if(r.error&&(down(r.status)||[401,408,429].includes(r.status))){h?.tell();break} // not now: keep this and the rest, in order
+      if(r.error?.code==='23505')r={...r,data:d.data,error:null};                       // it had arrived the first time
+      LS.set(OUTBOX,LS.get(OUTBOX,[]).filter(x=>x.k!==d.k));const i=FULL.findIndex(x=>x.k===d.k);if(i>=0)FULL.splice(i,1);HELD.delete(d.k);
+      if(r.error){h?.undo();if(!h||h.told)refused++}
+      else{DONE=[...DONE.filter(x=>Date.now()-x.at<60000),{d,at:Date.now()}];if(!h||h.told)late++}
+      h?.tell(r);
+    }
+    if(late)toast(`${plural(late,'change')} synced`);
+    if(refused)toast(`${plural(refused,'offline change')} couldn’t be saved. You may not have permission to edit that trip any more.`,{err:true});
+    return late+refused;
+  })().catch(()=>0).then(n=>{FLUSHING=null;WRITING=0;syncPill();if(n)refresh()});
+}
+let pillT;
 function syncPill(){
-  const n=outbox().length;let el=$('#sync');
-  tell('owed',{n});
-  if(!n&&SIGNAL&&navigator.onLine)return el?.remove();
-  if(!el){el=document.createElement('button');el.id='sync';el.onclick=()=>{flushOutbox();refresh()};document.body.append(el)}
-  el.textContent=n?`Offline · ${plural(n,'change')} saved on this device`:'Offline · showing your saved copy';
+  const n=outbox().length,el=$('#sync');tell('owed',{n});clearTimeout(pillT);
+  if(SIGNAL||!READY)return el?.remove();
+  pillT=setTimeout(()=>{ // a hiccup isn't worth mentioning
+    let el=$('#sync');if(SIGNAL||!READY)return;
+    if(!el){el=document.createElement('button');el.id='sync';el.onclick=()=>{fold();probe()};document.body.append(el)}
+    const s=n?`Offline · ${plural(n,'change')} saved on this device`:'Offline · showing your saved copy';
+    if(el.title!==s){el.title=s;el.setAttribute('aria-label',s);el.innerHTML=ic('nosignal')+`<span>${s}</span>`;fold()}
+  },el?0:900);
 }
-addEventListener('online',()=>setTimeout(()=>{SIGNAL=true;syncPill();flushOutbox();refresh()},800));
-addEventListener('offline',syncPill);
-setInterval(()=>{if(navigator.onLine&&ME&&outbox().length)flushOutbox()},30000);
+// It says so in words, then folds to its icon, because a day without signal is long and it's in front of the page
+let foldT;
+function fold(){const el=$('#sync');el.classList.remove('sm');clearTimeout(foldT);foldT=setTimeout(()=>el.classList.add('sm'),5000)}
+const probe=()=>rawFrom('wtn_trips').select('id').limit(1).retry(false).then(()=>flushOutbox()); // one small question; an answer sets the rest going
+addEventListener('online',()=>setTimeout(()=>ME&&probe(),800));
+addEventListener('offline',()=>signal(false));
+setInterval(()=>{if(ME&&!document.hidden&&(!SIGNAL||outbox().length))probe()},20000);
 
 /* ═══════════════════════════════════════════════
    LOADING
@@ -1552,55 +1596,82 @@ async function detect(){
   await Promise.all(Object.entries(FEATURES).filter(([k])=>!out[k]).map(async([k,[t,c]])=>{const r=await DB.from(t).select(c).limit(1);if(!r.error)out[k]=true;else if(r.status!==0)out[k]=false}));
   S=out;LS.set('wtn4-features',S);
 }
-async function loadTrips(){
+async function loadTrips(uid=ME.id){
+  const since=Date.now();
   const[a,b]=await Promise.all([
-    DB.from('wtn_trips').select('*').eq('owner_id',ME.id),
-    DB.from('wtn_trip_members').select('trip_id, role, wtn_trips!trip_id(*)').eq('user_id',ME.id),
+    DB.from('wtn_trips').select('*').eq('owner_id',uid),
+    DB.from('wtn_trip_members').select('trip_id, role, wtn_trips!trip_id(*)').eq('user_id',uid),
   ]);
   if(a.error||b.error){ // keep whatever we already have — never replace good data with nothing
-    SIGNAL=false;if(!TRIPS.length)TRIPS=LS.get('wtn4-trips',[]);return false;
+    if(!TRIPS.length)TRIPS=LS.get('wtn4-trips',[]);return false;
   }
-  SIGNAL=true;
   const mine=new Set(a.data.map(t=>t.id));
   TRIPS=[...a.data,...b.data.filter(m=>m.wtn_trips&&!mine.has(m.trip_id)).map(m=>({...m.wtn_trips,_role:m.role}))];
-  LS.set('wtn4-trips',TRIPS);return true;
+  ontop('',since);LS.set('wtn4-trips',TRIPS);return true;
 }
 async function loadRequests(){
   const r=await DB.from('wtn_access_requests').select('*, wtn_profiles(id,name,email,picture)').eq('status','pending').neq('user_id',ME.id).order('requested_at');
   if(!r.error)REQUESTS=r.data;
 }
+const of=(q,id)=>Array.isArray(id)?q.in('trip_id',id):q.eq('trip_id',id); // one trip, or several at once
 const LOAD={
-  events:id=>DB.from('wtn_events').select('*').eq('trip_id',id).order('time'),
-  flights:id=>DB.from('wtn_flights').select('*').eq('trip_id',id).order('depart_date'),
-  stays:id=>DB.from('wtn_stays').select('*').eq('trip_id',id).order('check_in'),
-  packItems:id=>DB.from('wtn_pack_items').select('*').eq('trip_id',id).order('created_at'),
-  budgetItems:id=>DB.from('wtn_budget_items').select('*').eq('trip_id',id).order('created_at'),
-  members:id=>DB.from('wtn_trip_members').select('*, wtn_profiles!user_id(id,name,email,picture)').eq('trip_id',id),
-  travelers:id=>DB.from('wtn_travelers').select('*').eq('trip_id',id).order('name'),
-  docs:id=>S.docs?DB.from('wtn_trip_docs').select('*').eq('trip_id',id).order('created_at'):null,
-  journal:id=>S.journal?DB.from('wtn_journal').select('*').eq('trip_id',id).order('date'):null,
-  comments:id=>S.talk?DB.from('wtn_comments').select('*').eq('trip_id',id).order('created_at'):null,
-  votes:id=>S.talk?DB.from('wtn_votes').select('*').eq('trip_id',id):null,
+  events:id=>of(DB.from('wtn_events').select('*'),id).order('time'),
+  flights:id=>of(DB.from('wtn_flights').select('*'),id).order('depart_date'),
+  stays:id=>of(DB.from('wtn_stays').select('*'),id).order('check_in'),
+  packItems:id=>of(DB.from('wtn_pack_items').select('*'),id).order('created_at'),
+  budgetItems:id=>of(DB.from('wtn_budget_items').select('*'),id).order('created_at'),
+  members:id=>of(DB.from('wtn_trip_members').select('*, wtn_profiles!user_id(id,name,email,picture)'),id),
+  travelers:id=>of(DB.from('wtn_travelers').select('*'),id).order('name'),
+  docs:id=>S.docs?of(DB.from('wtn_trip_docs').select('*'),id).order('created_at'):null,
+  journal:id=>S.journal?of(DB.from('wtn_journal').select('*'),id).order('date'):null,
+  comments:id=>S.talk?of(DB.from('wtn_comments').select('*'),id).order('created_at'):null,
+  votes:id=>S.talk?of(DB.from('wtn_votes').select('*'),id):null,
 };
 // Fetch some or all of a trip. A part that fails keeps its last good copy.
 const PLANNED=['events','flights','stays'],PULLED={},KEPT={}; // when the server last gave us these for a trip, and when our copy last changed
 async function pull(id,keys=Object.keys(LOAD)){
-  const base=TD[id]||(TD[id]=LS.get('wtn4-td-'+id)||{});
+  const since=Date.now(),base=TD[id]||(TD[id]=fromCopy(id)||{});
   const own=!base.owner&&trip(id)?DB.from('wtn_profiles').select('id,name,email,picture').eq('id',trip(id).owner_id).maybeSingle():null;
   const got=await Promise.all(keys.map(async k=>{const q=LOAD[k](id);return[k,q?await q:{data:[]}]}));
   let ok=true;
-  for(const[k,r]of got){
-    if(r.error){ok=false;base[k]=base[k]||[];continue}
-    base[k]=k==='members'?r.data.map(m=>({...m,profile:m.wtn_profiles})):r.data;
-  }
+  for(const[k,r]of got){if(r.error)ok=false;else base[k]=k==='members'?crewOf(r.data):r.data}
   if(own){const r=await own;if(r.data)base.owner=r.data}
-  if(ok||keys.length>3)SIGNAL=ok;
+  if(TD[id]!==base)return false; // signed out, or the trip went, while we were waiting
   if(ok&&(PULLED[id]||PLANNED.every(k=>keys.includes(k))))PULLED[id]=Date.now();
-  base.loaded=true;keep(id);return ok;
+  if(ok||base.loaded){base.loaded=true;delete base.away;ontop(id,since);keep(id)}
+  else base.away=true; // nothing here yet and nobody to ask: say so, rather than show an empty trip
+  return ok;
 }
+const crewOf=rows=>rows.map(m=>({...m,profile:m.wtn_profiles}));
 // Passport data must never be written to the device
 let keepT={};
 function keep(id){KEPT[id]=Date.now();planSoon();clearTimeout(keepT[id]);keepT[id]=setTimeout(()=>{if(TD[id])LS.set('wtn4-td-'+id,{...TD[id],travelers:[]})},250)}
+function fromCopy(id){const c=LS.get('wtn4-td-'+id);if(!c)return null;const was=TD[id];TD[id]=c;ontop(id,1/0);if(!was)delete TD[id];return c} // with what hasn't been sent yet
+// The copy of a trip that was deleted, or that this person is no longer on, goes too
+function prune(){try{Object.keys(localStorage).filter(k=>k.startsWith('wtn4-td-')&&!trip(k.slice(8))).forEach(k=>{const id=k.slice(8);clearTimeout(keepT[id]);delete TD[id];localStorage.removeItem(k)})}catch{}}
+/* Every trip is kept on this device, soonest first, not only the ones that were opened: the one you
+   need on the plane may be the one you didn't look at before leaving. */
+let KEPT_ALL=LS.get('wtn4-kept',0);
+async function keepAll(){
+  if(!READY||!FRESH||!SIGNAL||Date.now()-KEPT_ALL<6e5&&TRIPS.every(t=>LS.raw('wtn4-td-'+t.id)))return;KEPT_ALL=Date.now();
+  const me=ME.id,since=Date.now(),want=TRIPS.filter(t=>t.id!==R.trip&&!(PULLED[t.id]>since-6e5)),now=today(),gone=t=>(t.end_date||'9')<now;
+  if(!want.length)return;want.sort((a,b)=>gone(a)-gone(b)||(gone(a)?-1:1)*(a.start_date||'9').localeCompare(b.start_date||'9'));
+  const ids=want.map(t=>t.id),out=Object.fromEntries(ids.map(id=>[id,{}])),keys=Object.keys(LOAD).filter(k=>k!=='travelers'); // passports stay on the server
+  const own=DB.from('wtn_profiles').select('id,name,email,picture').in('id',[...new Set(want.map(t=>t.owner_id))]);
+  const got=await Promise.all(keys.map(async k=>{
+    const q=LOAD[k](ids);let r=q?await q:{data:[]};if(r.error)return false;
+    if(r.data.length>=1000){const all=await Promise.all(ids.map(id=>LOAD[k](id)));if(all.some(x=>x.error))return false;r={data:all.flatMap(x=>x.data)}} // the server stops at a thousand rows
+    for(const id of ids)out[id][k]=[];(k==='members'?crewOf(r.data):r.data).forEach(x=>out[x.trip_id]?.[k].push(x));return true;
+  }));
+  const ps=(await own).data||[];if(!got.every(Boolean)||ME?.id!==me){KEPT_ALL=0;return}
+  let size=0;
+  for(const t of want){
+    if(PULLED[t.id]>=since)continue; // opened meanwhile
+    const d=TD[t.id]=Object.assign(TD[t.id]||{},out[t.id],{owner:ps.find(p=>p.id===t.owner_id),loaded:true});delete d.away;ontop(t.id,since);
+    size+=JSON.stringify(d).length;if(size>2.4e6||!LS.set('wtn4-td-'+t.id,{...d,travelers:[]}))break; // room for the rest of what's kept here
+  }
+  LS.set('wtn4-kept',KEPT_ALL);
+}
 
 /* ── Live updates from other people on the trip ── */
 let CH=null,CH_ID=null,DIRTY=new Set(),rtT;
@@ -1613,25 +1684,26 @@ function listen(id){
   CH=c.subscribe();
 }
 async function drain(id){
-  // our own save echoes back; wait it out so it can't undo newer changes on screen
-  if(WRITING||Date.now()-WROTE_AT<1200||outbox().length){rtT=setTimeout(()=>drain(id),800);return}
   const k=[...DIRTY];DIRTY.clear();if(R.trip!==id||!k.length)return;
   await pull(id,k);if(R.trip===id)softRender();
 }
+const echo=(id,key)=>{DIRTY.add(key);clearTimeout(rtT);rtT=setTimeout(()=>drain(id),600)}; // the server's own version of something just saved
 // Re-render unless someone is mid-type, mid-drag or in a sheet; then catch up after
 let STALE=false;
 const busy=()=>!!SHEET||DRAG||SLIDE?.on||!!document.activeElement?.closest?.('#view input,#view textarea');
 function softRender(){if(busy()){STALE=true;return}STALE=false;render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(STALE&&!busy())softRender()},200));
-async function refresh(){
-  if(!READY||outbox().length)return; // unsent changes: the server's copy is older than ours
-  await loadTrips();if(R.trip&&trip(R.trip))await pull(R.trip);
-  syncPill();softRender();readPlans();
-}
+let REFRESH=null;
+const refresh=()=>REFRESH||=(async()=>{
+  if(!READY)return;
+  if(!FRESH)return USER&&afterSignIn(USER); // there was no answer when the app was opened
+  const[ok]=await Promise.all([loadTrips(),R.trip&&trip(R.trip)?pull(R.trip):0]);if(!READY)return;
+  if(ok)prune();softRender();readPlans();setTimeout(keepAll,1500);
+})().finally(()=>REFRESH=null);
 let HID=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){HID=Date.now();saveNotes()}
-  else if(READY&&Date.now()-HID>45000){refresh();flushOutbox()} // coming back to the app: catch up quietly
+  else if(READY){TOUCHED=false;swap();if(Date.now()-HID>45000){refresh();flushOutbox();navigator.serviceWorker?.controller?.postMessage('check')}} // coming back to the app: catch up quietly
 });
 
 /* ═══════════════════════════════════════════════
@@ -1639,31 +1711,32 @@ document.addEventListener('visibilitychange',()=>{
 ═══════════════════════════════════════════════ */
 const TBL={event:['wtn_events','events'],flight:['wtn_flights','flights'],stay:['wtn_stays','stays'],budget:['wtn_budget_items','budgetItems'],pack:['wtn_pack_items','packItems'],traveler:['wtn_travelers','travelers']};
 const find=(kind,id,d=D())=>(d[TBL[kind][1]]||[]).find(x=>x.id===id);
-// Insert (no id) or update. Returns true if it's saved or safely queued.
-async function save(kind,data,id){
-  const[tb,key]=TBL[kind],tid=R.trip;
-  const r=id?await DB.from(tb).update(data).eq('id',id):await DB.from(tb).insert({trip_id:tid,...data});
-  if(r.error){oops('Couldn’t save',r.error);return false}
-  if(!r.queued)await pull(tid,[key]);
+// Insert (no id) or update. It's on the screen at once and the answer comes later, except for a
+// passport, which waits for the server because it's never kept here.
+function save(kind,data,id){
+  const[tb,key]=TBL[kind],tid=R.trip,q=id?DB.from(tb).update(data).eq('id',id):DB.from(tb).insert({trip_id:tid,...data});
+  if(kind==='traveler')return q.then(async r=>{if(r.error){oops('Couldn’t save',r.error);return false}await pull(tid,[key]);return true});
+  q.then(r=>{
+    if(!r.error)return r.queued||echo(tid,key);
+    oops('Couldn’t save',r.error,R.trip===tid&&{act:['Try again',()=>formSheet(kind,{...(id&&find(kind,id)),...data})]});softRender();
+  });
   return true;
 }
-// Change a field right now, put it back if the server refuses
+// Change a field right now; it goes back if the server refuses
 async function patch(kind,id,data){
-  const row=find(kind,id);if(!row)return false;
-  const old=Object.fromEntries(Object.keys(data).map(k=>[k,row[k]??null]));
-  Object.assign(row,data);keep(R.trip);
-  const{error}=await DB.from(TBL[kind][0]).update(data).eq('id',id);
-  if(error){Object.assign(row,old);oops('Couldn’t save',error);render();return false}
+  if(!find(kind,id))return false;
+  DB.from(TBL[kind][0]).update(data).eq('id',id).then(r=>{if(r.error){oops('Couldn’t save',r.error);softRender()}});
   return true;
 }
 async function remove(kind,id,label){
-  const[tb,key]=TBL[kind],tid=R.trip,a=TD[tid][key],i=a.findIndex(x=>x.id===id);if(i<0)return;
-  const row=a[i];a.splice(i,1);keep(tid);render();
-  const{error}=await DB.from(tb).delete().eq('id',id);
-  if(error){a.splice(i,0,row);render();return oops('Couldn’t delete',error)}
+  const[tb,key]=TBL[kind],tid=R.trip,row=find(kind,id);if(!row)return;
+  const live=kind==='traveler',del=DB.from(tb).delete().eq('id',id),no=(what,r)=>{oops(what,r.error);softRender()};
+  if(live){const r=await del;if(r.error)return no('Couldn’t delete',r);await pull(tid,[key])}
+  else del.then(r=>r.error&&no('Couldn’t delete',r));
+  render();
   toast(`${label} deleted`,{undo:async()=>{
-    const r=await DB.from(tb).insert(row);if(r.error)return oops('Couldn’t bring it back',r.error);
-    if(!r.queued)await pull(tid,[key]);render();
+    const r=DB.from(tb).insert(row).then(async r=>{if(r.error)no('Couldn’t bring it back',r);else if(live)await pull(tid,[key])});
+    if(live)await r;render();
   }});
 }
 async function moveTo(id,date,extra={}){ // extra: a status to set at the same time
@@ -1730,9 +1803,10 @@ function route(){
 let ENTERED=null; // resolves true once the open trip has arrived whole
 async function enter(id){
   listen(id);if(!id)return;
-  if(!TD[id]){const c=LS.get('wtn4-td-'+id);if(c)TD[id]=c}
+  if(!TD[id]){const c=fromCopy(id);if(c)TD[id]=c}
   const ok=await pull(id);
-  if(R.trip!==id)return;
+  if(R.trip!==id||!TD[id])return;
+  if(!TD[id].loaded){softRender();return ok}
   const cur=trip(id)?.currency||'$';
   if((TD[id].events||[]).concat(TD[id].budgetItems||[]).some(x=>x.currency&&x.currency!==cur))ensureRates(cur).then(softRender);
   softRender();if(WANT&&R.view==='plan')jumpDay(WANT,false);WANT=null;notifyReminders();return ok;
@@ -1743,7 +1817,7 @@ async function enter(id){
 ═══════════════════════════════════════════════ */
 // No pictures: a trip is its name and its emoji on plain charcoal
 const thumb=t=>`<span class="cov">${esc(t.emoji||'✈️')}</span>`;
-const ava=p=>/^https:\/\//.test(p?.picture||'')?`<img class="ava" src="${esc(p.picture)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="ava" aria-hidden="true">${esc((p?.name||p?.email||'?')[0].toUpperCase())}</span>`;
+const ava=p=>/^https:\/\//.test(p?.picture||'')?`<img class="ava" data-l="${esc((p.name||p.email||'?')[0].toUpperCase())}" src="${esc(p.picture)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="ava" aria-hidden="true">${esc((p?.name||p?.email||'?')[0].toUpperCase())}</span>`;
 
 const isPast=t=>!!t.end_date&&t.end_date<today();
 const upcoming=()=>TRIPS.filter(t=>!isPast(t)).sort((a,b)=>(a.start_date||'9').localeCompare(b.start_date||'9'));
@@ -1822,16 +1896,17 @@ function render(){
   const at=Object.fromEntries($$('[data-keep]').map(e=>[e.dataset.keep,[e.scrollLeft,e.scrollTop]]));
   const open=new Set($$('#view details[open][data-k]').map(e=>e.dataset.k));
   shell();el.className=!t?'':R.view==='plan'?asCal(t)?'cal':'wide':R.view;
-  const day=t&&R.view==='overview'&&onDay(t),name=t&&!big()&&(R.view!=='overview'||day&&!TD[t.id])?tripBtn(t):''; // otherwise the name is already the headline
+  const day=t&&R.view==='overview'&&onDay(t),name=t&&!big()&&(R.view!=='overview'||day&&!TD[t.id]?.loaded)?tripBtn(t):''; // otherwise the name is already the headline
   if(!t)el.innerHTML=V.trips();
-  else if(!TD[t.id])el.innerHTML=name+(day?`<header class="dh"><div><h1>${fLong(day)}</h1></div></header>`:hero(t,fill({}),R.view!=='overview'))+'<div class="skel"></div>'.repeat(4);
+  else if(!TD[t.id]?.loaded&&(TD[t.id]?.away||!SIGNAL))el.innerHTML=(name||hero(t,fill({}),true))+`<div class="gate" style="min-height:50dvh"><div><h1>Not on this device yet</h1><p>This trip needs a connection the first time. After that it’s kept here, and opens without one.</p><button class="btn go wide" data-act="again">Try again</button></div></div>`;
+  else if(!TD[t.id]?.loaded)el.innerHTML=name+(day?`<header class="dh"><div><h1>${fLong(day)}</h1></div></header>`:hero(t,fill({}),R.view!=='overview'))+'<div class="skel"></div>'.repeat(4);
   else el.innerHTML=name+V[R.view](t,fill(TD[t.id]));
   $$('[data-keep]').forEach(e=>{const p=at[e.dataset.keep];if(p){e.scrollLeft=p[0];e.scrollTop=p[1]}});
   $$('#view details[data-k]').forEach(e=>{if(open.has(e.dataset.k))e.open=true});
   // bring the chosen chip into view
   const seek=(c,on)=>{if(!on)return;const a=on.getBoundingClientRect(),b=c.getBoundingClientRect();if(a.right>b.right||a.left<b.left)c.scrollLeft+=a.left-b.left-60};
   $$('#view .chips').forEach(c=>seek(c,$('[aria-pressed="true"]',c)));
-  if(t&&TD[t.id])AFTER[R.view]?.(t,TD[t.id]);
+  if(t&&TD[t.id]?.loaded)AFTER[R.view]?.(t,TD[t.id]);
 }
 const fill=d=>{for(const k of['events','flights','stays','packItems','budgetItems','members','travelers','docs','journal','comments','votes'])d[k]=d[k]||[];return d};
 let wasBig=big();
@@ -2360,7 +2435,7 @@ function endSlide(e){
 }
 
 /* ── Weather beside each day (forecasts reach 16 days ahead) ── */
-const WX={};
+const WX={},SKY='wtn4-wx'; // SKY: the last forecast for a few places, for when there's no signal on the day itself
 const wmo=c=>c===0?'☀️':c<=2?'🌤':c===3?'☁️':c<=48?'🌫':c<=67?'🌧':c<=77?'🌨':c<=82?'🌧':c<=86?'🌨':'⛈';
 const useF=()=>{const u=LS.raw('wtn-wx-unit');return u?u==='F':(navigator.language||'').startsWith('en-US')};
 let WRUN=0;
@@ -2373,8 +2448,11 @@ async function weather(t,d,date){
   if(q&&!q.includes(',')&&t.country&&q===t.destination)q+=`, ${t.country}`;
   const g=s?.lat!=null&&s?.lng!=null?{lat:+s.lat,lon:+s.lng}:q?await geocodePlace(q):null;if(!g)return;
   const k=`${(+g.lat).toFixed(1)},${(+g.lon).toFixed(1)},${useF()}`;
-  if(!WX[k]||Date.now()-WX[k].at>18e5)WX[k]={at:Date.now(),p:fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16${useF()?'&temperature_unit=fahrenheit':''}`).then(r=>r.ok?r.json():null).catch(()=>null)};
-  const w=(await WX[k].p)?.daily,el=$(`[data-wx="${date}"]`);if(!w){delete WX[k];return}
+  if(!WX[k]||Date.now()-WX[k].at>18e5)WX[k]={at:Date.now(),p:fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16${useF()?'&temperature_unit=fahrenheit':''}`,{signal:AbortSignal.timeout?.(8000)}).then(r=>r.ok?r.json():null).catch(()=>null).then(w=>{
+    const kept=LS.get(SKY,{}),was=kept[k];if(!w?.daily){WX[k].old=1;return was&&Date.now()-was.at<4*864e5?was:null}
+    delete kept[k];LS.set(SKY,Object.fromEntries([...Object.entries(kept).slice(-7),[k,{at:Date.now(),daily:w.daily}]]));return w;
+  })};
+  const w=(await WX[k].p)?.daily,el=$(`[data-wx="${date}"]`);if(!w||WX[k]?.old)delete WX[k];if(!w)return; // an old one will do, but ask again next time
   const i=w.time.indexOf(date);if(i<0||!el||R.trip!==t.id)return;
   const rain=w.precipitation_probability_max?.[i]||0;
   const hi=Math.round(w.temperature_2m_max[i]),lo=Math.round(w.temperature_2m_min[i]),wet=rain>=30?`, ${rain}% chance of rain`:'';
@@ -2676,7 +2754,9 @@ AFTER.map=async(t,d)=>{
   if(!MAP){
     MAPEL=document.createElement('div');MAPEL.id='map';$('#mapSlot').prepend(MAPEL);
     MAP=L.map(MAPEL,{zoomControl:big()}).setView([20,10],2);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP);
+    const streets=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP);
+    // crossOrigin is what lets sw.js keep the streets for later. If they won't come that way, just show them.
+    streets.on('tileerror',()=>{if(streets.options.crossOrigin&&SIGNAL){streets.options.crossOrigin=false;streets.redraw()}});
     PINS=L.layerGroup().addTo(MAP);
     for(const e of['pointerdown','wheel','keydown'])MAPEL.addEventListener(e,()=>{MAP.held=true},{passive:true}); // someone is looking around: leave the view alone
   }
@@ -2742,6 +2822,7 @@ V.people=(t,d)=>{
   ${own&&t.invite_token?`<section class="sect"><div class="sect-h"><h2>Invite people</h2></div><p class="mut" style="margin-bottom:.75rem">Send this link. They sign in, and the trip is theirs to see.</p>${linkRow(`${location.origin}${HOME}?invite=${t.invite_token}`,'Invite link')}
     <div class="pick" style="margin-top:.75rem;align-items:center"><button class="chip" data-act="invRole" data-v="viewer" aria-pressed="${t.invite_role!=='editor'}">They can view</button><button class="chip" data-act="invRole" data-v="editor" aria-pressed="${t.invite_role==='editor'}">They can edit</button><button class="btn bare" data-act="invNew">${ic('back')}Replace link</button></div>
     <form class="say" data-submit="invite" style="margin-top:1rem"><input name="email" type="email" placeholder="Or add someone by email" aria-label="Email" autocomplete="off"><button class="btn">Add</button></form></section>`:''}
+  ${own?'':`<section class="sect"><div class="sect-h"><h2>Invite people</h2></div><p class="mut">Only ${esc(c.find(m=>m.role==='owner')?.p?.name||'the owner')} can invite people to this trip. You’re signed in as ${esc(ME.email||ME.name||'someone else')}.</p></section>`}
   ${own&&S.share?`<section class="sect"><label class="sw"><span><h2>Public link</h2><span class="mut" style="font-weight:400;font-size:.875rem">Anyone with the link can read the plan, without signing in. Prices, passports and files stay hidden.</span></span><input type="checkbox" data-change="public"${t.share_token?' checked':''}></label>${t.share_token?linkRow(`${location.origin}/?share=${t.share_token}`,'Public link'):''}</section>`:''}</div>`;
 };
 const kb=n=>n>1048576?`${(n/1048576).toFixed(1)} MB`:`${Math.max(1,Math.round((n||0)/1024))} KB`;
@@ -2749,7 +2830,7 @@ V.papers=(t,d)=>{
   const edit=canEdit(t),own=isOwner(t);
   return head('Documents','Tickets, reservations and passports in one place')
   +'<div class="halves">'+(S.docs?`<section><div class="sect-h"><h2>Files</h2>${edit?`<label class="btn" style="cursor:pointer">${ic('plus')}Upload<input type="file" class="sr" data-change="upload" accept="image/*,application/pdf,.doc,.docx,.txt"></label>`:''}</div>${d.docs.length?`<div class="rows">${d.docs.map(x=>`<div class="row"><button class="row" style="padding:0" data-act="doc" data-id="${x.id}"><span class="dotic" >${ic('papers')}</span><span class="tx"><b>${esc(x.name)}</b><small>${kb(x.size)} · ${new Date(x.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small></span></button>${edit?`<button class="ib" data-act="docDel" data-id="${x.id}" aria-label="Delete ${esc(x.name)}">${ic('trash')}</button>`:''}</div>`).join('')}</div>`:'<p class="mut">No files yet. PDFs and photos up to 10 MB.</p>'}</section>`:'')
-  +(own?`<section class="sect"><div class="sect-h"><h2>Travelers</h2><button class="btn" data-act="add" data-kind="traveler">${ic('plus')}Traveler</button></div><p class="tag" style="margin-bottom:.375rem;white-space:normal">Passport details are only visible to you</p>${d.travelers.length?`<div class="rows">${d.travelers.map(p=>`<button class="row" data-act="open" data-kind="traveler" data-id="${p.id}"><span class="ava">${esc((p.name||'?')[0])}</span><span class="tx"><b>${esc(p.name)}</b><small>${esc([p.role,p.passport_number?`Passport ··${p.passport_number.slice(-4)}`:'No passport yet',p.passport_expiry?`expires ${fD(p.passport_expiry,{month:'short',year:'numeric'})}`:''].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`:'<p class="mut" style="margin-top:.5rem">Save passport and visa details for everyone travelling.</p>'}</section>`:'')+'</div>';
+  +(own?`<section class="sect"><div class="sect-h"><h2>Travelers</h2><button class="btn" data-act="add" data-kind="traveler">${ic('plus')}Traveler</button></div><p class="tag" style="margin-bottom:.375rem;white-space:normal">Passport details are only visible to you</p>${d.travelers.length?`<div class="rows">${d.travelers.map(p=>`<button class="row" data-act="open" data-kind="traveler" data-id="${p.id}"><span class="ava">${esc((p.name||'?')[0])}</span><span class="tx"><b>${esc(p.name)}</b><small>${esc([p.role,p.passport_number?`Passport ··${p.passport_number.slice(-4)}`:'No passport yet',p.passport_expiry?`expires ${fD(p.passport_expiry,{month:'short',year:'numeric'})}`:''].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`:`<p class="mut" style="margin-top:.5rem">${PULLED[t.id]?'Save passport and visa details for everyone travelling.':'These are never kept on the device, so they show once you’re connected.'}</p>`}</section>`:'')+'</div>';
 };
 // Days to write about, newest first: the ones that have begun, or that already have something
 const diary=(t,d)=>{const wrote=new Set(d.journal.filter(j=>j.content).map(j=>j.date));return days(t).filter(x=>wrote.has(x)||canEdit(t)&&x<=today()).reverse()};
@@ -3080,8 +3161,8 @@ SUBMIT.invite=async f=>{
 };
 SUBMIT.journal=async f=>{
   const date=f.dataset.day,content=f.elements.content.value.trim(),row={trip_id:R.trip,date,content,updated_by:ME.id,updated_at:new Date().toISOString()};
-  const r=await DB.from('wtn_journal').upsert(row,{onConflict:'trip_id,date'});if(r.error)return oops('Couldn’t save',r.error);
-  if(!r.queued)await pull(R.trip,['journal']);closeSheet(true);render();toast('Saved');
+  DB.from('wtn_journal').upsert(row,{onConflict:'trip_id,date'}).then(r=>{if(r.error){oops('Couldn’t save',r.error);softRender()}});
+  closeSheet(true);render();toast('Saved');
 };
 
 /* ── The trip itself ── */
@@ -3113,8 +3194,17 @@ SUBMIT.trip=async f=>{
   if(S.dests){if(v.stop)TF.stops.push(v.stop);o.destinations=TF.stops}
   if(S.contacts)o.emergency_contacts=$$('.ctc').map(r=>({name:$('[name=c_name]',r).value.trim(),phone:$('[name=c_phone]',r).value.trim()})).filter(c=>c.name||c.phone);
   if(S.insurance)o.insurance=v.i_provider||v.i_policy||v.i_phone?{provider:v.i_provider,policy:v.i_policy,phone:v.i_phone}:null;
-  if(id){const{error}=await DB.from('wtn_trips').update(o).eq('id',id);if(error)return oops('Couldn’t save',error);Object.assign(trip(id),o);LS.set('wtn4-trips',TRIPS);closeSheet(true);render();toast('Saved')}
-  else{const r=await DB.from('wtn_trips').insert({...o,travelers:[],owner_id:ME.id}).select().single();if(r.error)return oops('Couldn’t create the trip',r.error);if(!trip(r.data.id))TRIPS.push(r.data);LS.set('wtn4-trips',TRIPS);go(href(r.data.id));toast('Trip created')}
+  if(id){
+    DB.from('wtn_trips').update(o).eq('id',id).then(r=>{if(r.error){oops('Couldn’t save',r.error);softRender()}});
+    closeSheet(true);render();toast('Saved');
+  }else{
+    const nid=crypto.randomUUID();
+    DB.from('wtn_trips').insert({id:nid,...o,travelers:[],owner_id:ME.id}).select().single().then(r=>{
+      if(r.error){oops('Couldn’t create the trip',r.error);if(R.trip===nid)go('#/trips')}
+      else if(!r.queued&&trip(nid)){Object.assign(trip(nid),r.data);LS.set('wtn4-trips',TRIPS);softRender()} // now with its invite link
+    });
+    go(href(nid));toast('Trip created');
+  }
 };
 
 /* ═══════════════════════════════════════════════
@@ -3200,7 +3290,7 @@ const ACT={
   async packList(el){
     const have=new Set(D().packItems.map(x=>x.name.toLowerCase())),rows=PACK_TEMPLATES[el.dataset.k].lists.flatMap(l=>l.items.filter(n=>!have.has(n.toLowerCase())).map(name=>({trip_id:R.trip,name,category:l.cat,qty:1,packed:false})));
     if(SHEET)closeSheet(true);if(!rows.length)return toast('You already have all of those');
-    const r=await DB.from('wtn_pack_items').insert(rows);if(r.error)return oops('Couldn’t add them',r.error);if(!r.queued)await pull(R.trip,['packItems']);render();toast(`${plural(rows.length,'item')} added`);
+    const id=R.trip;DB.from('wtn_pack_items').insert(rows).then(r=>{if(r.error){oops('Couldn’t add them',r.error);softRender()}else if(!r.queued)echo(id,'packItems')});render();toast(`${plural(rows.length,'item')} added`);
   },
   async vote(el){
     const{kind,id}=el.dataset,v=+el.dataset.v,d=D(),key={target_kind:kind,target_id:id,user_id:ME.id},i=d.votes.findIndex(x=>x.target_kind===kind&&x.target_id===id&&x.user_id===ME.id),was=[...d.votes],off=i>=0&&d.votes[i].vote===v;
@@ -3210,7 +3300,7 @@ const ACT={
   },
   async cmtDel(el){const{kind,id,c}=el.dataset,d=D(),was=d.comments;d.comments=was.filter(x=>x.id!==c);STALE=true;openItem(kind,id);const{error}=await DB.from('wtn_comments').delete().eq('id',c);if(error){d.comments=was;oops('Couldn’t delete',error);if(SHEET?.item===id)openItem(kind,id)}},
   journal(el){const x=el.dataset.day,j=D().journal.find(j=>j.date===x);if(!canEdit(T()))return;openSheet(`${shHead(fLong(x))}<div class="sh-b"><form id="shForm" data-submit="journal" data-day="${x}"><textarea class="pad" name="content" style="min-height:18.75rem" aria-label="Journal" placeholder="What happened today?">${esc(j?.content||'')}</textarea></form></div><div class="sh-f"><button class="btn go" form="shForm">Save</button></div>`,{focus:'textarea'})},
-  async doc(el){const x=D().docs.find(d=>d.id===el.dataset.id),w=window.open('','_blank');const{data}=await DB.storage.from('wtn-docs').createSignedUrl(x.path,3600);if(data?.signedUrl){w?w.location=data.signedUrl:location.href=data.signedUrl}else{w?.close();toast('Couldn’t open that file',{err:true})}},
+  async doc(el){if(!SIGNAL)return toast('Files need a connection to open',{err:true});const x=D().docs.find(d=>d.id===el.dataset.id),w=window.open('','_blank');const{data}=await DB.storage.from('wtn-docs').createSignedUrl(x.path,3600);if(data?.signedUrl){w?w.location=data.signedUrl:location.href=data.signedUrl}else{w?.close();toast('Couldn’t open that file',{err:true})}},
   docDel(el){const x=D().docs.find(d=>d.id===el.dataset.id);ask('Delete this file?',esc(x.name),'Delete','Cancel',async()=>{const{error}=await DB.from('wtn_trip_docs').delete().eq('id',x.id);if(error)return oops('Couldn’t delete',error);DB.storage.from('wtn-docs').remove([x.path]);await pull(R.trip,['docs']);render();toast('File deleted')})},
   kick(el){const id=el.dataset.id,t=T();ask(`Remove ${esc(nameOf(t,D(),id))}?`,'They won’t be able to see this trip any more. The invite link changes too, so the old one can’t let them back in.','Remove','Cancel',async()=>{const{error}=await DB.from('wtn_trip_members').delete().eq('trip_id',t.id).eq('user_id',id);if(error)return oops('Couldn’t remove them',error);
     if(t.invite_token){const invite_token=crypto.randomUUID(),r=await DB.from('wtn_trips').update({invite_token}).eq('id',t.id);if(r.error)oops('They’re off the trip, but the invite link didn’t change. Make a new one here',r.error);else t.invite_token=invite_token}
@@ -3242,7 +3332,7 @@ const ACT={
     const{error}=await DB.from('wtn_access_requests').update({status:ok?'approved':'rejected',reviewed_at:new Date().toISOString()}).eq('id',r.id);if(error)return oops('Couldn’t save',error);
     REQUESTS=REQUESTS.filter(x=>x!==r);toast(ok?'Approved':'Declined');REQUESTS.length?requestSheet():closeSheet(true);softRender()},
   hubHome(){tell('home')},
-  signOut(){const n=outbox().length;const out=async()=>{READY=false;try{await DB.auth.signOut({scope:'local'})}catch{}wipe();location.replace(HOME)};n?ask('Sign out?',`${plural(n,'change')} made offline ${n===1?'hasn’t':'haven’t'} been sent yet and will be lost.`,'Sign out anyway','Stay',out):out()},
+  signOut(){const n=SIGNAL?0:outbox().length;const out=async()=>{await leave();location.replace(HOME)};n?ask('Sign out?',`${plural(n,'change')} made offline ${n===1?'hasn’t':'haven’t'} been sent yet and will be lost.`,'Sign out anyway','Stay',out):out()},
   // Google refuses to open inside another page, so Mainframe takes the whole window there and TO_HUB brings it back
   async google(){
     const{data,error}=await DB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+HOME,skipBrowserRedirect:IN_HUB}});
@@ -3251,6 +3341,7 @@ const ACT={
   },
   usePw(){$('#pw').hidden=false;$('[data-act="usePw"]').hidden=true;$('#f_user').focus()},
   reload:()=>location.reload(),
+  again:()=>{const id=R.trip;delete TD[id];render();enter(id)},
 };
 async function setTrip(o,msg='Saved'){const t=T(),{error}=await DB.from('wtn_trips').update(o).eq('id',t.id);if(error)return oops('Couldn’t save',error);Object.assign(t,o);render();toast(msg)}
 const CHANGE={
@@ -3271,6 +3362,18 @@ function moveSheet(x,st){ // st: also set where it stands
   if(!x)return;const t=T(),n={},ds=days(t);items(t,fill(D())).forEach(i=>n[i.date]=(n[i.date]||0)+1);
   openSheet(`${shHead(`${x.date?'Move':'Pick a day for'} ${esc(x.title)}`)}<div class="sh-b">${ds.length?ds.map((v,i)=>`<button class="trow" data-act="moveTo" data-id="${x.id}" data-day="${v}"${st?` data-st="${st}"`:''}><span class="dn">${+v.slice(8)}</span><span class="tx"><b>${fD(v,{weekday:'long'})}</b><small>${[`Day ${i+1}`,n[v]?plural(n[v],'plan'):'wide open'].join(' · ')}</small></span>${x.date===v?ic('check'):''}</button>`).join(''):`<p class="mut" style="margin-bottom:.875rem">This trip has no dates yet. Set them and you can plan day by day.</p><button class="btn go wide" data-act="editTrip">Set the dates</button>`}${x.date?`<button class="trow" data-act="moveTo" data-id="${x.id}" data-day=""><span class="dn">${ic('idea')}</span><span class="tx"><b>Ideas</b><small>Take it off the calendar</small></span></button>`:''}</div>`);
 }
+/* The app opens from the copy on this device, and sw.js looks for a newer one meanwhile. When there is
+   one it's put in place quietly: straight away if nobody has touched anything yet, else the next time
+   they come back to the app. */
+const BUILD=$('meta[name=build]')?.content;
+let NEWER=false,TOUCHED=false;
+for(const e of['pointerdown','keydown'])addEventListener(e,()=>{TOUCHED=true},{capture:true,passive:true});
+function swap(){
+  if(!NEWER||TOUCHED||busy())return;
+  try{if(Date.now()-sessionStorage.getItem('wtn4-swap')<60000)return;sessionStorage.setItem('wtn4-swap',Date.now())}catch{return} // never round and round
+  location.reload();
+}
+document.addEventListener('error',e=>{const i=e.target;if(!i.matches?.('img.ava'))return;const s=document.createElement('span');s.className='ava';s.textContent=i.dataset.l||'';i.replaceWith(s)},true); // a photo that can't load
 let ADMIN=false; // came in through /admin
 function requestSheet(){openSheet(`${shHead('Waiting for access')}<div class="sh-b"><div class="rows">${REQUESTS.map(r=>`<div style="padding:.875rem 0"><div class="row" style="padding:0">${ava(r.wtn_profiles)}<span class="tx"><b>${esc(r.wtn_profiles?.name||'Someone')}</b><small>${esc(r.wtn_profiles?.email)}</small></span></div>${r.message?`<p class="note" style="margin:.5rem 0">${esc(r.message)}</p>`:''}<div class="head-r" style="margin-top:.5rem"><button class="btn go" data-act="approve" data-v="1" data-id="${r.id}">Approve</button><button class="btn bare" data-act="approve" data-v="0" data-id="${r.id}">Decline</button></div></div>`).join('')}</div></div>`)}
 
@@ -3402,7 +3505,19 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>applyThe
 matchMedia('(min-width:1024px)').addEventListener('change',()=>{if(READY)softRender()}); // a turned tablet swaps the bar for the sidebar
 const tint=()=>{const m=$('meta[name=theme-color]');m.content=getComputedStyle(document.body).backgroundColor};
 // Whoever has this device next shouldn't find a trip on it, not even one kept by the versions there used to be
-function wipe(){try{Object.keys(localStorage).filter(k=>/^wtn(-cache-|-outbox$|[234]-(td-|trips|me|outbox|features|last))/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}}
+function wipe(mine){ // mine: keep what they changed and never sent, for when they sign in again
+  Object.values(keepT).forEach(clearTimeout);FULL.length=mine?FULL.length:0;
+  try{
+    Object.keys(localStorage).filter(k=>/^wtn(-cache-|-outbox$|[234]-(td-|trips|me|outbox|features|last|wx|kept))/.test(k)&&!(mine&&/^wtn4-(me|outbox)$/.test(k))).forEach(k=>localStorage.removeItem(k));
+    localStorage.removeItem(GEO_KEY);caches?.delete('wtn-tiles'); // the places they looked up, and the maps of them
+  }catch{}
+}
+// Sign out, whether or not the server can be told. all: on every device
+async function leave(all){
+  if(SIGNAL)await Promise.race([flushOutbox(),new Promise(r=>setTimeout(r,4000))]);READY=false;
+  await Promise.race([DB.auth.signOut({scope:all?'global':'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
+  wipe();LS.del(TOKEN);
+}
 function gate(h,p,html){
   READY=false;document.body.className='out';['#bar','#side','#dock'].forEach(s=>$(s).innerHTML='');$('#view').className='gone';
   $('#view').innerHTML=`<div class="gate"><div><p class="logo">Where<i>To</i>Next</p>${h==='WhereToNext'?'':`<h1>${h}</h1>`}<p>${p}</p>${html}</div></div>`;
@@ -3431,19 +3546,21 @@ function adopt(uid){
 // Show what's on this device straight away, then catch up with the server
 function fromDevice(uid){
   const me=LS.get('wtn4-me');if(!me||(uid&&me.id!==uid)||!me.approved)return false;
-  ME=me;TRIPS=LS.get('wtn4-trips',[]);S=LS.get('wtn4-features',{});READY=true;route();return true;
+  ME=me;TRIPS=LS.get('wtn4-trips',[]);ontop('',1/0);S=LS.get('wtn4-features',{});READY=true;route();syncPill();return true;
 }
-async function afterSignIn(user){
-  const had=LS.get('wtn4-me');if(had&&had.id!==user.id)wipe(); // a different person on this device
+let USER=null,STARTING=null;
+const afterSignIn=user=>STARTING||=start(user).finally(()=>STARTING=null);
+async function start(user){
+  USER=user;
+  const had=LS.get('wtn4-me');if(had&&had.id!==user.id){wipe();READY=false;ME=null;TRIPS=[];TD={}} // a different person on this device
   adopt(user.id);
-  const warm=fromDevice(user.id);
+  const warm=READY&&ME?.id===user.id||fromDevice(user.id);
   if(!warm)gate('WhereToNext','Getting your trips…','<div class="spin"></div>');
-  // Asked for alongside the profile, not after it. Unsent changes go up first, though.
-  const early=warm&&!outbox().length?loadTrips():null,known=JSON.stringify(S);
+  const known=JSON.stringify(S),early=loadTrips(user.id),news=detect(); // asked for alongside the profile, not after it
   let me=null,err=null;
   for(let i=0;i<5&&!me;i++){ // a brand-new account's profile can take a moment to appear
     const r=await DB.from('wtn_profiles').select('*').eq('id',user.id).maybeSingle();me=r.data;err=r.error;
-    if(r.error&&r.status===0&&warm){SIGNAL=false;syncPill();return}
+    if(r.error&&down(r.status)&&warm)return; // refresh() starts again from here once there's an answer
     if(!me)await new Promise(r=>setTimeout(r,800));
   }
   if(!me)return warm?null:gate('Can’t load your trips',err?'The server isn’t answering. Check your connection and try again.':'Your account isn’t ready yet.',`<button class="btn go wide" data-act="reload">Try again</button>${outBtn}`);
@@ -3452,18 +3569,17 @@ async function afterSignIn(user){
     const r=await DB.from('wtn_access_requests').select('id').eq('user_id',me.id).limit(1);if(r.data?.length)return waiting();
     return gate(`Hi ${esc(nick(me))}`,'WhereToNext is invite-only. Send a note and you’ll be let in.',`<form data-submit="request"><div class="f"><label for="f_msg">Who are you travelling with? (optional)</label><textarea id="f_msg" name="msg"></textarea></div><button class="btn go wide">Ask for access</button></form>${outBtn}`);
   }
-  const owed=outbox().length;
-  await Promise.all([detect(),owed?0:early||loadTrips()]);
-  if(owed){await flushOutbox();if(!outbox().length)await loadTrips()}
+  flushOutbox();
+  const[,ok]=await Promise.all([news,early]);if(!ok&&warm)return;
   READY=FRESH=true;await joinInvite();
   if(!warm)route();
   else{
-    // The open trip was fetched on arrival. Again only if that failed, changes went up since, or a new feature was found
+    // The open trip was fetched on arrival. Again only if that failed, or a new feature was found
     if(!R.trip||!trip(R.trip))route();
-    else if(owed||JSON.stringify(S)!==known||!await ENTERED){CH_ID=null;await enter(R.trip)}
+    else if(JSON.stringify(S)!==known||!await ENTERED){CH_ID=null;await(ENTERED=enter(R.trip))}
     softRender();
   }
-  await loadRequests();softRender();syncPill();
+  await loadRequests();if(ok)prune();softRender();syncPill();setTimeout(keepAll,400);
   if(ADMIN){ADMIN=false;REQUESTS.length?requestSheet():toast('No one is waiting for access')}
 }
 async function joinInvite(){
@@ -3586,7 +3702,7 @@ if(IN_HUB){
       if(!data.session)await DB.auth.setSession({access_token:m.access_token,refresh_token:m.refresh_token});
       tell('took');
     }
-    else if(m.hub==='out'){READY=false;try{await DB.auth.signOut({scope:m.all===true?'global':'local'})}catch{}wipe();tell('gone')}
+    else if(m.hub==='out'){await leave(m.all===true);if(ME){ME=null;TRIPS=[];TD={};signIn()}tell('gone')}
   });
 }
 
@@ -3596,22 +3712,22 @@ if(IN_HUB){
   if(inv)LS.put('wtn4-invite',inv); // must survive the round trip to Google
   ADMIN=q.has('requests');
   if(q.get('invite')||q.get('share')||ADMIN)q.get('share')?location.replace('/v1?share='+encodeURIComponent(q.get('share'))):history.replaceState({},'',HOME+location.hash);
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-  gate('WhereToNext','','<div class="spin"></div>');
+  navigator.serviceWorker?.register('/sw.js').catch(()=>{});
+  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.build&&e.data.build!==BUILD){NEWER=true;swap()}});
+  const who=!TO_HUB&&LS.get(TOKEN)?.user?.id;
+  if(!who||!fromDevice(who))gate('WhereToNext','','<div class="spin"></div>'); // signed in here before: open what's on the device, and catch up after
   const slow=setTimeout(()=>{if(!READY&&!ME)gate('Taking a while','The server is slow to answer. If this keeps happening, the database may be paused.','<button class="btn go wide" data-act="reload">Try again</button>')},15000);
   let on=false;
   // Never await Supabase inside this callback: it holds the auth lock and would deadlock
   DB.auth.onAuthStateChange((ev,s)=>{
     clearTimeout(slow);
     if(TO_HUB)return location.replace(HUB+'/trips');
-    if(ev==='SIGNED_OUT'){on=false;ME=null;TRIPS=[];TD={};return signIn()}
-    if(on)return;
-    if(s&&(ev==='INITIAL_SESSION'||ev==='SIGNED_IN')){on=true;setTimeout(()=>afterSignIn(s.user),0)}
-    else if(ev==='INITIAL_SESSION'){
-      // signed in before, but no signal to renew the session: work from the saved copy
-      if(!navigator.onLine&&LS.raw(`sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`)&&fromDevice()){SIGNAL=false;syncPill();addEventListener('online',()=>location.reload(),{once:true})}
-      else signIn();
-    }
+    if(ev==='SIGNED_OUT'){on=false;ME=USER=null;FRESH=false;TRIPS=[];TD={};wipe(true);return signIn()}
+    if(on||!/^(INITIAL_SESSION|SIGNED_IN|TOKEN_REFRESHED)$/.test(ev))return;
+    if(s){on=true;setTimeout(()=>afterSignIn(s.user),0)}
+    else if(!LS.raw(TOKEN))signIn();
+    // Signed in, but nobody answered when the session had to be renewed. That's no reason to ask for a password.
+    else if(!READY)gate('No connection','You’re signed in, but this device can’t reach your trips. Check your connection and try again.','<button class="btn go wide" data-act="reload">Try again</button>');
   });
 })();
 </script>

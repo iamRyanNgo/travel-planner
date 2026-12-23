@@ -93,8 +93,8 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   sideways; `data-drag` items inside still win.
 - Schema flags live in `S` (see `FEATURES`), a trip's data in `TD[id]`, screens in `V`, and
   anything slow that fills in after a render in `AFTER`.
-- Offline works by checking `status === 0`: supabase-js *resolves* with an error on a dead
-  connection, it never throws. It also retries failed reads for 7 seconds.
+- **The app never waits for the network**, by request ("quick, seamless"). See "Offline and speed" below
+  before touching start-up, loading or saving.
 - Everything has a **status**, worked out by `statusOf()` and never stored: no day = Idea, a day
   but not `confirmed` = To confirm, `confirmed` = Confirmed. Flights and stays are never
   ideas. Moving something to Ideas clears its `date`.
@@ -347,10 +347,38 @@ route. Slow extras (weather, hospitals, durations) are fired *after* the synchro
 and fill in placeholder elements — always find the element again after an `await`, because the
 person may have moved on. `softRender()` skips when someone is typing or dragging.
 
+### Offline and speed
+
+Before December 2026 a flight mode phone took 25 seconds to open, or landed on the sign-in page, and a
+save took as long as two requests. Now nothing on screen waits for an answer:
+
+- **Start-up:** `boot()` draws from the device (`fromDevice()`) before Supabase has even looked at the
+  session, then `start()` catches up. A session that can't be renewed is *no signal*, not signed out:
+  only `SIGNED_OUT`, or no token at all, shows the sign-in page.
+- **The page itself** comes from `sw.js`, always from the device first. It looks for a newer one meanwhile
+  and tells the page its `BUILD` (a hash in `<meta name="build">`; `build` must change whenever the page
+  does, or nobody gets it). `swap()` reloads quietly if nobody has touched anything, else the next time
+  they come back. Bump `CACHE` in `sw.js` when `PARTS` changes. Any new file the app needs offline goes in `PARTS`.
+- **`net()`** is the one road to Supabase. It gives up after 12 seconds, sets `SIGNAL`, and refuses to ask
+  without a session: supabase-js falls back to the public key then, the policies answer "nothing", and that
+  would replace a good copy with an empty trip. `SIGNAL` is the truth; `navigator.onLine` only knows about the Wi-Fi.
+- **Saving:** `DB.from(t).insert/update/upsert/delete` on `wtn_trips` and the tables in `LOCAL` goes to a queue on
+  the device, onto the screen (`applyLocal()`), and only then to the server, in order. So don't `await` one to
+  show it. If the server refuses, the change is taken back. Ids are made here, so a retry whose first
+  answer was lost is recognized (23505) and never doubled.
+- **Tables not in `LOCAL` go straight to the server and must be awaited**: `wtn_travelers`, because the queue is
+  kept on the device and passports never are, and `wtn_trip_members`, because "Removed" has to be true.
+- **Loading:** whatever `pull()` or `loadTrips()` brings, `ontop()` puts changes still on their way back on top.
+  A trip that has never arrived has `away` and shows "Not on this device yet", never an empty trip.
+- `keepAll()` keeps every trip on the device, soonest first, at most every ten minutes. `prune()` drops the
+  copies of trips the person is no longer on. `wipe()` clears all of it at sign-out, map tiles too.
+- Map tiles are kept once looked at (`wtn-tiles`), never fetched ahead: that's OpenStreetMap's rule.
+- Files in Documents still need a connection.
+
 ### Saving
 
-After a write, refetch only what changed with `pull(tripId, ['events'])` and `render()`. Don't
-reload the whole trip.
+After a write to one of the tables that isn't in `LOCAL`, refetch only what changed with
+`pull(tripId, ['members'])` and `render()`. Don't reload the whole trip.
 
 A Supabase query is only sent once it is awaited or given a `.then()`. A bare
 `DB.from(...).update(...)` line does nothing and says nothing.
@@ -401,8 +429,8 @@ Conventions that have held throughout:
 
 - **Deploy every change** unless told otherwise; the user tests on the live site.
 - **Don't open pull requests** unless asked.
-- After deploying, tell the user to **hard-refresh** — the service worker can
-  hold the previous build for one load.
+- After deploying, a device opens on the version it has and swaps to the new one by itself a moment
+  later. If the user doesn't see a change, ask them to close the app and open it again.
 - When a change needs a migration, **say so prominently** and name the file.
   Migrations are run by the user, by hand, and are easy to forget.
 - Comments in this codebase explain *why*, not *what*. Match that. Several
