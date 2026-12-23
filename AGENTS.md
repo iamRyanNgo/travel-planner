@@ -170,6 +170,9 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   as they're found; the first version waited for all of them, which looked like a map that didn't
   load. `askMap()` gives a service five seconds and leaves it alone for a minute after three failures.
   Don't trust `navigator.onLine` for this. `MAP.held` means someone moved the map: don't move it back.
+- **Every place keeps its own pin; never group them**, by request ("so you can see where things are").
+  On trips with several cities, `cities()` puts a button per city over the map (`#mapGo`) that goes
+  there. Pressing Everything, or a day, brings the whole view back.
 - `whoPaid()` in Budget says where you stand in a sentence, then draws it: solid is a
   person's own share, lighter is paid for others, hollow is still owed.
 - **Sizes are in rem, and 1rem grows with the monitor**: 16px on phones and laptops, 18 to
