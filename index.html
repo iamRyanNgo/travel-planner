@@ -1542,6 +1542,7 @@ const LOAD={
   votes:id=>S.talk?DB.from('wtn_votes').select('*').eq('trip_id',id):null,
 };
 // Fetch some or all of a trip. A part that fails keeps its last good copy.
+const PLANNED=['events','flights','stays'],PULLED={},KEPT={}; // when the server last gave us these for a trip, and when our copy last changed
 async function pull(id,keys=Object.keys(LOAD)){
   const base=TD[id]||(TD[id]=LS.get('wtn4-td-'+id)||{});
   const own=!base.owner&&trip(id)?DB.from('wtn_profiles').select('id,name,email,picture').eq('id',trip(id).owner_id).maybeSingle():null;
@@ -1553,11 +1554,12 @@ async function pull(id,keys=Object.keys(LOAD)){
   }
   if(own){const r=await own;if(r.data)base.owner=r.data}
   if(ok||keys.length>3)SIGNAL=ok;
+  if(ok&&(PULLED[id]||PLANNED.every(k=>keys.includes(k))))PULLED[id]=Date.now();
   base.loaded=true;keep(id);return ok;
 }
 // Passport data must never be written to the device
 let keepT={};
-function keep(id){clearTimeout(keepT[id]);keepT[id]=setTimeout(()=>{if(TD[id])LS.set('wtn4-td-'+id,{...TD[id],travelers:[]})},250)}
+function keep(id){KEPT[id]=Date.now();planSoon();clearTimeout(keepT[id]);keepT[id]=setTimeout(()=>{if(TD[id])LS.set('wtn4-td-'+id,{...TD[id],travelers:[]})},250)}
 
 /* ── Live updates from other people on the trip ── */
 let CH=null,CH_ID=null,DIRTY=new Set(),rtT;
@@ -1583,7 +1585,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(STALE&&!busy())softR
 async function refresh(){
   if(!READY||outbox().length)return; // unsent changes: the server's copy is older than ours
   await loadTrips();if(R.trip&&trip(R.trip))await pull(R.trip);
-  syncPill();softRender();
+  syncPill();softRender();readPlans();
 }
 let HID=0;
 document.addEventListener('visibilitychange',()=>{
@@ -3009,7 +3011,7 @@ function gate(h,p,html){
   $('#view').innerHTML=`<div class="gate"><div><p class="logo">Where<i>To</i>Next</p>${h==='WhereToNext'?'':`<h1>${h}</h1>`}<p>${p}</p>${html}</div></div>`;
 }
 function signIn(){
-  SENT='';tell('trips',{list:[]}); // Mainframe shouldn't go on showing them
+  SENT=PLAN_SENT='';ALL={};ALL_AT=0;clearTimeout(PLAN_T);tell('plans',{list:[],sure:false});tell('trips',{list:[]}); // Mainframe shouldn't go on showing them
   const inv=LS.raw('wtn4-invite');
   gate('WhereToNext',inv?'You’ve been invited on a trip. Sign in to see it.':'Every plan, booking and ticket for your trip, in one calm place.',`<button class="btn wide goog" data-act="google"><svg width="19" height="19" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Continue with Google</button><button class="btn wide bare" data-act="usePw">Use a username instead</button>
   <form id="pw" data-submit="password" hidden style="margin-top:.875rem"><div class="f"><label for="f_user">Username</label><input id="f_user" name="user" autocomplete="username" autocapitalize="none" spellcheck="false"></div><div class="f"><label for="f_pass">Password</label><input id="f_pass" name="pass" type="password" autocomplete="current-password"><p class="err" hidden></p></div><button class="btn go wide">Sign in</button></form>`);
@@ -3081,6 +3083,90 @@ function tellTrips(){
   if(!IN_HUB||!ME)return;
   const list=TRIPS.map(t=>({id:t.id,name:t.name,emoji:t.emoji||'',start:t.start_date||'',end:t.end_date||t.start_date||''})),s=JSON.stringify(list);
   if(s!==SENT){SENT=s;tell('trips',{list})}
+  planSoon();
+}
+/* What's booked and planned on every trip, for Mainframe's calendar, and from there for Google's if
+   the person wants that. Mainframe is told what, when and where, never a price, a confirmation
+   number or a note.
+   Times are the ones on the ticket. With them goes the time zone of the place, so Google puts
+   10 AM in Seoul at 10 AM in Seoul. A place we can't be sure of goes without one, and Mainframe
+   then only says the time in words: no time is better than a wrong one. */
+let ALL={},ALL_AT=0,PLAN_SENT='',PLAN_T,READING=false;
+const planSoon=(ms=1200)=>{if(!IN_HUB)return;clearTimeout(PLAN_T);PLAN_T=setTimeout(tellPlans,ms)};
+async function readPlans(){ // only the open trip is loaded otherwise
+  if(!IN_HUB||!ME||READING)return;
+  if(WRITING)return planSoon(); // or we'd read the old one
+  READING=true;const from=Date.now(),ids=TRIPS.map(t=>t.id),all=Object.fromEntries(ids.map(id=>[id,{events:[],flights:[],stays:[]}]));
+  const got=!ids.length?[true]:await Promise.all(['event','flight','stay'].map(async kind=>{
+    const[tb,key]=TBL[kind];
+    for(let i=0;;i+=1000){
+      const r=await DB.from(tb).select('*').in('trip_id',ids).order('id').range(i,i+999);if(r.error)return false;
+      r.data.forEach(x=>all[x.trip_id]?.[key].push(x));if(r.data.length<1000)return true;
+    }
+  }));
+  READING=false;if(!got.every(Boolean))return clearTimeout(PLAN_T),PLAN_T=setTimeout(readPlans,60000); // no signal: again in a minute
+  ALL=all;ALL_AT=from;planSoon(50);
+}
+setInterval(()=>{if(READY&&!document.hidden)readPlans()},3e5);
+// Airport codes are looked up here and nowhere else: a search for "CJU" may well find something in another country
+const AIR=Object.fromEntries(Object.entries({
+  'America/New_York':'ATL BDL BOS BUF BWI CHS CLE CLT CMH CVG DCA DTW EWR EYW FLL GSO GSP HPN IAD IND ISP JAX JFK LGA MCO MHT MIA MYR ORF ORH PBI PHL PIT PVD PWM RDU RIC ROC RSW SAV SDF SFB SRQ SWF SYR TPA TYS ACK MVY BTV ALB','America/Chicago':'AUS BHM BNA DAL DFW DSM HOU HSV IAH ICT JAN LIT MCI MDW MEM MKE MOB MSN MSP MSY OKC OMA ORD PNS SAT SGF STL TUL VPS XNA','America/Denver':'ABQ ASE BIL BOI BZN COS DEN EGE ELP GPI HDN JAC MSO SLC','America/Phoenix':'PHX TUS AZA FLG','America/Los_Angeles':'BUR FAT GEG LAS LAX LGB MRY OAK ONT PDX PSP RNO SAN SBA SEA SFO SJC SMF SNA','America/Anchorage':'ANC FAI JNU','Pacific/Honolulu':'HNL ITO KOA LIH OGG',
+  'America/Toronto':'YOW YTZ YUL YYZ','America/Vancouver':'YVR YYJ YLW','America/Edmonton':'YEG YYC','America/Winnipeg':'YWG','America/Halifax':'YHZ','America/Mexico_City':'GDL MEX NLU','America/Cancun':'CUN CZM TQO','America/Mazatlan':'SJD','America/Puerto_Rico':'SJU','America/Jamaica':'KIN MBJ','America/Nassau':'NAS','America/Aruba':'AUA','America/Curacao':'CUR','America/Santo_Domingo':'PUJ SDQ','Atlantic/Bermuda':'BDA','America/Costa_Rica':'LIR SJO','America/Panama':'PTY','America/Bogota':'BOG CTG MDE','America/Lima':'CUZ LIM','America/Santiago':'SCL','America/Argentina/Buenos_Aires':'AEP EZE','America/Sao_Paulo':'CGH GIG GRU SDU','Pacific/Galapagos':'GPS',
+  'Europe/London':'BHX BRS EDI GLA LCY LGW LHR LTN MAN STN','Europe/Dublin':'DUB ORK SNN','Atlantic/Reykjavik':'KEF RKV','Europe/Paris':'BOD CDG LYS MRS NCE ORY TLS','Europe/Amsterdam':'AMS EIN','Europe/Brussels':'BRU CRL','Europe/Berlin':'BER CGN DUS FRA HAM MUC STR','Europe/Zurich':'BSL GVA ZRH','Europe/Vienna':'SZG VIE','Europe/Rome':'BGY BLQ BRI CAG CTA FCO FLR LIN MXP NAP OLB PMO PSA VCE VRN','Europe/Madrid':'AGP ALC BCN BIO IBZ MAD MAH PMI SVQ VLC','Atlantic/Canary':'ACE FUE LPA TFN TFS','Europe/Lisbon':'FAO LIS OPO','Atlantic/Madeira':'FNC','Atlantic/Azores':'PDL','Europe/Copenhagen':'BLL CPH','Europe/Oslo':'BGO OSL TOS TRD','Europe/Stockholm':'ARN GOT','Europe/Helsinki':'HEL RVN','Europe/Athens':'ATH CFU CHQ HER JMK JTR RHO SKG','Europe/Zagreb':'DBV SPU ZAG','Europe/Prague':'PRG','Europe/Budapest':'BUD','Europe/Warsaw':'KRK WAW','Europe/Istanbul':'AYT IST SAW','Europe/Malta':'MLA',
+  'Asia/Seoul':'CJJ CJU GMP ICN KUV PUS RSU TAE USN YNY','Asia/Tokyo':'CTS FUK HIJ HND ISG ITM KIX KMJ KOJ NGO NGS NRT OKA SDJ UKB','Asia/Ho_Chi_Minh':'BMV CXR DAD DLI HAN HPH HUI PQC SGN UIH VCA VDO VII','Asia/Bangkok':'BKK CEI CNX DMK HKT KBV USM UTP','Asia/Phnom_Penh':'PNH REP SAI KTI','Asia/Vientiane':'LPQ VTE','Asia/Singapore':'SIN','Asia/Kuala_Lumpur':'KUL LGK PEN','Asia/Jakarta':'CGK JOG SUB','Asia/Makassar':'DPS LOP','Asia/Manila':'CEB CRK MNL MPH PPS','Asia/Hong_Kong':'HKG','Asia/Macau':'MFM','Asia/Taipei':'KHH TPE TSA','Asia/Shanghai':'CAN CTU HGH PEK PKX PVG SHA SZX XIY','Asia/Kolkata':'BLR BOM COK DEL GOI HYD JAI MAA','Asia/Colombo':'CMB','Asia/Kathmandu':'KTM','Indian/Maldives':'MLE','Asia/Dubai':'AUH DWC DXB','Asia/Qatar':'DOH','Asia/Jerusalem':'TLV','Asia/Amman':'AMM',
+  'Africa/Cairo':'CAI HRG LXR SSH','Africa/Casablanca':'CMN FEZ RAK','Africa/Johannesburg':'CPT DUR JNB','Africa/Nairobi':'NBO','Africa/Dar_es_Salaam':'JRO ZNZ','Indian/Mauritius':'MRU',
+  'Australia/Sydney':'CBR SYD','Australia/Melbourne':'AVV MEL','Australia/Brisbane':'BNE CNS HTI OOL','Australia/Adelaide':'ADL','Australia/Perth':'PER','Australia/Hobart':'HBA','Pacific/Auckland':'AKL CHC WLG ZQN','Pacific/Fiji':'NAN','Pacific/Tahiti':'BOB PPT','Pacific/Guam':'GUM'
+}).flatMap(([z,l])=>l.split(' ').map(c=>[c,z])));
+// The time zone of a city: its name, null when there's no telling, undefined when nobody answered
+const ZONES={};
+const zoneFor=place=>ZONES[place]||=(async()=>{
+  const air=(/^[A-Z]{3}$/.exec(place)||/\(([A-Z]{3})\)/.exec(place)||[]).pop();if(air)return AIR[air]||null;
+  const key='zone|'+place,c=geoCache();if(c[key])return c[key];
+  const g=await geocodePlace(place);if(!g)return'placeG|'+place in geoCache()?null:undefined;
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&timezone=auto&forecast_days=1`);if(!r.ok)return;
+    const z=(await r.json())?.timezone;if(typeof z!=='string'||!z.includes('/'))return null;
+    geoCacheSet(key,z);return z;
+  }catch{}
+})().then(z=>{if(z===undefined)delete ZONES[place];return z});
+async function everyPlan(){
+  const out=[];let sure=true;
+  const zone=async q=>{if(!q)return'';const z=await zoneFor(q);if(z===undefined)sure=false;return z||''};
+  const at=(d,t)=>d+(/^\d{2}:\d{2}/.test(t||'')?'T'+hm(t):''),said=(...x)=>x.filter(Boolean).join(', ');
+  for(const t of TRIPS){
+    const d=PULLED[t.id]&&TD[t.id]&&KEPT[t.id]>ALL_AT?fill(TD[t.id]):ALL[t.id]; // whichever is newer
+    if(!d){sure=false;continue}
+    const near=q=>q&&!q.includes(',')&&t.country&&q===t.destination?`${q}, ${t.country}`:q,put=(kind,x,o)=>out.push({id:x.id,trip:t.id,kind,ok:!!x.confirmed,tz:'',tz2:'',to:'',where:'',more:'',...o});
+    for(const f of d.flights)if(f.depart_date){
+      const m=mode(f),to=f.arrive_date||(f.arrive_time?f.depart_date:'');
+      put(MODES[f.mode]?f.mode:'flight',f,{title:`${m.label} ${f.from_airport||'?'} → ${f.to_airport||'?'}`,start:at(f.depart_date,f.depart_time),tz:f.depart_time?await zone(near(f.from_airport)):'',end:to?at(to,f.arrive_time):'',tz2:f.arrive_time?await zone(near(f.to_airport)):'',to:f.to_airport||'',more:said([f.airline,f.flight_num].filter(Boolean).join(' '),f.terminal&&'terminal '+f.terminal,f.seat&&'seat '+f.seat)});
+    }
+    for(const s of d.stays)if(s.check_in)put('stay',s,{title:s.name||'Accommodation',start:at(s.check_in,s.check_in_time),end:at(s.check_out||s.check_in,s.check_out_time),where:s.address||''});
+    let same; // one time zone for the whole trip, or '' when it has several
+    for(const e of d.events)if(e.date&&statusOf('event',e)!=='idea'){
+      let tz='';
+      if(e.time){
+        const q=regionOf(t,e)||placeOf(t,d,e.date);
+        if(q)tz=await zone(near(q));
+        else{if(same===undefined){const zs=new Set;for(const x of dests(t))zs.add(await zone(near(x)));same=zs.size===1?[...zs][0]:''}tz=same}
+      }
+      let end='';if(e.time&&+e.duration>0){const x=new Date(`${e.date}T${hm(e.time)}:00Z`);if(!isNaN(x))end=new Date(+x+e.duration*6e4).toISOString().slice(0,16)}
+      put('plan',e,{title:e.title,start:at(e.date,e.time),end,tz,tz2:tz,where:e.address||e.location||''});
+    }
+  }
+  return{list:out,sure};
+}
+let LISTING=0;
+async function tellPlans(){
+  if(!IN_HUB||!ME||!READY)return;
+  if(WRITING)return planSoon();
+  if(!ALL_AT)return readPlans(); // not before every trip has been read once
+  if(TRIPS.some(t=>!ALL[t.id]))return readPlans();
+  const run=++LISTING,{list,sure}=await everyPlan();if(run!==LISTING||!ME)return;
+  // Until everything here is what the server has, Mainframe may show it but not send it on
+  const ok=sure&&SIGNAL&&!outbox().length&&!WRITING,s=JSON.stringify([ok,list]);
+  if(s!==PLAN_SENT){PLAN_SENT=s;tell('plans',{list,sure:ok})}
+  if(!ok)planSoon(60000);
 }
 if(IN_HUB){
   const el=document.documentElement;

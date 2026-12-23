@@ -68,7 +68,14 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
 - `HUB` is the only address that may frame this site: `frame-ancestors` in `vercel.json`.
   Don't add `X-Frame-Options` back, it would blank the panel.
 - The two pages talk with `tell()` and a message listener that checks both the origin and the
-  sender. This site sends its address, title, theme, and trip **names and dates only**.
+  sender. This site sends its address, title, theme, trip names and dates, and `plans`:
+  flights, stays and plans with a day, for Mainframe's calendar and from there Google's.
+  **What, when and where only** (for a flight also its number, terminal and seat), never a price,
+  a confirmation number, a note or a traveler. Ideas aren't sent.
+- `readPlans()` reads every trip (only the open one is loaded otherwise) and `tellPlans()` sends the
+  list when it changed. `sure` is false until all of it is what the server has; Mainframe then
+  leaves Google alone. Each time goes with the time zone of its place (`zoneFor()`), or without
+  one when that isn't certain. Airport codes are only looked up in the `AIR` list. Add missing ones there.
 - Google refuses to open in a frame, so Mainframe opens it in the whole window and `TO_HUB`
   brings the person back. `confirm()`, `alert()` and notifications don't work in a frame.
 - Signing out means this device only (`scope:'local'`; Supabase's default is every device).
@@ -252,9 +259,14 @@ There is no test suite. Two checks are cheap and expected before you commit:
 node -e '
 const fs=require("fs");const html=fs.readFileSync("index.html","utf8"); // and v1.html if you touched it
 const re=/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;let m,i=0,bad=0;
-while((m=re.exec(html))){i++;try{new Function(m[1]);}catch(e){bad++;console.log("Block #"+i+":",e.message);}}
+while((m=re.exec(html))){i++;try{new Function(m[1]);}catch(e){bad++;console.log("Block #"+i+":",e.message);}
+  const seen=new Set;for(const x of m[1].matchAll(/^(?:async )?function ([\w$]+)/gm)){if(seen.has(x[1])){bad++;console.log("Two functions called",x[1]);}seen.add(x[1]);}}
 console.log("blocks:",i,"errors:",bad);'
 ```
+
+The second half matters: everything shares one scope, and of two functions with the same name
+the last one silently wins. A second `planList()` once turned the whole Plan list into
+"[object Promise]" with no error anywhere (caught before it went out).
 
 ```bash
 # 2. boot it for real — Chromium + Playwright are preinstalled
