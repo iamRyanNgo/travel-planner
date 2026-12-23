@@ -109,6 +109,18 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
 - `tripLine()` opens Overview: a stop per day, solid where the night is confirmed,
   hollow where it isn't, a gap where there's no bed. `nights()` works out the stretches
   (an overnight flight counts as covered) and `towns()` names them.
+- **Until the trip starts, Overview lists what's missing under "Before you go"** (`ready()`): beds,
+  bookings, money, documents, packing. A row opens on what's left and the button that settles it,
+  and turns into a plain link once nothing is. It took the place of Still to confirm, Money and
+  Packing there; those come back with the day view. `UI.rd` remembers which rows are open.
+  - **Paid** is `paid_by` for anything booked and `actual` for an expense (`paidFor()`), not a
+    column of its own. Someone travelling alone gets one switch, "Already paid". Booked and
+    paid are two different things: something can be confirmed and still to pay.
+  - Passports only count when the trip leaves the country the device is set to (`abroad()`), or
+    when someone has already saved one. They're never kept on the device, so before the server
+    has answered the row says nothing rather than "missing".
+  - `due_on` and `todo_by` (v20) say by when and whose job it is. In the last week that person is
+    reminded, or everyone when it's nobody's. They stop showing once the thing is settled.
 - **While a trip is under way, Overview opens on the day**, by request with this
   version's trip line on top and v2's simple list below. `dayView()` draws the line, the
   date, the timeline, a line to type into and where you're sleeping. The line picks the
@@ -116,8 +128,8 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   The rest of Overview follows underneath. Before and after the
   trip it opens on the trip's name as usual. `onDay()` says which day is showing; another
   day is `#/t/<trip>/overview/<day>`. `sosFor()` picks the emergency numbers for the
-  country that day is in. A free cancellation ending today or tomorrow is always in the
-  reminders at the top; later ones wait under Still to confirm.
+  country that day is in. A free cancellation, or a due date, that's today or tomorrow is always in the
+  reminders at the top; later ones wait in the list.
 - Plan opens as a calendar unless the person last picked List (`planAs()`, saved in
   `wtn4-plan`); "to confirm only" always shows a list (`asCal()`). `board()` is the
   calendar: Ideas pinned on the left, plans dragged between days, accommodations as
@@ -164,7 +176,7 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
 | `DESIGN.md` | The visual design system — color tokens, typography, the "liquid glass" treatment, component specs. Read before any visual change. |
 | `MOBILE.md` | The mobile/PWA system — safe areas, bottom nav, gestures, service worker. Written to be portable to other projects. |
 | `supabase/wheretonext.sql` | The base schema: tables, RLS policies, triggers. |
-| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v19. v18 is the security one: run it again after re-running any older file. v19 locks the empty tables an old copy of Mainframe left in this project (`profiles`, `spaces`, `tasks` and so on, without `wtn_`); nothing here uses them. |
+| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v20. v18 is the security one: run it again after re-running any older file. v19 locks the empty tables an old copy of Mainframe left in this project (`profiles`, `spaces`, `tasks` and so on, without `wtn_`); nothing here uses them. |
 | `supabase/seed_*.sql` | One-off data scripts the user runs by hand. |
 
 ---
@@ -221,6 +233,7 @@ degrades gracefully when a migration hasn't been run:
 | `SCHEMA_V13` | `wtn_trips.share_token` | public read-only share links |
 | `SCHEMA_V14` | `wtn_trips.emergency_contacts` | custom emergency contacts |
 | `SCHEMA_V15` | `wtn_stays.cancel_by` | cancellation windows, travel insurance |
+| `S.todo` | `wtn_budget_items.due_on` | due dates and who's on it (v20) |
 
 **If you add a column, add a flag**, detect it in the boot `Promise.all`, and
 gate both the UI and the save path on it. Never assume a column exists.

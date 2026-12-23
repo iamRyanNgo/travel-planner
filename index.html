@@ -750,6 +750,17 @@ body.dragging .band{pointer-events:none}
 @media (max-width:559px){.it{gap:.625rem;padding:.8125rem .875rem}.it .tm{flex-basis:4rem;font-size:.8125rem}.it .tm i{font-size:.78125rem}.slimr{padding:0 .875rem}.slimr svg.i{margin-left:4.625rem}.col .slimr svg.i{margin:0}}
 @media (min-width:1200px){.mny{align-items:start}.mny>.sect{margin-top:0}.mny.two{grid-template-rows:auto 1fr}.mny.two>.who5{grid-column:2;grid-row:1/3}.mny.two>.sect{margin-top:1.125rem}}
 
+/* before you go: a row for each part of the trip, its bar as full as that part is ready */
+.rdy>div:last-child{border-top:1px solid var(--border)}.rdy>div:last-child>*+*{border-top:1px solid var(--border)}
+.rd{display:block;color:inherit;text-decoration:none}details.grp.rd summary,a.rd{padding:.9375rem 0;font-size:1rem}
+.rd .gl{gap:.75rem}.rd .gl svg.i{width:1.25rem;height:1.25rem;flex:none}.rd .gl .chev{width:1rem;height:1rem}.rd .gl b{flex:none}.rd .gl span{flex:1;min-width:0;text-align:right;font-size:.9375rem}
+details.rd .gl span{color:var(--text)}details.rd .bar2{height:.375rem;margin-top:0;border-radius:.1875rem}
+a.rd .gl{margin:0}a.rd .gl .ck2{color:var(--green-t);stroke-width:2.6;width:1rem;height:1rem}a.rd:hover b,details.rd summary:hover b{color:var(--accent)}
+.rd-b{padding:.125rem 0 1.25rem}.rd-b>.more-l{margin-top:.25rem}.rd-b .pick{margin-top:.625rem}
+.rd-m{margin-bottom:1rem}.ov .rd-m .big{font-size:2.25rem}.key .n::before{background:var(--surface2);box-shadow:inset 0 0 0 1.5px var(--hollow)}
+.due-b:not(button){cursor:default}.due-b:not(button):hover b{color:inherit}.due .pa{display:none}
+@media (max-width:559px){.due span.pa{display:inline}.due small.pa{display:block}}
+
 /* phones: the + lives in the bar, and Ideas inside Plan */
 #dock button{display:grid;place-items:center}#dock button span{display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:var(--btn);color:var(--on-btn);transition:transform .1s}#dock button:active span{transform:scale(.95)}#dock button svg.i{width:1.5rem;height:1.5rem;stroke-width:2.3}
 .seg i{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}
@@ -881,7 +892,7 @@ const planAs=()=>LS.get('wtn4-plan','cal');  // the plan as a list or a calendar
 let ME=null,TRIPS=[],TD={},READY=false;
 let R={view:'trips',trip:null};                 // current route
 let S={};                                      // schema features the database has
-const freshUI=()=>({q:'',dest:'all',st:'',empty:false,show:[],bk:'all',mapDay:'all',cur:null,all:false});
+const freshUI=()=>({q:'',dest:'all',st:'',empty:false,show:[],bk:'all',mapDay:'all',cur:null,all:false,rd:{}});
 let UI=freshUI();                              // filters and folds, per trip
 let REQUESTS=[];                               // pending sign-ups; the server only returns these to the admin
 const LS={
@@ -1504,7 +1515,7 @@ function regionOf(t,x){
   return ds.find(d=>{const c=d.split(',')[0].trim().toLowerCase();return c&&hay.includes(c)})||null;
 }
 // Optional columns and tables: a feature stays hidden until its migration has run
-const FEATURES={docs:['wtn_trip_docs','id'],split:['wtn_flights','paid_by'],billSplit:['wtn_budget_items','paid_by'],mode:['wtn_flights','mode'],transport:['wtn_events','transport'],dests:['wtn_trips','destinations'],journal:['wtn_journal','id'],talk:['wtn_comments','id'],ktn:['wtn_travelers','known_traveler_number'],pins:['wtn_events','lat'],stayPins:['wtn_stays','lat'],share:['wtn_trips','share_token'],contacts:['wtn_trips','emergency_contacts'],cancel:['wtn_stays','cancel_by'],insurance:['wtn_trips','insurance']};
+const FEATURES={docs:['wtn_trip_docs','id'],split:['wtn_flights','paid_by'],billSplit:['wtn_budget_items','paid_by'],mode:['wtn_flights','mode'],transport:['wtn_events','transport'],dests:['wtn_trips','destinations'],journal:['wtn_journal','id'],talk:['wtn_comments','id'],ktn:['wtn_travelers','known_traveler_number'],pins:['wtn_events','lat'],stayPins:['wtn_stays','lat'],share:['wtn_trips','share_token'],contacts:['wtn_trips','emergency_contacts'],cancel:['wtn_stays','cancel_by'],todo:['wtn_budget_items','due_on'],insurance:['wtn_trips','insurance']};
 // Migrations only ever add, so a yes is kept and only the no's are asked again.
 // Asking about everything cost a request per feature at every start.
 async function detect(){
@@ -1884,7 +1895,7 @@ function towns(t,d,legs,ds){ // where each stretch is
 const openLegs=(t,ds,legs)=>canEdit(t)?legs.filter(l=>!l.x&&ds[l.a]>=today()):[];
 function bedGap(t,d,skip){ // said in words where the line has no room for it. The day on show says its own.
   const ds=days(t),n=ds.length,i=ds.indexOf(skip),open=n<2?[]:openLegs(t,ds,nights(d,ds)).filter(l=>i<l.a||i>=l.b),gone=open.reduce((a,l)=>a+l.b-l.a,0);
-  return gone?`<button class="nudge tl-gap${n>14?' on':n>9?' mid':''}" data-act="add" data-kind="stay" data-date="${ds[open[0].a]}">${ic('stay')}<span>No bed yet for ${gone===1?fDay(ds[open[0].a]):`${gone} nights, starting ${fDay(ds[open[0].a])}`}</span></button>`:'';
+  return gone?`<button class="nudge tl-gap${n>14?' on':n>9?' mid':''}" data-act="add" data-kind="stay" data-date="${ds[open[0].a]}" data-to="${ds[open[0].b]}">${ic('stay')}<span>No bed yet for ${gone===1?fDay(ds[open[0].a]):`${gone} nights, starting ${fDay(ds[open[0].a])}`}</span></button>`:'';
 }
 // The trip as a line. With a day given, it's also how you pick one, and where a plan can be dropped.
 function tripLine(t,d,day){
@@ -1898,17 +1909,17 @@ function tripLine(t,d,day){
   const line=`<section class="tl${n>14?' long':n>9?' mid':''}" aria-label="The trip, day by day" data-keep="tl${t.id}"><div class="tl-g" style="grid-template-columns:repeat(${n-1},minmax(${min/16}rem,1fr)) 2.25rem">
     ${tw.map(w=>`<b class="tl-p" ${at(w.a,w.b)}><span>${esc(w.p)}</span></b>`).join('')}
     ${legs.map(l=>l.x?`<button class="tl-s" ${at(l.a,l.b)} ${see(l)}><span>${esc(name(l))}</span></button><button class="tl-l${l.x.confirmed?' ok1':''}" ${at(l.a,l.b)} ${see(l)} tabindex="-1" aria-label="${esc(name(l))}, ${plural(l.b-l.a,'night')}, ${l.x.confirmed?'confirmed':'to confirm'}"></button>`
-      :open.includes(l)?`<button class="tl-s none" ${at(l.a,l.b)} data-act="add" data-kind="stay" data-date="${ds[l.a]}">No bed yet<i>Add one</i></button>`:'').join('')}
+      :open.includes(l)?`<button class="tl-s none" ${at(l.a,l.b)} data-act="add" data-kind="stay" data-date="${ds[l.a]}" data-to="${ds[l.b]}">No bed yet<i>Add one</i></button>`:'').join('')}
     ${ds.map((x,i)=>{const r=ride(x),ev=all.filter(y=>y.kind==='event'&&y.date===x&&y.status!=='idea'),c=ev.filter(y=>y.status==='confirmed').length;return`<${cell(x)} ${at(i,i+1)} aria-label="${fLong(x)}: ${ev.length?plural(ev.length,'plan'):'nothing planned'}${r?', travel day':''}"><span class="tl-n">${r?ic(r.i):'<u></u>'}</span><small>${fD(x,{weekday:'short'})}</small><b>${+x.slice(8)}</b><span class="tl-e">${ev.slice(0,5).map((_,k)=>`<i${k<c?' class="ok1"':''}></i>`).join('')}</span></${day?'button':'a'}>`}).join('')}
   </div></section>
   <div class="tl-k"><span class="ok1" aria-hidden="true">Confirmed</span><span aria-hidden="true">To confirm</span>${day&&edit?`<b class="tl-i" data-drop="">${ic('idea')}Ideas</b>`:''}</div>`;
-  return day?`<div class="tl-w">${line}</div>`:line+bedGap(t,d);
+  return day?`<div class="tl-w">${line}</div>`:line; // before the trip, Beds under Before you go says it
 }
 // One thing to settle: what it is, when it's due, and the button that settles it
 function dueRow(x,edit){
   const s=x.x,left=x.kind==='stay'&&s.cancel_by?diffDays(today(),s.cancel_by):-1;
   const when=x.kind==='stay'&&x.date&&s.check_out>s.check_in?`${plural(diffDays(s.check_in,s.check_out),'night')} from ${fDay(x.date)}`:[x.date&&fDay(x.date),x.time&&fTime(x.time)].filter(Boolean).join(', ');
-  return`<div class="due"><button class="due-b" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span class="gi" style="color:var(${tint4(x)})">${ic(x.i)}</span><span class="tx"><b>${esc(x.title)}</b>${when?`<small>${esc(when)}</small>`:''}${left>=0?`<small class="dl">Free to cancel until ${fDay(s.cancel_by)}${left===0?', that’s today':left===1?', that’s tomorrow':left<=14?`, ${left} days left`:''}</small>`:''}</span>${x.cost?`<span class="amt">${money(x.cost,x.cur)}</span>`:''}</button>${edit?`<button class="btn cf" data-act="confirm" data-kind="${x.kind}" data-id="${x.id}" aria-label="Confirm ${esc(x.title)}">Confirm</button>`:''}</div>`;
+  return`<div class="due"><button class="due-b" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span class="gi" style="color:var(${tint4(x)})">${ic(x.i)}</span><span class="tx"><b>${esc(x.title)}</b>${when?`<small>${esc(when)}</small>`:''}${dueNote(s)}${left>=0?`<small${left<=14?' class="dl"':''}>Free to cancel until ${fDay(s.cancel_by)}${left===0?', that’s today':left===1?', that’s tomorrow':left<=14?`, ${left} days left`:''}</small>`:''}</span>${x.cost?`<span class="amt">${money(x.cost,x.cur)}</span>`:''}</button>${edit?`<button class="btn cf" data-act="confirm" data-kind="${x.kind}" data-id="${x.id}" aria-label="Confirm ${esc(x.title)}">Confirm</button>`:''}</div>`;
 }
 /* While the trip is on, Overview opens on the day itself: what's next, where to sleep,
    who to call. The trip's line runs along the top, and a tap on it shows another day. */
@@ -1934,10 +1945,75 @@ function dayView(t,d,day,all,edit,time){
     body:`<section class="a-day" aria-label="${fLong(day)}">${list||`<p class="mut">${isNow?'Wide open. Nothing planned today.':'Wide open. Nothing planned yet.'}</p>`}
       ${edit?`<form class="quick line" data-submit="quick" data-kind="plan" data-date="${day}">${ic('plus')}<div class="ql"><input name="q" placeholder="Add a plan, like Dinner 8pm" aria-label="Add a plan for ${fLong(day)}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><button class="ib" aria-label="Add">${ic('plus')}</button></div><div class="hint" aria-live="polite"></div></form>`:''}${stay}${bedGap(t,d,day)}</section>`};
 }
+/* Before you go: until the trip starts, Overview lists what's still missing, a row for each
+   part of it. A row opens on what's left and the button that settles it. Once nothing is
+   left it becomes a plain line. */
+// Who's on it and by when, for something not settled yet
+function dueNote(x){
+  if(!x.due_on&&!x.todo_by)return'';
+  const n=x.due_on?diffDays(today(),x.due_on):99,who=x.todo_by?nameOf(T(),fill(D()),x.todo_by):'',by=!x.due_on?'':n<0?`was due ${fDay(x.due_on)}`:`due ${n===0?'today':n===1?'tomorrow':fDay(x.due_on)}`;
+  return`<small${n<=7?' class="dl"':''}>${esc(!by?who==='You'?'You’re on it':`${who} is on it`:who?`${who}, ${by}`:by[0].toUpperCase()+by.slice(1))}</small>`;
+}
+// Whether the trip leaves the country, going by the device's region. A passport isn't worth asking about otherwise
+function abroad(t){
+  const key=c=>EMERGENCY_ALIAS[c=c.trim().toLowerCase()]||c;let home='';
+  try{home=key(new Intl.DisplayNames(['en'],{type:'region'}).of(new Intl.Locale(navigator.language).maximize().region))}catch{}
+  return!!home&&[t.country||'',...dests(t).map(x=>x.split(',').pop()).filter(x=>EMERGENCY_ALIAS[x.trim().toLowerCase()])].some(c=>c.trim()&&key(c)!==home);
+}
+// What's wrong with someone's papers, if anything. Many countries want 6 months left on a passport
+function paperTrouble(t,p){
+  const on=s=>fD(s,{month:'short',day:'numeric',year:'numeric'}),end=t.end_date||today(),lim=D12(end);lim.setMonth(lim.getMonth()+6);
+  if(p.passport_expiry&&p.passport_expiry<today())return'passport has expired';
+  if(p.passport_expiry&&D12(p.passport_expiry)<lim)return`passport expires ${on(p.passport_expiry)}, less than 6 months after the trip`;
+  return p.visa_expiry&&p.visa_expiry<end?`visa expires ${on(p.visa_expiry)}, before the trip ends`:'';
+}
+const payRow=(x,all,cur,edit)=>{
+  const it=all.find(y=>y.id===x.id),amt=x.mixed?money(x.raw,x.from):money(x.amt,cur);
+  return`<div class="due pay"><button class="due-b" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span class="gi" style="color:var(${it?tint4(it):'--dim'})">${ic(it?it.i:GROUPS[x.g][0])}</span><span class="tx"><b>${esc(x.name)}</b><small${x.date?'':' class="pa"'}><span class="pa">${amt}${x.date?', ':''}</span>${esc(fDay(x.date))}</small>${dueNote(x.row)}</span><span class="amt">${amt}</span></button>${edit?`<button class="btn cf" data-act="paid" data-kind="${x.kind}" data-id="${x.id}" aria-label="Mark ${esc(x.name)} as paid">Mark paid</button>`:''}</div>`;
+};
+function ready(t,d,all,dec){
+  const edit=canEdit(t),ds=days(t),cur=UI.cur||t.currency||'$',now=today(),rows=[],near=(s,n)=>!!s&&diffDays(now,s)<=n;
+  // say: what's missing, in a few words. n of all: how far along. body: what's left. open: worth showing straight away
+  const put=(k,i,l,say,n,of,body,open,v=k)=>{
+    if(open)UI.rd[k]??=true; // and it stays open while you work through it
+    rows.push({done:n>=of,h:n>=of
+    ?`<a class="grp rd" href="${href(t.id,v)}"><span class="gl">${ic(i)}<b>${l}</b><span>${say}</span>${ic('check','ck2')}</span></a>`
+    :`<details class="grp rd" data-rd="${k}"${UI.rd[k]?' open':''}><summary data-act="fold"><span class="gl">${ic(i)}<b>${l}</b><span>${say}</span>${ic('chev','chev')}</span>${bar(n,0,of)}</summary><div class="rd-b">${body}</div></details>`})};
+  const box=(h,link='')=>`<div class="dues">${h}</div>${link}`,all4=(n,at,l)=>n>4?`<${at} class="more-l">${l}${ic('chev')}</${at.split(' ')[0]}>`:'';
+  if(ds.length>1&&(edit||d.stays.length)){
+    const legs=nights(d,ds),gone=legs.filter(l=>!l.x),n=gone.reduce((a,l)=>a+l.b-l.a,0),tw=towns(t,d,legs,ds),of=ds.length-1;
+    put('beds','stay','Beds',n?n===1?`${fShort(ds[gone[0].a])} missing`:`${n} nights missing`:`All ${plural(of,'night')}`,of-n,of,box(gone.map(l=>{
+      const m=l.b-l.a,at=tw.filter(w=>w.a<l.b&&w.b>l.a).map(w=>w.p);
+      return`<div class="due"><div class="due-b"><span class="gi">${ic('stay')}</span><span class="tx"><b>${m===1?fDay(ds[l.a]):`${fShort(ds[l.a])} to ${fShort(ds[l.b])}`}</b><small>${esc([m===1?'1 night':plural(m,'night'),...at].join(', '))}</small></span></div>${edit?`<button class="btn cf" data-act="add" data-kind="stay" data-date="${ds[l.a]}" data-to="${ds[l.b]}">Add a place</button>`:''}</div>`}).join('')),false,'bookings');
+  }
+  const set=all.filter(x=>x.status==='confirmed').length;
+  if(set+dec.length)put('book','bookings','Bookings',dec.length?`${dec.length} to confirm`:'All confirmed',set,set+dec.length,box(dec.slice(0,4).map(x=>dueRow(x,edit)).join(''),all4(dec.length,'button data-act="decide"',`All ${dec.length}`)),true);
+  const ex=expenses(t,d,cur).filter(x=>!x.idea),ok=ex.filter(x=>!x.mixed),owed=ex.filter(x=>!x.paid).sort((a,b)=>(a.row.due_on||'9').localeCompare(b.row.due_on||'9')||(a.date||'9').localeCompare(b.date||'9'));
+  if(ex.length){
+    const tot=a=>a.reduce((n,x)=>n+x.amt,0),sum=tot(ok),paid=tot(ok.filter(x=>x.paid)),say=ex.length===ok.length?stand(shares(ex),cur):'';
+    put('pay','money','Money',owed.length?sum-paid>=.5?`${money(sum-paid,cur,1)} to pay`:`${plural(owed.length,'thing')} to pay`:`All ${money(sum,cur,1)} paid`,owed.length?Math.min(paid,sum*.99):1,owed.length?sum||1:1,
+      `<div class="rd-m"><p class="big">${money(sum,cur,1)}</p><div class="key"><span>Paid ${money(paid,cur,1)}</span><span class="n">To pay ${money(sum-paid,cur,1)}</span></div>${say?`<p class="say">${say}.</p>`:''}</div>${box(owed.slice(0,4).map(x=>payRow(x,all,cur,edit)).join(''),`<a class="more-l" href="${href(t.id,'budget')}">${owed.length>4?`${owed.length-4} more in Budget`:'Budget'}${ic('chev')}</a>`)}`,owed.some(x=>x.booked&&near(x.row.due_on,7)),'budget'); // one that isn't confirmed yet already shows its date under Bookings
+  }
+  // Passports are the owner's to see. They never come from this device's copy, so until the server has answered there's nothing to say
+  const ps=d.travelers,pass=p=>p.passport_number||p.passport_expiry,far=abroad(t),asks=far||ps.some(p=>pass(p)||paperTrouble(t,p));
+  if(isOwner(t)&&asks){
+    const odd=ps.map(p=>({p,why:paperTrouble(t,p)||(!pass(p)?'no passport saved yet':!p.passport_expiry?'no expiry date for the passport':'')})).filter(x=>x.why).sort((a,b)=>!!paperTrouble(t,b.p)-!!paperTrouble(t,a.p)),bad=odd.filter(x=>paperTrouble(t,x.p)).length;
+    if(!ps.length&&!PULLED[t.id])rows.push({wait:1,h:`<a class="grp rd" href="${href(t.id,'papers')}"><span class="gl">${ic('papers')}<b>Documents</b></span></a>`});
+    else if(!ps.length)put('docs','papers','Documents','No passports yet',0,1,box(`<div class="due"><div class="due-b"><span class="gi">${ic('papers')}</span><span class="tx"><b>Everyone’s passport</b><small>To check they’re valid long enough. Only you can see them.</small></span></div><button class="btn cf" data-act="add" data-kind="traveler">Add</button></div>`),false,'papers');
+    else put('docs','papers','Documents',!odd.length?'All valid':bad?`${odd.length} to fix`:`${plural(odd.length,'passport')} missing`,ps.length-odd.length,ps.length,
+      box(odd.slice(0,4).map(({p,why})=>`<div class="due"><button class="due-b" data-act="open" data-kind="traveler" data-id="${p.id}"><span class="gi">${ic('papers')}</span><span class="tx"><b>${esc(p.name)}</b><small${paperTrouble(t,p)?' class="dl"':''}>${esc(why[0].toUpperCase()+why.slice(1))}</small></span></button><button class="btn cf" data-act="edit" data-kind="traveler" data-id="${p.id}" aria-label="Update ${esc(p.name)}">Update</button></div>`).join(''),all4(odd.length,`a href="${href(t.id,'papers')}"`,`All ${odd.length}`)),!!bad,'papers');
+  }
+  const pk=d.packItems,left=pk.filter(x=>!x.packed);
+  if(pk.length||edit)put('pack','packing','Packing',!pk.length?'Not started':left.length?`${left.length} left`:'All packed',pk.length-left.length,pk.length||1,
+    pk.length?`<div class="pkc">${left.slice(0,4).map(x=>packRow(x,edit)).join('')}</div>${all4(left.length,`a href="${href(t.id,'packing')}"`,`All ${left.length}`)}`:`<p class="mut">Start from a ready-made list.</p><div class="pick">${packChips()}</div>`,!!pk.length&&near(t.start_date,7),'packing');
+  if(!rows.length)return'';
+  const n=rows.filter(r=>r.done).length;
+  return`<section class="rdy">${title('Before you go',rows.some(r=>r.wait)?'':`<span>${n===rows.length?'All ready':`${n} of ${rows.length} ready`}</span>`)}<div>${rows.map(r=>r.h).join('')}</div></section>`;
+}
 V.overview=(t,d)=>{
   const edit=canEdit(t),all=items(t,d),now=today(),ds=days(t),day=onDay(t),over=isPast(t),time=new Date().toTimeString().slice(0,5);
   // nothing to confirm about days that have gone. The nearest deadline first, then travel and beds: they sell out.
-  const due=x=>x.kind==='stay'&&x.x.cancel_by>=now?x.x.cancel_by:'9',rank=x=>x.kind==='event'?1:0;
+  const due=x=>[x.x.due_on,x.kind==='stay'&&x.x.cancel_by>=now&&x.x.cancel_by,'9'].filter(Boolean).sort()[0],rank=x=>x.kind==='event'?1:0;
   const dec=over?[]:all.filter(x=>x.status==='tentative'&&(!x.date||x.date>=now)).sort((a,b)=>due(a).localeCompare(due(b))||rank(a)-rank(b)),top=dec.slice(0,4);
   const next=all.filter(x=>x.date&&(day?x.date>now:x.date>=now)&&x.status!=='idea');
   const cur=UI.cur||t.currency||'$',every=expenses(t,d,cur),ex=every.filter(x=>!x.mixed),sum=ex.reduce((a,x)=>a+x.amt,0),done=ex.filter(x=>x.booked).reduce((a,x)=>a+x.amt,0),say=every.length===ex.length?stand(shares(ex),cur):'';
@@ -1945,7 +2021,7 @@ V.overview=(t,d)=>{
   // a deadline further off waits its turn under Still to confirm. Today's and tomorrow's come first, at the top.
   const soon=r=>!!r.by&&diffDays(now,r.by)<2,warn=over?[]:reminders(t,d).filter(r=>r.kind!=='stay'||soon(r)||!top.some(x=>x.id===r.ref)).sort((a,b)=>soon(b)-soon(a));
   const settle=dec.length?`<section class="a-due">${title('Still to confirm',dec.length>4?`<button class="more-l" data-act="decide">All ${dec.length}${ic('chev')}</button>`:'')}<div class="dues">${top.map(x=>dueRow(x,edit)).join('')}</div></section>`:'';
-  const after=over?'':`<section class="a-next">${title(day?'After today':'First up')}${next.length?`<div class="list flat">${next.slice(0,3).map(x=>itemCard(x,{date:true})).join('')}</div>`:`<p class="mut">${day?'That’s the last of it. Safe travels home.':edit?'Nothing on the calendar yet. Add a flight, a place to stay, or just an idea.':'Nothing on the calendar yet.'}</p>`}</section>`;
+  const after=over?'':`<section class="a-next">${title(day?'After today':'First up')}${next.length?`<div class="list flat">${next.slice(0,!day&&big()?5:3).map(x=>itemCard(x,{date:true})).join('')}</div>`:`<p class="mut">${day?'That’s the last of it. Safe travels home.':edit?'Nothing on the calendar yet. Add a flight, a place to stay, or just an idea.':'Nothing on the calendar yet.'}</p>`}</section>`;
   const side=`<div class="stack a-side">
   <section>${title('Money',sum?`<a class="more-l" href="${href(t.id,'budget')}">Budget${ic('chev')}</a>`:'')}${sum?`<p class="big">${money(sum,cur,1)}</p>${bar(done,sum-done,sum)}<div class="key"><span>Confirmed ${money(done,cur,1)}</span><span class="p">To confirm ${money(sum-done,cur,1)}</span></div>${say?`<p class="say">${say}.</p>`:''}`:'<p class="mut">Add a price to anything and it adds up here.</p>'}</section>
   ${over||(!pk.length&&!edit)?'':`<section class="pkc">${title('Packing',pk.length?`<a class="more-l" href="${href(t.id,'packing')}">${left.length?`${left.length} left`:'All packed'}${ic('chev')}</a>`:'')}${pk.length?left.slice(0,4).map(x=>packRow(x,edit)).join(''):`<div class="pick">${packChips()}</div>`}</section>`}
@@ -1954,10 +2030,12 @@ V.overview=(t,d)=>{
     const v=dayView(t,d,day,all,edit,time);
     return`${v.head}${day===now?nudges(warn):''}<div class="ov today${settle?'':' calm'}">${v.body}${settle}${after}${side}</div>`;
   }
+  // before the trip: one list of what's left. It has the passports and the later deadlines, so the top only keeps what's for today or tomorrow
+  const list=over?'':ready(t,d,all,dec),top2=over?warn:warn.filter(r=>r.kind!=='traveler'&&(!r.by||soon(r)));
   return`${hero(t,d)}${tripLine(t,d)}
-  ${nudges(warn)}
+  ${nudges(top2)}
   ${!ds.length&&edit?`<section class="blank" style="margin-top:1.25rem">${ic('plan')}<h2>When are you going?</h2><p>Add your dates and you can plan day by day.</p><button class="btn go" data-act="editTrip">Set the dates</button></section>`:''}
-  <div class="ov"><div class="stack">${settle}${after}</div>${side}</div>`;
+  <div class="ov">${over?side:`${list}<div class="stack">${after}</div>`}</div>`;
 };
 const bar=(a,b,max)=>`<div class="bar2" aria-hidden="true">${a>0?`<i style="width:${a/max*100}%"></i>`:''}${b>.5?`<i class="pot" style="width:${b/max*100}%"></i>`:''}</div>`;
 AFTER.overview=(t,d)=>{
@@ -1980,9 +2058,12 @@ function reminders(t,d){
     if(!s.cancel_by)return;const n=diffDays(td,s.cancel_by);
     if(n>=0&&n<=7)out.push({id:`cxl|${s.id}|${s.cancel_by}`,kind:'stay',ref:s.id,by:s.cancel_by,i:'stay',msg:`Free cancellation at ${s.name} ends ${n===0?'today':n===1?'tomorrow':fDay(s.cancel_by)}`});
   });
-  if(isOwner(t)&&t.end_date&&!isPast(t))d.travelers.forEach(p=>{ // many countries want 6 months left on a passport
-    if(!p.passport_expiry)return;const lim=D12(t.end_date);lim.setMonth(lim.getMonth()+6);
-    if(D12(p.passport_expiry)<lim)out.push({id:'pp|'+p.id,kind:'traveler',ref:p.id,i:'papers',msg:p.passport_expiry<td?`${p.name}’s passport has expired`:`${p.name}’s passport expires ${fD(p.passport_expiry,{month:'short',day:'numeric',year:'numeric'})}, less than 6 months after the trip`});
+  if(isOwner(t)&&t.end_date&&!isPast(t))d.travelers.forEach(p=>{const why=paperTrouble(t,p);if(why)out.push({id:'pp|'+p.id,kind:'traveler',ref:p.id,i:'papers',msg:`${p.name}’s ${why}`})});
+  // someone gave it a date: yours, or nobody's in particular
+  if(!isPast(t))[...items(t,d).filter(x=>x.status!=='idea'),...d.budgetItems.map(b=>({kind:'budget',id:b.id,x:b,title:b.name,i:'money',status:'confirmed',cost:+b.planned||0,date:''}))].forEach(({kind,id,x,title,i,status,cost,date})=>{
+    if(!x.due_on||x.todo_by&&x.todo_by!==ME.id||date&&date<td)return;const n=diffDays(td,x.due_on),pay=status==='confirmed';
+    if(n>7||pay&&(!cost||paidFor(kind,x)))return;
+    out.push({id:`due|${id}|${x.due_on}`,kind,ref:id,by:x.due_on,i,msg:`${pay?'Pay for':'Confirm'} ${title}${n<0?`. It was due ${fDay(x.due_on)}`:n===0?' today':n===1?' by tomorrow':` by ${fDay(x.due_on)}`}`});
   });
   return out;
 }
@@ -2343,10 +2424,12 @@ const dur=m=>[Math.floor(m/60)?`${Math.floor(m/60)}h`:'',m%60?`${Math.round(m%60
 ═══════════════════════════════════════════════ */
 const GROUPS={Flights:['flight'],Accommodation:['stay'],'Food & Drink':['food'],Activities:['activity'],Transport:['transport'],Shopping:['shopping'],Misc:['other']};
 const EV_GROUP={food:'Food & Drink',shopping:'Shopping',transport:'Transport',hotel:'Accommodation',flight:'Flights',other:'Misc'};
+// Paid means someone is down as having paid. For an expense, that the money has gone out
+const paidFor=(kind,x)=>kind==='budget'?!!+x.actual:S.split?!!x.paid_by:!!x.confirmed;
 function expenses(t,d,disp){
   const cur=t.currency||'$',out=[];
   // No rate available: keep the raw number but flag it, so totals can say so
-  const put=(kind,x,raw,from,o)=>{const c=convToTrip(raw,from,disp);out.push({kind,id:x.id,amt:c===null?raw:c,mixed:c===null,raw,from,paid_by:x.paid_by,split_with:x.split_with||[],booked:kind==='budget'?!!+x.actual:!!x.confirmed,...o})};
+  const put=(kind,x,raw,from,o)=>{const c=convToTrip(raw,from,disp);out.push({kind,id:x.id,amt:c===null?raw:c,mixed:c===null,raw,from,paid_by:x.paid_by,split_with:x.split_with||[],booked:kind==='budget'?!!+x.actual:!!x.confirmed,paid:paidFor(kind,x),row:x,...o})};
   d.flights.forEach(f=>+f.cost&&put('flight',f,+f.cost,cur,{name:`${f.from_airport||'?'} → ${f.to_airport||'?'}`,sub:f.airline||mode(f).label,g:mode(f)===MODES.flight?'Flights':'Transport',date:f.depart_date}));
   d.stays.forEach(s=>+s.cost&&put('stay',s,+s.cost,cur,{name:s.name,sub:fRange(s.check_in,s.check_out),g:'Accommodation',date:s.check_in,nights:s.check_in&&s.check_out?Math.max(1,diffDays(s.check_in,s.check_out)):1}));
   d.events.forEach(e=>+e.cost&&put('event',e,+e.cost,e.currency||cur,{name:e.title,sub:e.date?fDay(e.date):'Idea',g:EV_GROUP[e.category]||'Activities',date:e.date,idea:!e.date}));
@@ -2400,14 +2483,14 @@ function whoPaid(t,d,ex,st,cur){
 V.budget=(t,d)=>{
   const edit=canEdit(t),base=t.currency||'$',cur=UI.cur||base,ex=expenses(t,d,cur),ok=ex.filter(x=>!x.mixed),odd=ex.filter(x=>x.mixed),add=c=>edit?`<button class="btn ${c}" data-act="add" data-kind="budget">${ic('plus')}Add an expense</button>`:'';
   if(!ex.length)return hero(t,d,1)+blank('money','No costs yet',`Add a price to any flight, stay or plan and it adds up here${crew(t,d).length>1?', split between you':''}.`,add('go'));
-  const tot=a=>a.reduce((n,x)=>n+x.amt,0),sum=tot(ok),done=tot(ok.filter(x=>x.booked)),loosely=tot(ok.filter(x=>x.idea)),st=settle(ex),shared=ex.some(x=>x.paid_by&&x.split_with.length);
+  const tot=a=>a.reduce((n,x)=>n+x.amt,0),sum=tot(ok),done=tot(ok.filter(x=>x.booked)),loosely=tot(ok.filter(x=>x.idea)),owed=tot(ok.filter(x=>!x.paid&&!x.idea)),st=settle(ex),shared=ex.some(x=>x.paid_by&&x.split_with.length);
   const gs=Object.keys(GROUPS).map(g=>({g,it:ex.filter(x=>x.g===g)})).filter(x=>x.it.length).map(x=>{const a=x.it.filter(y=>!y.mixed);return{...x,a:tot(a),b:tot(a.filter(y=>y.booked))}}).sort((a,b)=>b.a-a.a),max=gs[0].a||1;
   const curs=[...new Set([base,'$','€','£',...ex.map(x=>x.from)])],tops=[...ok].sort((a,b)=>b.amt-a.amt).slice(0,5);
   const row=(x,sub)=>`<button class="row" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span class="tx"><b>${esc(x.name)}</b><small>${esc(sub)}</small></span><span class="amt">${x.mixed?money(x.raw,x.from):money(x.amt,cur)}</span></button>`;
   return`${hero(t,d,1,`<div class="ph-r"><select data-change="cur" aria-label="Show totals in">${curs.map(c=>`<option value="${esc(c)}"${c===cur?' selected':''}>${esc(c)} ${CURS[c]?.[0]&&CURS[c][0]!==c?CURS[c][0]:''}</option>`).join('')}</select></div>`)}
   <div class="mny${shared?' two':''}"><section class="card allin"><p class="lb2">All in</p>
   <p class="big">${money(sum,cur,1)}</p>${bar(done,sum-done,sum)}<div class="key"><span>Confirmed ${money(done,cur,1)}</span><span class="p">To confirm ${money(sum-done,cur,1)}</span></div>
-  ${loosely>.5?`<p>${money(loosely,cur,1)} of that is ideas without a day.</p>`:''}</section>
+  <p>${owed>.5?`${money(owed,cur,1)} still to pay.`:'All paid.'}${loosely>.5?` Another ${money(loosely,cur,1)} is ideas without a day.`:''}</p></section>
   ${shared?whoPaid(t,d,ex,st,cur):''}${chart(t,ex,cur)}</div>
   ${odd.length?`<p class="nudge" style="margin-top:.75rem">${ic('alert')}<span>${plural(odd.length,'item')} left out: no exchange rate right now</span></p>`:''}
   <div class="halves"><section class="sect">${title('Where it goes',edit?`<button class="btn mini" data-act="add" data-kind="budget">${ic('plus')}Expense</button>`:'')}<div class="rows">${gs.map(({g,it,a,b})=>`<details class="grp" data-k="${g}"><summary><span class="gl">${ic(GROUPS[g][0])}<b>${g}</b><span>${money(a,cur,1)}</span>${ic('chev','chev')}</span>${bar(b,a-b,max)}</summary><div class="rows">${it.map(x=>row(x,[x.sub,x.booked||x.idea?'':'To confirm',x.paid_by?`${nameOf(t,d,x.paid_by)} paid`:'',x.split_with.length>1?`split ${x.split_with.length} ways`:''].filter(Boolean).join(' · '))).join('')}</div></details>`).join('')}</div></section>
@@ -2611,18 +2694,19 @@ function openItem(kind,id){
   const t=T(),d=fill(D()),x=find(kind,id);if(!x)return toast('That was removed.',{err:true});
   const edit=canEdit(t),cur=t.currency||'$',ref=`data-kind="${kind}" data-id="${id}"`,q=kind==='event'||kind==='stay'?whereQ(t,x):'';
   const split=x.paid_by?`${nameOf(t,d,x.paid_by)}${x.split_with?.length?`, split between ${x.split_with.map(u=>nameOf(t,d,u)).join(', ')}`:''}`:'';
+  const owe=TBL[kind]&&kind!=='budget'&&statusOf(kind,x)!=='idea'&&!paidFor(kind,x)?', still to pay':'',job=x.confirmed&&(!owe||!+x.cost)||kind==='budget'&&+x.actual?'':kv('Who’s on it',x.todo_by?nameOf(t,d,x.todo_by):'')+kv('Due by',fDay(x.due_on));
   let title,top='',body='';
   if(kind==='event'){
     title=x.title;top=statusOf('event',x);
-    body=kv('When',x.date?[fDay(x.date),fTime(x.time)].filter(Boolean).join(', '):fTime(x.time))+kv('Where',x.address||x.location)+kv('Lasts',x.duration?dur(+x.duration):'')+kv('Getting there',EV_TRANSPORT[x.transport])+kv('Cost',+x.cost?money(+x.cost,x.currency||cur):'')+kv('Paid by',split)+kv('Confirmation',x.confirm_num,1);
+    body=kv('When',x.date?[fDay(x.date),fTime(x.time)].filter(Boolean).join(', '):fTime(x.time))+kv('Where',x.address||x.location)+kv('Lasts',x.duration?dur(+x.duration):'')+kv('Getting there',EV_TRANSPORT[x.transport])+kv('Cost',+x.cost?money(+x.cost,x.currency||cur)+owe:'')+kv('Paid by',split)+job+kv('Confirmation',x.confirm_num,1);
   }else if(kind==='flight'){
     title=`${x.from_airport||'?'} → ${x.to_airport||'?'}`;top=statusOf(kind,x);
-    body=kv(mode(x).label,[x.airline,x.flight_num].filter(Boolean).join(' '))+kv('Leaves',[fDay(x.depart_date),fTime(x.depart_time)].filter(Boolean).join(', '))+kv('Arrives',[fDay(x.arrive_date),fTime(x.arrive_time)].filter(Boolean).join(', '))+kv('Confirmation',x.confirm_num,1)+kv('Seat',x.seat)+kv('Terminal',x.terminal)+kv('Cost',+x.cost?money(+x.cost,cur):'')+kv('Paid by',split);
+    body=kv(mode(x).label,[x.airline,x.flight_num].filter(Boolean).join(' '))+kv('Leaves',[fDay(x.depart_date),fTime(x.depart_time)].filter(Boolean).join(', '))+kv('Arrives',[fDay(x.arrive_date),fTime(x.arrive_time)].filter(Boolean).join(', '))+kv('Confirmation',x.confirm_num,1)+kv('Seat',x.seat)+kv('Terminal',x.terminal)+kv('Cost',+x.cost?money(+x.cost,cur)+owe:'')+kv('Paid by',split)+job;
   }else if(kind==='stay'){
     title=x.name;top=statusOf(kind,x);
-    body=kv('Check in',[fDay(x.check_in),fTime(x.check_in_time)].filter(Boolean).join(', '))+kv('Check out',[fDay(x.check_out),fTime(x.check_out_time)].filter(Boolean).join(', '))+kv('Address',x.address,1)+kv('Confirmation',x.confirm_num,1)+kv('Phone',x.phone,1)+kv('Free to cancel until',fDay(x.cancel_by))+kv('Cost',+x.cost?money(+x.cost,cur):'')+kv('Paid by',split);
+    body=kv('Check in',[fDay(x.check_in),fTime(x.check_in_time)].filter(Boolean).join(', '))+kv('Check out',[fDay(x.check_out),fTime(x.check_out_time)].filter(Boolean).join(', '))+kv('Address',x.address,1)+kv('Confirmation',x.confirm_num,1)+kv('Phone',x.phone,1)+kv('Free to cancel until',fDay(x.cancel_by))+kv('Cost',+x.cost?money(+x.cost,cur)+owe:'')+kv('Paid by',split)+job;
   }else if(kind==='budget'){
-    title=x.name;body=kv('Paid',+x.actual?money(+x.actual,x.currency||cur):'')+kv('Planned',+x.planned?money(+x.planned,x.currency||cur):'')+kv('Category',x.category)+kv('Paid by',split);
+    title=x.name;body=kv('Paid',+x.actual?money(+x.actual,x.currency||cur):'')+kv('Planned',+x.planned?money(+x.planned,x.currency||cur):'')+kv('Category',x.category)+kv('Paid by',split)+job;
   }else if(kind==='traveler'){
     title=x.name;body=[['Role','role'],['Passport','passport_number',1],['Issued by','passport_country'],['Passport expires','passport_expiry'],['Nationality','nationality'],['Born','date_of_birth'],['Known traveler number','known_traveler_number',1],['Redress number','redress_number',1],['Memberships','memberships',1],['Visa','visa_type'],['Visa expires','visa_expiry'],['Visa notes','visa_notes'],['Phone','phone',1],['Email','email',1],['Emergency contact','emergency_contact_name'],['Their phone','emergency_contact_phone',1],['Seat','seat_preference'],['Meals','meal_preference']].map(([l,k,c])=>kv(l,/expiry|birth/.test(k)?fD(x[k],{month:'short',day:'numeric',year:'numeric'}):x[k],c)).join('');
   }
@@ -2658,11 +2742,13 @@ const curSel=(v,l='Currency')=>sel('currency',l,v,Object.entries(CURS).map(([k,c
 const hm=t=>(t||'').slice(0,5);
 function regionSel(t,x){const ds=dests(t);return S.dests&&ds.length>1?sel('region','Part of the trip',x.region||'',[['','Pick for me'],...ds.map(d=>[d,d])]):''}
 function splitHTML(t,d,x,on,fresh){
-  const c=crew(t,d);if(!on||c.length<2)return'';
+  const c=crew(t,d);if(!on)return'';if(c.length<2)return F.kind==='budget'?'':sw('solo','Already paid',!!x.paid_by);
   const paid=x.paid_by??(fresh?ME.id:''),w=x.split_with?.length?x.split_with:fresh?c.map(m=>m.id):[];
   return sel('paid_by','Who paid',paid,[['','No one yet'],...c.map(m=>[m.id,m.id===ME.id?'Me':m.p?.name||m.p?.email||'Someone'])])
     +`<div class="f"><span class="lb">Split between</span><div class="pick">${c.map(m=>`<label class="chip"><input type="checkbox" name="split_with" value="${m.id}"${w.includes(m.id)?' checked':''}>${esc(m.id===ME.id?'Me':nick(m.p))}</label>`).join('')}</div></div>`;
 }
+// Whose job it is and by when, while it isn't settled
+const dueHTML=(t,d,x)=>S.todo?`<div class="r2">${crew(t,d).length>1?sel('todo_by','Who’s on it',x.todo_by,[['','Anyone'],...crew(t,d).map(m=>[m.id,m.id===ME.id?'Me':m.p?.name||m.p?.email||'Someone'])]):''}${inp('due_on','Due by',x.due_on,'type="date"')}</div>`:'';
 const FORMS={
   event(t,d,x){
     const ds=days(t),opts=[['','No day yet'],...ds.map(v=>[v,fDay(v)])],now=x.status||(F.id?statusOf('event',x):x.date?'tentative':'idea');if(x.date&&!ds.includes(x.date))opts.push([x.date,fDay(x.date)]);
@@ -2670,7 +2756,7 @@ const FORMS={
     +`<div class="r2">${ds.length?sel('date','Day',x.date||'',opts):inp('date','Day',x.date,'type="date"')}${inp('time','Time',hm(x.time),'type="time"')}${regionSel(t,x)}${inp('cost','Cost',+x.cost||'','type="number" inputmode="decimal" min="0" step="any"')}</div>`
     +inp('place','Place',x.address||x.location,'placeholder="Name, address or Google Maps link"')+area('notes','Notes',x.notes)
     +more(`${F.id?sel('category','Kind',x.category||'other',Object.entries(CATS).filter(([k])=>!['hotel','flight','idea'].includes(k)||k===x.category).map(([k,c])=>[k,c.label])):''}<div class="r2">${curSel(x.currency||t.currency||'$','Cost is in')}${inp('confirm_num','Confirmation number',x.confirm_num)}
-      ${sel('duration','Lasts',x.duration||'',[['','Not sure'],...[...new Set([30,60,90,120,180,240,360,480,+x.duration||60])].sort((a,b)=>a-b).map(m=>[m,dur(m)])])}${S.transport?sel('transport','Getting there',x.transport||'',[['','Not set'],...Object.entries(EV_TRANSPORT)]):''}</div>${splitHTML(t,d,x,S.split)}`,!!F.id&&(!!x.confirm_num||!!x.paid_by));
+      ${sel('duration','Lasts',x.duration||'',[['','Not sure'],...[...new Set([30,60,90,120,180,240,360,480,+x.duration||60])].sort((a,b)=>a-b).map(m=>[m,dur(m)])])}${S.transport?sel('transport','Getting there',x.transport||'',[['','Not set'],...Object.entries(EV_TRANSPORT)]):''}</div>${dueHTML(t,d,x)}${splitHTML(t,d,x,S.split)}`,!!F.id&&(!!x.confirm_num||!!x.paid_by||!!x.due_on||!!x.todo_by));
   },
   flight(t,d,x){
     const m=x.mode||F.mode||'flight';
@@ -2678,20 +2764,20 @@ const FORMS={
     +`<div class="r2">${inp('from_airport','From',x.from_airport,'placeholder="JFK or New York" required')}${inp('to_airport','To',x.to_airport,'placeholder="ICN or Seoul"')}</div>
     <div class="r2">${inp('depart_date','Leaves',x.depart_date||x.date||t.start_date,'type="date"')}${inp('depart_time','Time',hm(x.depart_time),'type="time"')}${inp('arrive_date','Arrives',x.arrive_date||x.depart_date||x.date||t.start_date,'type="date"')}${inp('arrive_time','Local time',hm(x.arrive_time),'type="time"')}</div>
     ${F.id?'':`${sw('ret','Add the trip back',false)}<div id="retBox" hidden><div class="r2">${inp('r_date','Leaves',t.end_date,'type="date"')}${inp('r_time','Time','','type="time"')}${inp('r_adate','Arrives',t.end_date,'type="date"')}${inp('r_atime','Local time','','type="time"')}</div>${inp('r_num','Return number')}</div>`}`
-    +standForm('flight',x.confirmed||x.status==='confirmed'?'confirmed':'tentative')+more(`<div class="r2">${inp('airline','Company',x.airline,'placeholder="Korean Air"')}${inp('flight_num','Number',x.flight_num,'placeholder="KE 82"')}${inp('seat','Seat',x.seat)}${inp('terminal','Terminal',x.terminal)}${inp('confirm_num','Confirmation number',x.confirm_num)}${inp('cost',`Cost (${esc(t.currency||'$')})`,+x.cost||'','type="number" inputmode="decimal" min="0" step="any"')}</div>${regionSel(t,x)}${splitHTML(t,d,x,S.split)}${area('notes','Notes',x.notes)}`,true);
+    +standForm('flight',x.confirmed||x.status==='confirmed'?'confirmed':'tentative')+more(`<div class="r2">${inp('airline','Company',x.airline,'placeholder="Korean Air"')}${inp('flight_num','Number',x.flight_num,'placeholder="KE 82"')}${inp('seat','Seat',x.seat)}${inp('terminal','Terminal',x.terminal)}${inp('confirm_num','Confirmation number',x.confirm_num)}${inp('cost',`Cost (${esc(t.currency||'$')})`,+x.cost||'','type="number" inputmode="decimal" min="0" step="any"')}</div>${regionSel(t,x)}${dueHTML(t,d,x)}${splitHTML(t,d,x,S.split)}${area('notes','Notes',x.notes)}`,true);
   },
   stay(t,d,x){
     return lead('name','Name',x.name,'Where are you staying?')
     +`<div class="r2">${inp('check_in','Check in',x.check_in||x.date||t.start_date,'type="date"')}${inp('check_out','Check out',x.check_out||(x.date?addDays(x.date,1):t.end_date),'type="date"')}</div>`
     +inp('place','Address',x.address,'placeholder="Address or Google Maps link"')+standForm('stay',x.confirmed||x.status==='confirmed'?'confirmed':'tentative')
-    +more(`${inp('confirm_num','Confirmation number',x.confirm_num)}<div class="r2">${inp('check_in_time','Check-in time',hm(x.check_in_time),'type="time"')}${inp('check_out_time','Check-out time',hm(x.check_out_time),'type="time"')}${inp('cost',`Total cost (${esc(t.currency||'$')})`,+x.cost||'','type="number" inputmode="decimal" min="0" step="any"')}${inp('phone','Phone',x.phone,'type="tel"')}${sel('type','Kind',x.type||'Hotel',[...new Set([...STAY_TYPES,x.type||'Hotel'])].map(k=>[k,k]))}${S.cancel?inp('cancel_by','Free to cancel until',x.cancel_by,'type="date"'):''}</div>${regionSel(t,x)}${splitHTML(t,d,x,S.split)}${area('notes','Notes',x.notes)}`,!!F.id);
+    +more(`${inp('confirm_num','Confirmation number',x.confirm_num)}<div class="r2">${inp('check_in_time','Check-in time',hm(x.check_in_time),'type="time"')}${inp('check_out_time','Check-out time',hm(x.check_out_time),'type="time"')}${inp('cost',`Total cost (${esc(t.currency||'$')})`,+x.cost||'','type="number" inputmode="decimal" min="0" step="any"')}${inp('phone','Phone',x.phone,'type="tel"')}${sel('type','Kind',x.type||'Hotel',[...new Set([...STAY_TYPES,x.type||'Hotel'])].map(k=>[k,k]))}${S.cancel?inp('cancel_by','Free to cancel until',x.cancel_by,'type="date"'):''}</div>${regionSel(t,x)}${dueHTML(t,d,x)}${splitHTML(t,d,x,S.split)}${area('notes','Notes',x.notes)}`,!!F.id);
   },
   budget(t,d,x){
     const paid=!F.id||!!+x.actual;
     return lead('name','What was it?',x.name,'What was it for?')
     +`<div class="r2">${inp('amount','Amount',+x.actual||+x.planned||'','type="number" inputmode="decimal" min="0" step="any" required')}${S.billSplit?curSel(x.currency||t.currency||'$'):''}</div>`
     +sel('category','Category',x.category||'Misc',BUDGET_CATS.map(c=>[c,c]))+sw('paid','Already paid',paid)+splitHTML(t,d,x,S.billSplit,!F.id)
-    +more(area('notes','Notes',x.notes),!!x.notes);
+    +more(dueHTML(t,d,x)+area('notes','Notes',x.notes),!!x.notes||!!x.due_on||!!x.todo_by);
   },
   pack(t,d,x){return lead('name','Item',x.name,'What do you need?')+`<div class="r2">${sel('category','Category',x.category||UI.packCat||'Clothing',[...new Set([...PACK_CATS,...(x.category?[x.category]:[])])].map(c=>[c,c]))}${inp('qty','How many',x.qty||1,'type="number" inputmode="numeric" min="1"')}</div>${inp('notes','Note',x.notes)}`},
   traveler(t,d,x){
@@ -2753,10 +2839,27 @@ const READ={
   traveler(v){if(!v.name)return bad('name','Add their name');const o={};$$('#shForm [name]').forEach(i=>o[i.name]=N(v[i.name]));return o},
 };
 const SUBMIT={};
+// Marking something paid: who by, and between whom, the same two questions the forms ask
+function paidSheet(kind,x){
+  const t=T(),d=fill(D()),cost=kind==='budget'?+x.planned:+x.cost;
+  openSheet(`${shHead('Mark as paid')}<div class="sh-b"><p class="mut" style="margin-bottom:.875rem">${esc(kind==='flight'?`${x.from_airport||'?'} → ${x.to_airport||'?'}`:x.title||x.name)}${cost?`, ${money(cost,x.currency||t.currency||'$')}`:''}</p><form id="shForm" data-submit="paid" data-kind="${kind}" data-id="${x.id}">${splitHTML(t,d,x,true,true)}</form></div><div class="sh-f"><button class="btn go" form="shForm">Mark paid</button></div>`);
+}
+async function payNow(kind,x,o){
+  if(kind==='budget')o={actual:+x.planned||0,...o};
+  const was=Object.fromEntries(Object.keys(o).map(k=>[k,x[k]??null])),p=patch(kind,x.id,o);render();
+  if(await p)toast('Paid',{undo:async()=>{const q=patch(kind,x.id,was);render();await q}});
+}
+SUBMIT.paid=async f=>{
+  const v=val(f),x=find(f.dataset.kind,f.dataset.id);if(!x)return closeSheet(true);
+  if(!v.paid_by)return bad('paid_by','Who paid?');
+  closeSheet(true);await payNow(f.dataset.kind,x,{paid_by:v.paid_by,split_with:v.split_with?.length?v.split_with:null});
+};
 SUBMIT.form=async f=>{
   const t=T(),{kind,id,row}=F,v=val(f),o=READ[kind](v,row,t);if(!o)return;
   if(f.elements.region)o.region=N(v.region);
   if(f.elements.paid_by){o.paid_by=N(v.paid_by);o.split_with=v.split_with?.length?v.split_with:null}
+  if(f.elements.solo)o.paid_by=v.solo?row.paid_by||ME.id:null;
+  if(f.elements.due_on)o.due_on=N(v.due_on);if(f.elements.todo_by)o.todo_by=N(v.todo_by);
   if(!await save(kind,o,id))return;
   if(kind==='flight'&&v.ret&&v.r_date)await save('flight',{from_airport:o.to_airport||o.from_airport,to_airport:o.from_airport,depart_date:N(v.r_date),depart_time:N(v.r_time),arrive_date:N(v.r_adate),arrive_time:N(v.r_atime),flight_num:N(v.r_num),airline:o.airline,confirm_num:o.confirm_num,confirmed:o.confirmed,...(S.mode?{mode:o.mode}:{})});
   closeSheet(true);
@@ -2848,7 +2951,7 @@ const ACT={
   day:el=>R.view==='overview'?setDay(el.dataset.day):jumpDay(el.dataset.day),toIdeas:()=>go(href(R.trip,'ideas')),
   open:el=>openItem(el.dataset.kind,el.dataset.id),
   add(el){
-    const k=el.dataset.kind;if(k)return formSheet(k,k==='stay'&&el.dataset.date?{check_in:el.dataset.date}:{});
+    const k=el.dataset.kind;if(k)return formSheet(k,k==='stay'&&el.dataset.date?{check_in:el.dataset.date,check_out:el.dataset.to}:{});
     const v=R.view,ds=days(T());
     if(v==='packing')return formSheet('pack',{},{pick:1});if(v==='budget')return formSheet('budget',{},{pick:1});if(v==='bookings')return formSheet('flight',{},{pick:1});
     // on the plan, the day you're reading; during the trip, today; otherwise it starts as an idea
@@ -2874,6 +2977,12 @@ const ACT={
   async confirm(el){
     const{kind,id}=el.dataset,p=patch(kind,id,{confirmed:true});render();
     if(await p)toast('Confirmed',{undo:async()=>{const q=patch(kind,id,{confirmed:false});render();await q}});
+  },
+  fold(el){const g=el.parentNode;UI.rd[g.dataset.rd]=!g.open}, // the row opens by itself; this is so it stays that way
+  async paid(el){
+    const{kind,id}=el.dataset,x=find(kind,id),t=T(),d=fill(D());if(!x)return;
+    if(crew(t,d).length>1&&(kind==='budget'?S.billSplit:S.split))return paidSheet(kind,x);
+    payNow(kind,x,(kind==='budget'?S.billSplit:S.split)?{paid_by:ME.id}:{});
   },
   async status(el){
     const{kind,id,v}=el.dataset,x=find(kind,id);if(!x||statusOf(kind,x)===v)return;
