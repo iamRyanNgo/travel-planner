@@ -2552,35 +2552,52 @@ function placeOfRow(t,d,kind,x){ // what there is to go on
   const first=seg[0]&&!/\d/.test(seg[0])&&seg.length>1&&seg[0]!==end?[seg[0]]:seg.length===1&&kind==='event'&&!/\d/.test(seg[0])?[seg[0]]:[];
   return{names:[...new Set([...first,...parts])],addr,near:[...new Set(near)],lands};
 }
-// Asks for places like this one. undefined means it couldn't be asked, which is not the same as "none"
+// One question to a map service. It gets five seconds; after three failures in a row it's left alone for
+// a minute. undefined means it couldn't be asked, which is not the same as "none"
+const ASKED=new Map(),QUIET={},isQuiet=h=>{const q=QUIET[h];return!!q&&q.n>2&&Date.now()-q.at<6e4},hush=(h,ok)=>{const q=QUIET[h]||={n:0,at:0};q.n=ok?0:q.n+1;q.at=Date.now()};
+async function askMap(u){
+  if(ASKED.has(u))return ASKED.get(u);
+  const h=new URL(u).host;if(isQuiet(h))return undefined;
+  const c=new AbortController(),k=setTimeout(()=>c.abort(),5000);
+  try{const a=await fetch(u,{signal:c.signal});if(!a.ok)throw 0;const j=await a.json();hush(h,true);ASKED.set(u,j);return j}catch{hush(h);return undefined}finally{clearTimeout(k)}
+}
+// Asks for places like this one
 async function askPlaces(q,c,n=6){
   const w=c&&!c.wide?1.3/Math.max(.2,Math.cos(c.lat*Math.PI/180)):0,box=c?`&lat=${c.lat.toFixed(3)}&lon=${c.lon.toFixed(3)}${w?`&bbox=${[c.lon-w,c.lat-1.3,c.lon+w,c.lat+1.3].map(v=>v.toFixed(3)).join(',')}`:''}`:'';
-  try{
-    const r=await fetch(`https://photon.komoot.io/api/?lang=en&limit=${n}${box}&q=${encodeURIComponent(q)}`);if(!r.ok)return undefined;
-    return((await r.json()).features||[]).map(f=>{const p=f.properties||{},[lon,lat]=f.geometry.coordinates;return{lat,lon,name:p.name||'',no:p.housenumber||'',street:p.street||'',area:[p.locality,p.district,p.city||p.county].filter(Boolean),state:p.state||'',country:p.country||'',type:p.type||(p.osm_key==='highway'?'street':/^(place|boundary)$/.test(p.osm_key)?'district':'house'),sort:p.osm_value||''}});
-  }catch{return undefined}
+  const r=await askMap(`https://photon.komoot.io/api/?lang=en&limit=${n}${box}&q=${encodeURIComponent(q)}`);
+  return r&&(r.features||[]).map(f=>{const p=f.properties||{},[lon,lat]=f.geometry.coordinates;return{lat,lon,name:p.name||'',no:p.housenumber||'',street:p.street||'',area:[p.locality,p.district,p.city||p.county].filter(Boolean),state:p.state||'',country:p.country||'',type:p.type||(p.osm_key==='highway'?'street':/^(place|boundary)$/.test(p.osm_key)?'district':'house'),sort:p.osm_value||''}});
 }
 async function askStrict(q,c){ // the second opinion: slower, but it only answers when every word fits
-  const wait=GEO_LAST+1100-Date.now();if(wait>0)await new Promise(r=>setTimeout(r,wait));GEO_LAST=Date.now();
   const box=c&&!c.wide?`&bounded=1&viewbox=${[c.lon-1.5,c.lat+1.3,c.lon+1.5,c.lat-1.3].map(v=>v.toFixed(3)).join(',')}`:'';
-  try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=3&accept-language=en${box}&q=${encodeURIComponent(q)}`);if(!r.ok)return undefined;
-    return(await r.json()||[]).map(p=>{const a=p.address||{};return{lat:+p.lat,lon:+p.lon,name:p.name||(p.display_name||'').split(',')[0],no:a.house_number||'',street:a.road||'',area:[a.suburb,a.city_district,a.city||a.town].filter(Boolean),state:a.state||'',country:a.country||'',type:p.place_rank>27?'house':p.place_rank>25?'street':p.place_rank>16?'district':'city',sort:''}});
-  }catch{return undefined}
+  const u=`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=3&accept-language=en${box}&q=${encodeURIComponent(q)}`;
+  if(isQuiet('nominatim.openstreetmap.org'))return undefined;
+  if(!ASKED.has(u)){const at=Math.max(Date.now(),GEO_LAST+1100);GEO_LAST=at;await new Promise(r=>setTimeout(r,at-Date.now()))} // one a second, however many are asking
+  const r=await askMap(u);
+  return r&&r.map(p=>{const a=p.address||{};return{lat:+p.lat,lon:+p.lon,name:p.name||(p.display_name||'').split(',')[0],no:a.house_number||'',street:a.road||'',area:[a.suburb,a.city_district,a.city||a.town].filter(Boolean),state:a.state||'',country:a.country||'',type:p.place_rank>27?'house':p.place_rank>25?'street':p.place_rank>16?'district':'city',sort:''}});
+}
+const TOWNS={};
+function townSpot(q){ // shared by every place in that town, and undefined when it couldn't be asked
+  if(isQuiet('towns')&&!('placeG|'+q in geoCache()))return Promise.resolve(undefined);
+  return TOWNS[q]||=Promise.race([geocodePlace(q),new Promise(r=>setTimeout(r,8000))]).then(g=>g||('placeG|'+q in geoCache()?null:undefined)).catch(()=>undefined).then(g=>{hush('towns',g!==undefined);if(g===undefined)delete TOWNS[q];return g});
 }
 async function townFor(p){ // the middle of where to look. A town that turns up in another country isn't it
   for(const q of p.near){
-    const g=await geocodePlace(q);if(!g)continue;
+    const g=await townSpot(q);if(g===undefined)return undefined;if(!g)continue;
     const land=(g.label||'').split(', ').pop(),wide=p.lands.some(l=>sameLand(l,q.split(',')[0]));
     if(!p.lands.length||p.lands.some(l=>sameLand(l,land))||wide)return{lat:+g.lat,lon:+g.lon,wide,name:q.split(',')[0]};
   }
   return null;
 }
 const spotName=h=>[h.name||h.street,...h.area].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,2).join(', ');
-async function findSpot(p){ // {lat,lon,rough,label} or null, or undefined when there's no connection
-  const key=`spot1|${p.near[0]||''}|${p.names.join('|')}|${p.addr}`,had=geoCache()[key];
-  if(had&&(!had.none||diffDays(had.none,today())<7))return had.none?null:had;
-  const c=await townFor(p),town=c?.name||'',done=v=>{geoCacheSet(key,v||{none:today()});return v||null};
+const spotKey=p=>`spot1|${p.near[0]||''}|${p.names.join('|')}|${p.addr}`;
+function knownSpot(p,c=geoCache()){ // what this device already found out. undefined: nothing yet
+  const had=c[spotKey(p)];if(had&&(!had.none||diffDays(had.none,today())<7))return had.none?null:had;
+}
+// {lat,lon,rough,label} or null, or undefined when it couldn't be asked. `quick` leaves out the slow
+// second opinion and says {more:1,at} when that's still worth having
+async function findSpot(p,quick){
+  const key=spotKey(p),had=knownSpot(p);if(had!==undefined)return had;
+  const c=await townFor(p);if(c===undefined)return undefined;const town=c?.name||'',guess=()=>at&&{lat:at.lat,lon:at.lon,rough:1,label:spotName(at)},done=v=>{geoCacheSet(key,v||{none:today()});return v||null};
   const fits=h=>!p.lands.length||!h.country||p.lands.some(l=>sameLand(l,h.country)),tail=p.lands.length===1&&(!town||c.wide)?p.lands[0]:town,ask=(q,f=askPlaces)=>f(q.toLowerCase().includes(tail.toLowerCase())?q:`${q}, ${tail}`,c).then(r=>r===undefined?(off=true,[]):r.filter(fits));
   const aw=words(p.addr),nos=bare(p.addr).split(/[\s,]+/),lane=/-gil\b|\d길/.test(bare(p.addr));let off=false,at=null;
   const byName=hs=>hs.map(h=>({...h,s:/^(city|county|state|country)$/.test(h.type)?0:Math.max(...p.names.map(n=>sameName(n,h.name,town)))})).filter(h=>h.s>0).sort((a,b)=>b.s-a.s);
@@ -2598,12 +2615,14 @@ async function findSpot(p){ // {lat,lon,rough,label} or null, or undefined when 
   if(says){at=byAddr(await ask(p.addr));if(at?.l===3)return exact(at)}
   let h=pick(found);if(h)return exact(h);
   if(real[1]){found.length=0;found.push(...byName(await ask(real[1])));h=pick(found);if(h)return exact(h)}
-  if(!off&&(!at||at.l<2)&&(says||real[0])){
+  if((off||!at||at.l<2)&&(says||real[0])){
+    if(quick)return{more:1,at:guess()};
+    const was=off;off=false;
     const hs=await ask(says&&/\d/.test(p.addr)?p.addr:real[0]||p.addr,askStrict),b=says&&byAddr(hs);if(b?.l===3)return exact(b);
-    h=pick(byName(hs));if(h)return exact(h);if(b&&b.l>(at?.l||0))at=b;
+    h=pick(byName(hs));if(h)return exact(h);if(b&&b.l>(at?.l||0))at=b;off=off||was;
   }
   if(off&&!at)return undefined; // never remember what we couldn't ask
-  return off?{lat:at.lat,lon:at.lon,rough:1,label:spotName(at)}:done(at&&{lat:at.lat,lon:at.lon,rough:1,label:spotName(at)});
+  return off?guess():done(guess());
 }
 const pinned=x=>x.lat!=null&&x.lng!=null?{lat:+x.lat,lon:+x.lng}:null;
 function places(t,d){
@@ -2617,10 +2636,10 @@ V.map=(t,d)=>{
   if(SETPIN?.trip===t.id&&find(SETPIN.kind,SETPIN.id,d))return setPinHTML(find(SETPIN.kind,SETPIN.id,d));
   SETPIN=null;
   const ps=places(t,d),ds=days(t).filter(x=>ps.some(p=>p.date===x)),chip=(v,l)=>`<button class="chip" data-act="mapDay" data-v="${v}" aria-pressed="${UI.mapDay===v}">${l}</button>`;
-  return head('Map',ps.length?'<span id="mapSay"></span>':'')+(ps.length?duo()?'':`<div class="chips" data-keep="mapchips">${chip('all','Everything')}${ds.map(x=>chip(x,fNum(x))).join('')}${ps.some(p=>p.kind==='event'&&!p.date)?chip('ideas','Ideas'):''}</div>`:`<p class="mut" style="margin-bottom:1rem">Give a plan or a stay a place, and it appears here.</p>`)+'<div id="mapSlot"></div><div id="mapFix"></div>';
+  return head('Map',ps.length?'<span id="mapSay">Loading the map…</span>':'')+(ps.length?duo()?'':`<div class="chips" data-keep="mapchips">${chip('all','Everything')}${ds.map(x=>chip(x,fNum(x))).join('')}${ps.some(p=>p.kind==='event'&&!p.date)?chip('ideas','Ideas'):''}</div>`:`<p class="mut" style="margin-bottom:1rem">Give a plan or a stay a place, and it appears here.</p>`)+'<div id="mapSlot"></div><div id="mapFix"></div>';
 };
 /* Putting a pin where it belongs: the map slides under it, which works with one thumb */
-let SETPIN=null,STAY_PUT=false; // {trip,kind,id,q,hits,say}
+let SETPIN=null; // {trip,kind,id,q,hits,say}
 function setPinHTML(x){
   const p=SETPIN,name=esc(x.title||x.name);
   return`<div class="head"><div><h1>Set the spot</h1><p>Move the map until the pin is on ${name}.</p></div></div>
@@ -2643,28 +2662,42 @@ AFTER.map=async(t,d)=>{
     MAP=L.map(MAPEL,{zoomControl:big()}).setView([20,10],2);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP);
     PINS=L.layerGroup().addTo(MAP);
+    for(const e of['pointerdown','wheel','keydown'])MAPEL.addEventListener(e,()=>{MAP.held=true},{passive:true}); // someone is looking around: leave the view alone
   }
   if(SETPIN)return aimPin(t,d);
   const day=UI.mapDay,ps=places(t,d).filter(p=>day==='all'||(day==='ideas'?p.kind==='event'&&!p.date:p.kind==='stay'?p.from<=day&&p.to>=day:p.date===day)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||byTime(a,b));
-  ps.forEach(p=>{if(!p.fix)p.ask=placeOfRow(t,d,p.kind,p.x)});
+  const kept=geoCache();ps.forEach(p=>{if(p.fix)p.g=p.fix;else{p.ask=placeOfRow(t,d,p.kind,p.x);p.g=knownSpot(p.ask,kept)}});
   const sig=t.id+day+JSON.stringify(ps.map(p=>[p.id,p.ask,p.fix,p.name,p.i]));if(sig===MSIG)return say();
-  const fresh=!MSIG.startsWith(t.id);MSIG=sig;const run=++MRUN;PINS.clearLayers();MAP.stats=null;
-  if(fresh&&!STAY_PUT||!ps.length){const q=[t.destination,t.country].filter((x,i,a)=>x&&a.indexOf(x)===i).join(', '),g=q&&await geocodePlace(q);if(run!==MRUN)return;if(g)MAP.setView([g.lat,g.lon],11)}
-  const pts=[],fix=[];let n=0,off=false;
-  for(const p of ps){
-    const g=p.fix||await findSpot(p.ask);if(run!==MRUN||R.view!=='map'||SETPIN){if(run===MRUN)MSIG='';return}
-    if(g===undefined)off=true;else if(!g||g.rough)fix.push({p,g});if(!g)continue;
-    const num=day!=='all'&&day!=='ideas'&&p.kind==='event'?++n:0;pts.push([g.lat,g.lon]);
-    L.marker([g.lat,g.lon],{title:p.name+(g.rough?', a best guess':''),alt:p.name,icon:L.divIcon({className:'pinw',html:`<div class="pin${g.rough?' rough':''}" style="--c:var(${p.c})">${num||ic(p.i)}</div>`,iconSize:null})}).addTo(PINS).on('click',()=>openItem(p.kind,p.id));
-    MAP.stats={on:pts.length,of:ps.length,fix,off};say();
+  MSIG=sig;const run=++MRUN,here=()=>run===MRUN&&R.view==='map'&&R.trip===t.id&&!SETPIN,num=day!=='all'&&day!=='ideas';PINS.clearLayers();
+  if(MAP.of!==t.id+day){MAP.of=t.id+day;MAP.held=false}
+  const st=MAP.stats={of:ps.length,left:0,fix:[],off:false},drawn=new Map(),todo=ps.filter(p=>p.g===undefined);
+  // Everything we already know goes on the map at once. The rest joins as it's found, quick answers first
+  draw();fit();count();
+  if(!drawn.size){const q=[t.destination,t.country].filter((x,i,a)=>x&&a.indexOf(x)===i).join(', '),g=q&&townSpot(q);if(g)g.then(g=>{if(g&&here()&&!drawn.size&&!MAP.held)MAP.setView([g.lat,g.lon],landsOf(t).some(l=>sameLand(l,q))?6:11)})}
+  const look=async(l,quick)=>{let i=0;const next=async()=>{while(i<l.length&&here()){const p=l[i++],g=await findSpot(p.ask,quick).catch(()=>null);if(!here())return;p.more=!!g?.more;p.g=g?.more?g.at||undefined:g;p.bad=g===undefined;const n=drawn.size;draw();if(drawn.size>n)fit(1);count()}};await Promise.all([next(),next()])};
+  await look(todo,true);await look(todo.filter(p=>p.more||p.bad),false);
+  if(!here()){if(run===MRUN)MSIG='';return}
+  st.done=1;st.off=ps.some(p=>p.bad);if(st.off)MSIG='';fit();count(); // what couldn't be asked is asked again next time
+  function draw(){
+    let n=0;
+    for(const p of ps){
+      const g=p.g;if(!g)continue;const no=num&&p.kind==='event'?++n:0,html=`<div class="pin${g.rough?' rough':''}" style="--c:var(${p.c})">${no||ic(p.i)}</div>`,had=drawn.get(p);if(had?.html===html&&had.g===g)continue;
+      const icon=L.divIcon({className:'pinw',html,iconSize:null});
+      if(had){had.m.setIcon(icon).setLatLng([g.lat,g.lon]);Object.assign(had,{html,g})}
+      else drawn.set(p,{html,g,m:L.marker([g.lat,g.lon],{title:p.name+(g.rough?', a best guess':''),alt:p.name,icon}).addTo(PINS).on('click',()=>openItem(p.kind,p.id))});
+    }
   }
-  MAP.stats={on:pts.length,of:ps.length,fix,off,done:1};if(off)MSIG='';say(); // with no connection, look again next time
-  if(STAY_PUT)STAY_PUT=false;else if(pts.length>1)MAP.fitBounds(pts,{padding:[46,46],maxZoom:15});else if(pts.length)MAP.setView(pts[0],14);
+  function fit(some){ // while places are still coming in, only when one lands outside the view
+    if(MAP.held||!drawn.size)return;const pts=[...drawn.values()].map(x=>[x.g.lat,x.g.lon]);
+    if(some&&drawn.size>2&&MAP.getBounds().contains(pts))return;
+    if(pts.length>1)MAP.fitBounds(pts,{padding:[46,46],maxZoom:15});else MAP.setView(pts[0],14);
+  }
+  function count(){st.on=drawn.size;st.left=ps.filter(p=>p.g===undefined&&!p.bad||p.more).length;st.fix=ps.filter(p=>!p.bad&&!p.fix&&p.g!==undefined&&(!p.g||p.g.rough)).map(p=>({p,g:p.g}));say()}
   function say(){
     const el=$('#mapSay'),s=MAP.stats,box=$('#mapFix');if(!el||!s)return;
     const rough=s.fix.filter(f=>f.g).length,lost=s.fix.length-rough;
-    el.textContent=!s.done?`Finding places, ${s.on+lost} of ${s.of}`:s.off?'Some places need a connection to look up.':[`${plural(s.on,'place')} on the map.`,rough?`${rough===1?'The hollow pin is':`The ${rough} hollow pins are`} a best guess.`:'',lost?`${lost} couldn’t be placed.`:'',s.fix.length?'':'Tap a pin for details.'].filter(Boolean).join(' ');
-    if(box&&s.done)box.innerHTML=s.fix.length?`<section class="sect">${title('Not sure where these are')}<div class="rows">${s.fix.map(({p,g})=>`<div class="due"><button class="due-b" data-act="open" data-kind="${p.kind}" data-id="${p.id}"><span class="gi" style="color:var(${p.c})">${ic(p.i)}</span><span class="tx"><b>${esc(p.name)}</b><small>${esc(g?`Best guess: ${g.label}`:/\d/.test(p.ask.addr)?`Couldn’t find ${p.ask.addr}`:p.ask.addr?`It only says ${p.ask.addr}`:'It has no address yet')}</small></span></button>${canPin(t,p.kind)?`<button class="btn cf" data-act="pinIt" data-kind="${p.kind}" data-id="${p.id}" aria-label="Set the spot for ${esc(p.name)}">Set spot</button>`:''}</div>`).join('')}</div></section>`:'';
+    el.textContent=!s.done?s.left?`${s.on?`${plural(s.on,'place')} on the map. `:''}Finding ${s.left} more…`:'':s.off?'Some places couldn’t be looked up just now.':[`${plural(s.on,'place')} on the map.`,rough?`${rough===1?'The hollow pin is':`The ${rough} hollow pins are`} a best guess.`:'',lost?`${lost} couldn’t be placed.`:'',s.fix.length?'':'Tap a pin for details.'].filter(Boolean).join(' ');
+    if(box&&s.done)box.innerHTML=(s.off?'<p style="margin-top:1rem"><button class="btn" data-act="mapAgain">Try again</button></p>':'')+(s.fix.length?`<section class="sect">${title('Not sure where these are')}<div class="rows">${s.fix.map(({p,g})=>`<div class="due"><button class="due-b" data-act="open" data-kind="${p.kind}" data-id="${p.id}"><span class="gi" style="color:var(${p.c})">${ic(p.i)}</span><span class="tx"><b>${esc(p.name)}</b><small>${esc(g?`Best guess: ${g.label}`:/\d/.test(p.ask.addr)?`Couldn’t find ${p.ask.addr}`:p.ask.addr?`It only says ${p.ask.addr}`:'It has no address yet')}</small></span></button>${canPin(t,p.kind)?`<button class="btn cf" data-act="pinIt" data-kind="${p.kind}" data-id="${p.id}" aria-label="Set the spot for ${esc(p.name)}">Set spot</button>`:''}</div>`).join('')}</div></section>`:'');
   }
 };
 
@@ -2811,8 +2844,9 @@ const kv=(k,v,copy)=>v?`<${copy?`button data-act="copy" data-v="${esc(v)}" data-
 const act=(a,i,l,x='')=>`<button data-act="${a}" ${x}>${ic(i)}${l}</button>`;
 async function aimPin(t,d){ // start from the best we know, close enough to see streets
   const p=SETPIN;if(p.aimed)return;p.aimed=true;MSIG='';MRUN++;
-  const x=find(p.kind,p.id,d),g=pinned(x)||await findSpot(placeOfRow(t,d,p.kind,x)),c=g||await townFor(placeOfRow(t,d,p.kind,x));
-  if(SETPIN!==p||!MAP)return;MAP.invalidateSize();if(c)MAP.setView([c.lat,c.lon],g?g.rough?15:17:c.wide?7:13);
+  const x=find(p.kind,p.id,d),q=placeOfRow(t,d,p.kind,x),go=(g,z)=>{if(g&&SETPIN===p&&!MAP.held)MAP.setView([g.lat,g.lon],z)},spot=g=>go(g,g?.rough?15:17);
+  MAP.invalidateSize();MAP.held=false;const g=pinned(x)||knownSpot(q);if(g)return spot(g);
+  const c=await townFor(q);go(c,c?.wide?7:13);if(g===undefined)spot(await findSpot(q)); // the town first, so there's something to move at once
 }
 function whereQ(t,x){const a=x.address||x.location;if(x.lat!=null&&x.lng!=null&&!a)return`${x.lat},${x.lng}`;if(!a&&!(x.name))return'';const r=regionOf(t,x)||[t.destination,t.country].filter(Boolean).join(', ');return[x.name&&!(a||'').includes(x.name)?x.name:'',a,(a||'').includes(',')?'':r].filter(Boolean).join(', ')}
 const LABEL={event:'Plan',flight:'Travel',stay:'Accommodation',budget:'Expense',pack:'Item',traveler:'Traveler'};
@@ -2968,7 +3002,7 @@ const SUBMIT={};
 SUBMIT.pinFind=async f=>{
   const p=SETPIN,q=f.q.value.trim();if(!p||!q)return;p.q=q;p.hits=null;p.say='';document.activeElement?.blur?.();
   if(/goo\.gl/.test(q)){p.say='Short links hide the spot. Open it, then copy the long address from your browser.';return render()}
-  if(isUrl(q)){const g=parseGmapsLink(q);if(g)MAP?.setView([g.lat,g.lng],18);else p.say='There’s no spot in that link. Try the name instead.';return render()}
+  if(isUrl(q)){const g=parseGmapsLink(q);if(g&&MAP){MAP.held=true;MAP.setView([g.lat,g.lng],18)}else p.say='There’s no spot in that link. Try the name instead.';return render()}
   p.say='Looking…';render();
   const x=find(p.kind,p.id);if(!x)return;const c=await townFor(placeOfRow(T(),fill(D()),p.kind,x)),r=await askPlaces(q,c,5);if(SETPIN!==p||p.q!==q)return;
   p.hits=r||[];p.say=r===undefined?'Couldn’t look that up. Check your connection.':r.length?'':'Nothing by that name nearby. Try the street, or move the map by hand.';render();
@@ -3130,10 +3164,11 @@ const ACT={
     const{kind,id}=el.dataset,x=find(kind,id);if(!x)return;if(SHEET)closeSheet(true);
     const p=placeOfRow(T(),fill(D()),kind,x);const known=words([...dests(T()),...p.lands].join(' ')),own=p.names.filter(n=>words(n).length>1||n!==p.addr).find(n=>words(n).some(w=>!PLAIN.has(w)&&!known.includes(w)));SETPIN={trip:R.trip,kind,id,q:own||p.addr};render();scrollTo(0,0);
   },
-  pinOff(){SETPIN=null;STAY_PUT=true;MSIG='';render()},
-  pinGo(el){const h=SETPIN?.hits?.[el.dataset.i];if(!h||!MAP)return;SETPIN.hits=null;render();MAP.setView([h.lat,h.lon],h.type==='street'?16:/^(house|other)$/.test(h.type)?18:14)},
+  pinOff(){SETPIN=null;if(MAP)MAP.held=true;MSIG='';render()},
+  mapAgain(){for(const k in QUIET)delete QUIET[k];MSIG='';render()},
+  pinGo(el){const h=SETPIN?.hits?.[el.dataset.i];if(!h||!MAP)return;SETPIN.hits=null;render();MAP.held=true;MAP.setView([h.lat,h.lon],h.type==='street'?16:/^(house|other)$/.test(h.type)?18:14)},
   async pinSave(){
-    const p=SETPIN,x=p&&find(p.kind,p.id);if(!x||!MAP)return;const c=MAP.getCenter(),was={lat:x.lat??null,lng:x.lng??null};SETPIN=null;STAY_PUT=true;MSIG='';
+    const p=SETPIN,x=p&&find(p.kind,p.id);if(!x||!MAP)return;const c=MAP.getCenter(),was={lat:x.lat??null,lng:x.lng??null};SETPIN=null;MAP.held=true;MSIG='';
     const ok=patch(p.kind,p.id,{lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6)});render();
     if(await ok)toast('Spot saved',{undo:async()=>{const q=patch(p.kind,p.id,was);MSIG='';render();await q}});
   },left(el){UI.left=el.dataset.v;render()},spot(el){UI.spot=+el.dataset.i;render()},

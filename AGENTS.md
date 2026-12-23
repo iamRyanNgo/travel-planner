@@ -53,7 +53,8 @@ hypothetical one.
   `adopt()` sends changes that were made offline in one of them and clears the rest.
 - `/admin` redirects to `/?requests=1`, which opens the list of people waiting for access.
 
-Only the classic site had importing places, the saved-travelers list and data export. They are in git history if the user wants them in V4.
+Only the classic site had importing places, the saved-travelers list and data export. They are
+in git history if the user wants them in V4.
 
 **Links given to other people always use the main address**: `/?invite=<token>` opens the
 app, and `/?share=<token>` is sent on to `/v1` by `vercel.json` (and by the page itself, as a
@@ -165,6 +166,10 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   Answers are kept under `spot1|` in `geoCache`; change that prefix if the matching changes, or
   devices keep the old answers. Photon's public server is for occasional use: search when someone
   presses Find, never as they type.
+- **The map never waits for a lookup.** Saved and remembered spots are drawn at once and the rest join
+  as they're found; the first version waited for all of them, which looked like a map that didn't
+  load. `askMap()` gives a service five seconds and leaves it alone for a minute after three failures.
+  Don't trust `navigator.onLine` for this. `MAP.held` means someone moved the map: don't move it back.
 - `whoPaid()` in Budget says where you stand in a sentence, then draws it: solid is a
   person's own share, lighter is paid for others, hollow is still owed.
 - **Sizes are in rem, and 1rem grows with the monitor**: 16px on phones and laptops, 18 to
