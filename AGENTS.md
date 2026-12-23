@@ -150,6 +150,10 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   From 1800px every page shares one width, so nothing jumps between tabs; the calendar and
   the map take all the room. `.halves` puts sections side by side there and does nothing
   on smaller screens. The sidebar tightens in a short window so no section is hidden.
+- **`.sh-b`, the part of a sheet that scrolls, must never be `flex:1`.** Safari makes that 0 high inside
+  a box sized by its content, so on an iPad every form was a title, a slit and a Save button.
+  The keyboard doesn't make the page shorter either: `lookRoom()` measures it and the sheet stays
+  above it. Inside Mainframe the frame can't see the keyboard, so Mainframe sends `{hub:'room'}`.
 - `--accent` is for words and thin marks, `--btn` for filled gold. In light gray they
   are different golds, because the bright one can't be read as text.
 
@@ -279,6 +283,9 @@ and call the renderers. Note the app uses top-level `let` bindings, so
 `window.TRIPS = ...` does **not** work — assign `TRIPS = ...` (no `window.`)
 inside `page.evaluate`, then call `go('#/t/<trip>/<section>')` for each section. This has
 caught real regressions.
+
+Chrome isn't enough: iPads and iPhones run Safari. Its engine is in Ubuntu's
+`webkit2gtk-driver` package (`WebKitWebDriver`, with `MiniBrowser`), good for checking layout.
 
 ---
 

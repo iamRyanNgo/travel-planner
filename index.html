@@ -367,7 +367,7 @@ html:not([data-theme="light"]) #map .leaflet-tile-pane{filter:invert(1) hue-rota
 /* ═══ sheets ═══ */
 #shScrim{position:fixed;inset:0;z-index:70;background:var(--shade);opacity:0;pointer-events:none;transition:opacity .25s}
 body.sh-open #shScrim{opacity:1;pointer-events:auto}
-#sheet{position:fixed;z-index:75;inset:auto 0 0;display:flex;flex-direction:column;max-height:calc(100dvh - var(--st) - 1.625rem);background:var(--bg);border-radius:1.5rem 1.5rem 0 0;box-shadow:var(--lift);transform:translateY(104%);visibility:hidden;transition:transform .36s var(--ease),visibility 0s .36s;outline:0}
+#sheet{position:fixed;z-index:75;inset:auto 0 var(--kb,0px);display:flex;flex-direction:column;max-height:calc(100dvh - var(--vt,0px) - var(--kb,0px) - var(--st) - 1.625rem);background:var(--bg);border-radius:1.5rem 1.5rem 0 0;box-shadow:var(--lift);transform:translateY(104%);visibility:hidden;transition:transform .36s var(--ease),visibility 0s .36s;outline:0}
 body.sh-open #sheet{transform:none;visibility:visible;transition:transform .36s var(--ease)}
 #sheet.pulling{transition:none!important}
 #shGrab{flex:none;height:1.25rem;display:grid;place-items:center;touch-action:none}
@@ -375,7 +375,7 @@ body.sh-open #sheet{transform:none;visibility:visible;transition:transform .36s 
 .sh-h{flex:none;display:flex;align-items:flex-start;gap:.75rem;padding:0 1.25rem .75rem;touch-action:none}
 .sh-h h2{flex:1;padding-top:.3125rem;overflow-wrap:anywhere}
 .sh-h .ib{background:var(--surface2);color:var(--text)}
-.sh-b{overflow-y:auto;overscroll-behavior:contain;padding:.25rem 1.25rem 1.25rem;flex:1}
+.sh-b{overflow-y:auto;overscroll-behavior:contain;padding:.25rem 1.25rem 1.25rem;flex:1 1 auto;min-height:0} /* never flex:1 here: Safari then makes it 0 high in the centered box */
 .sh-f{flex:none;display:flex;gap:.625rem;padding:.75rem 1.25rem calc(.75rem + var(--sb));border-top:1px solid var(--border)}
 .sh-f .btn{min-height:3.125rem;border-radius:1rem;font-size:1rem}.sh-f .go{flex:1}
 .f{margin-bottom:1rem}
@@ -474,8 +474,9 @@ details.more[open] summary svg.i{transform:rotate(180deg)}
 @media (max-width:360px){#dock a{font-size:.65625rem}.allin .big{font-size:2.5rem}}
 @media (min-width:560px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:700px){
-  #sheet{inset:0;margin:auto;width:min(36rem,calc(100vw - 3rem));height:fit-content;max-height:min(53.75rem,calc(100dvh - 3rem));border-radius:1.5rem;transform:translateY(1.5rem);opacity:0;transition:transform .25s var(--ease),opacity .2s,visibility 0s .25s}
+  #sheet{inset:var(--vt,0px) 0 var(--kb,0px);margin:auto;width:min(36rem,calc(100vw - 3rem));height:fit-content;max-height:min(53.75rem,calc(100dvh - var(--vt,0px) - var(--kb,0px) - var(--gap-y,3rem)));border-radius:1.5rem;transform:translateY(1.5rem);opacity:0;transition:transform .25s var(--ease),opacity .2s,visibility 0s .25s}
   body.sh-open #sheet{opacity:1;transition:transform .25s var(--ease),opacity .2s}
+  .kb #sheet{--gap-y:1rem}
   #shGrab{height:1.125rem}#shGrab::before{display:none}
   .sh-f{padding-bottom:.875rem}
 }
@@ -632,7 +633,7 @@ body.sh-open:has(#sheet.drop) .cv svg.i{transform:rotate(180deg)}body.sh-open:ha
 #sheet.drop{inset:var(--dy) auto auto var(--dx);margin:0;width:min(21.25rem,calc(100vw - var(--gl) - var(--gr)));height:auto;max-height:min(35rem,calc(100dvh - var(--dy) - 1.25rem - var(--sb)));border-radius:1.375rem;box-shadow:inset 0 0 0 1px var(--border),var(--lift);transform:translateY(-.5rem) scale(.96);transform-origin:var(--ox) 0;opacity:0;transition:transform .18s var(--ease),opacity .15s,visibility 0s .18s}
 body.sh-open #sheet.drop{opacity:1;transition:transform .22s var(--ease),opacity .15s}
 .drop #shGrab{display:none}
-.dd{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.5rem .5rem .375rem}
+.dd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.5rem .5rem .375rem}
 .dd .st{min-height:3.75rem;padding:.5rem .625rem}.dd .st[aria-current]{background:var(--surface2);box-shadow:none}.dd .st>span:nth-child(2){flex:1;min-width:0}.dd .st small{display:flex;flex-wrap:wrap;gap:0 .75rem}.dd .st>svg.i{width:1.125rem;height:1.125rem;color:var(--accent)}
 .dd-f{flex:none;display:flex;border-top:1px solid var(--border)}.dd-f>*{flex:1;display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:3.25rem;font-size:.9375rem;font-weight:600;color:var(--accent);text-decoration:none}.dd-f>*+*{border-left:1px solid var(--border)}.dd-f svg.i{width:1.125rem;height:1.125rem}
 /* the day you're on, version 2's way: an open timeline with the times down the left */
@@ -2570,6 +2571,30 @@ function ask(title,text,yes,no,fn,bad=true){
 }
 const askLeave=()=>ask('Leave without saving?','What you typed will be lost.','Leave','Keep editing',()=>closeSheet(true));
 $('#sheet').addEventListener('input',e=>{if(SHEET&&e.target.closest('#shForm'))SHEET.dirty=true});
+/* On phones and tablets the keyboard lies over the page instead of making it shorter, so an open
+   sheet ends up half behind it. --kb is how much of the bottom is covered, --vt how much of the
+   top has slid out of view; the sheet stays between the two. Inside Mainframe this page can't
+   see the keyboard, so Mainframe says (its lib/room.ts does the same as this). */
+let ROOM='';
+function room(open,kb,vt){
+  const h=document.documentElement,now=[open,kb,vt].join();if(now===ROOM)return;ROOM=now;
+  h.classList.toggle('kb',open);h.style.setProperty('--kb',kb+'px');h.style.setProperty('--vt',vt+'px');
+}
+function lookRoom(){
+  const v=visualViewport,h=document.documentElement,a=document.activeElement,full=h.clientHeight;
+  // Zoomed in, or only the browser's own bars coming and going: not a keyboard
+  const open=!!a?.matches('input,textarea,select,[contenteditable]')&&v.scale<1.05&&full-v.height>(h.clientWidth>=700?40:120);
+  room(open,open?Math.max(0,Math.round(full-v.offsetTop-v.height)):0,open?Math.max(0,Math.round(v.offsetTop)):0);
+}
+function seeField(){ // the sheet just got shorter: keep the field that's being typed in where it can be seen
+  const a=document.activeElement,b=a?.closest('.sh-b');if(!b||!document.documentElement.classList.contains('kb'))return;
+  const f=a.getBoundingClientRect(),v=b.getBoundingClientRect();
+  if(f.top<v.top||f.height>v.height)b.scrollTop+=f.top-v.top-28;else if(f.bottom>v.bottom-12)b.scrollTop+=f.bottom-v.bottom+12;
+}
+if(!IN_HUB&&window.visualViewport){
+  visualViewport.addEventListener('resize',()=>{lookRoom();seeField()});visualViewport.addEventListener('scroll',lookRoom);
+  addEventListener('focusin',lookRoom);addEventListener('focusout',()=>setTimeout(lookRoom,60)); // between two fields nothing has focus for a moment
+}
 // drag a sheet down to close it
 let SP=null;
 $('#sheet').addEventListener('pointerdown',e=>{if(!dialog()&&!e.button&&e.target.closest('#shGrab,.sh-h')&&!e.target.closest('button'))SP={y:e.clientY,t:Date.now(),dy:0}});
@@ -3183,6 +3208,7 @@ if(IN_HUB){
       if(!READY_SENT){READY_SENT=true;tell('ready')}
     }
     else if(m.hub==='go'&&/^#\//.test(m.hash||'')){if(!READY)history.replaceState({},'',m.hash);else if(SHEET?.dirty)askLeave();else if(m.hash!==location.hash||SHEET)go(m.hash)}
+    else if(m.hub==='room'){const n=x=>Math.min(3000,Math.max(0,Math.round(+x)||0));room(n(m.kb)>0,n(m.kb),n(m.vt));seeField()}
     else if(m.hub==='session'&&m.access_token){ // signed in to the copy of this site Mainframe used to carry
       const{data}=await DB.auth.getSession();
       if(!data.session)await DB.auth.setSession({access_token:m.access_token,refresh_token:m.refresh_token});
