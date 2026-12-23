@@ -195,7 +195,7 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
 | `DESIGN.md` | The visual design system — color tokens, typography, the "liquid glass" treatment, component specs. Read before any visual change. |
 | `MOBILE.md` | The mobile/PWA system — safe areas, bottom nav, gestures, service worker. Written to be portable to other projects. |
 | `supabase/wheretonext.sql` | The base schema: tables, RLS policies, triggers. |
-| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v20. v18 is the security one: run it again after re-running any older file. v19 locks the empty tables an old copy of Mainframe left in this project (`profiles`, `spaces`, `tasks` and so on, without `wtn_`); nothing here uses them. |
+| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v22 (v21 scrambles passport numbers, v22 is for backups). v18 is the security one: run it again after re-running any older file. v19 locks the empty tables an old copy of Mainframe left in this project (`profiles`, `spaces`, `tasks` and so on, without `wtn_`); nothing here uses them. |
 | `supabase/seed_*.sql` | One-off data scripts the user runs by hand. |
 
 ---
@@ -253,6 +253,7 @@ degrades gracefully when a migration hasn't been run:
 | `SCHEMA_V14` | `wtn_trips.emergency_contacts` | custom emergency contacts |
 | `SCHEMA_V15` | `wtn_stays.cancel_by` | cancellation windows, travel insurance |
 | `S.todo` | `wtn_budget_items.due_on` | due dates and who's on it (v20) |
+| `S.lock` | `wtn_travelers.wtn_open_numbers` | scrambled passport numbers (v21) |
 
 **If you add a column, add a flag**, detect it in the boot `Promise.all`, and
 gate both the UI and the save path on it. Never assume a column exists.
@@ -282,6 +283,10 @@ the RLS policies. A past audit found and fixed genuinely serious holes here, so:
 - A person's own profile row is **read-only** to them: `approved` lives on it.
 - `wtn_get_shared_trip` lists its fields one by one. If the public page needs another,
   add it there on purpose; never go back to sending whole rows.
+- **Passport, known traveler and redress numbers are scrambled in the table** (v21), so a stolen copy
+  of the database doesn't show them. A trigger does it on the way in; `wtn_open_numbers` gives them
+  back, to the trip's owner only. `LOAD.travelers` asks for it and `pull()` puts them in place, so
+  the rest of the app never notices. The key is in Supabase's Vault: never select it, never print it.
 - **Check Supabase errors.** `await DB.from(...).update(...)` returns
   `{error}`; ignoring it and toasting success caused silent data loss. Always
   destructure and handle it.

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WhereToNext">
 <title>WhereToNext</title>
-<meta name="build" content="3af3ef3856">
+<meta name="build" content="76f5fc4297">
 <link rel="manifest" href="/v4-manifest.json">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/v2-180.png">
@@ -1588,7 +1588,7 @@ function regionOf(t,x){
   return ds.find(d=>{const c=d.split(',')[0].trim().toLowerCase();return c&&hay.includes(c)})||null;
 }
 // Optional columns and tables: a feature stays hidden until its migration has run
-const FEATURES={docs:['wtn_trip_docs','id'],split:['wtn_flights','paid_by'],billSplit:['wtn_budget_items','paid_by'],mode:['wtn_flights','mode'],transport:['wtn_events','transport'],dests:['wtn_trips','destinations'],journal:['wtn_journal','id'],talk:['wtn_comments','id'],ktn:['wtn_travelers','known_traveler_number'],pins:['wtn_events','lat'],stayPins:['wtn_stays','lat'],share:['wtn_trips','share_token'],contacts:['wtn_trips','emergency_contacts'],cancel:['wtn_stays','cancel_by'],todo:['wtn_budget_items','due_on'],insurance:['wtn_trips','insurance']};
+const FEATURES={docs:['wtn_trip_docs','id'],split:['wtn_flights','paid_by'],billSplit:['wtn_budget_items','paid_by'],mode:['wtn_flights','mode'],transport:['wtn_events','transport'],dests:['wtn_trips','destinations'],journal:['wtn_journal','id'],talk:['wtn_comments','id'],ktn:['wtn_travelers','known_traveler_number'],lock:['wtn_travelers','wtn_open_numbers'],pins:['wtn_events','lat'],stayPins:['wtn_stays','lat'],share:['wtn_trips','share_token'],contacts:['wtn_trips','emergency_contacts'],cancel:['wtn_stays','cancel_by'],todo:['wtn_budget_items','due_on'],insurance:['wtn_trips','insurance']};
 // Migrations only ever add, so a yes is kept and only the no's are asked again.
 // Asking about everything cost a request per feature at every start.
 async function detect(){
@@ -1621,7 +1621,7 @@ const LOAD={
   packItems:id=>of(DB.from('wtn_pack_items').select('*'),id).order('created_at'),
   budgetItems:id=>of(DB.from('wtn_budget_items').select('*'),id).order('created_at'),
   members:id=>of(DB.from('wtn_trip_members').select('*, wtn_profiles!user_id(id,name,email,picture)'),id),
-  travelers:id=>of(DB.from('wtn_travelers').select('*'),id).order('name'),
+  travelers:id=>of(DB.from('wtn_travelers').select(S.lock?'*,wtn_open_numbers':'*'),id).order('name'), // the numbers are locked in the table (v21)
   docs:id=>S.docs?of(DB.from('wtn_trip_docs').select('*'),id).order('created_at'):null,
   journal:id=>S.journal?of(DB.from('wtn_journal').select('*'),id).order('date'):null,
   comments:id=>S.talk?of(DB.from('wtn_comments').select('*'),id).order('created_at'):null,
@@ -1634,7 +1634,7 @@ async function pull(id,keys=Object.keys(LOAD)){
   const own=!base.owner&&trip(id)?DB.from('wtn_profiles').select('id,name,email,picture').eq('id',trip(id).owner_id).maybeSingle():null;
   const got=await Promise.all(keys.map(async k=>{const q=LOAD[k](id);return[k,q?await q:{data:[]}]}));
   let ok=true;
-  for(const[k,r]of got){if(r.error)ok=false;else base[k]=k==='members'?crewOf(r.data):r.data}
+  for(const[k,r]of got){if(r.error)ok=false;else base[k]=k==='members'?crewOf(r.data):k==='travelers'?r.data.map(({wtn_open_numbers:n,...p})=>({...p,...n})):r.data}
   if(own){const r=await own;if(r.data)base.owner=r.data}
   if(TD[id]!==base)return false; // signed out, or the trip went, while we were waiting
   if(ok&&(PULLED[id]||PLANNED.every(k=>keys.includes(k))))PULLED[id]=Date.now();
