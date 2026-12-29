@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WhereToNext">
 <title>WhereToNext</title>
-<meta name="build" content="bd2098a15d">
+<meta name="build" content="2e4cf69d82">
 <link rel="manifest" href="/v4-manifest.json">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/v2-180.png">
@@ -595,7 +595,7 @@ h1,h2,h3{font-variant-numeric:lining-nums}
 .tent{font-size:.78125rem;line-height:1.125rem;color:var(--dim)}
 .slimr{border-radius:0;min-height:2.625rem;padding:0 1rem}.slimr svg.i{margin:0 0 0 4.9375rem;width:1.125rem;height:1rem}
 .slimr:hover{background:var(--surface2);color:var(--text)}
-.open-d{border:1px dashed var(--line2);border-radius:1.125rem;padding:.8125rem 1rem}
+.open-d{border:1px solid var(--border);border-radius:1.125rem;padding:.8125rem 1rem}
 .day-h h3 small{font:400 .9375rem var(--sans)}.day-h h3 .wx{margin:0}
 .btn.mini{background:none;color:var(--dim)}.btn.mini:hover{background:var(--surface2);color:var(--accent)}
 .qrow input{border-radius:1.375rem;padding:0 1.125rem}.qrow .btn{border-radius:1.375rem}
@@ -705,6 +705,27 @@ body.sh-open #sheet.drop{opacity:1;transition:transform .22s var(--ease),opacity
 .band b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.band i{font-style:normal;color:var(--gold-t);font-size:.8125rem}.band>span>svg.i{width:1rem;height:1rem;color:var(--dim)}
 .band.none{color:var(--accent);padding:0 .375rem}.band.none>span>svg.i{color:inherit}
 body.dragging .band{pointer-events:none}
+
+/* the place under a date. The select itself lies over it, unseen, at 1rem so an iPhone doesn't zoom in */
+.wh{position:relative;display:inline-flex;align-items:center;gap:.125rem;min-width:0;max-width:100%;font:400 .8125rem/1.5 var(--sans);color:var(--dim);cursor:pointer;border-radius:.375rem;transition:color .15s}
+.wh span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wh svg.i{flex:none;width:.875rem;height:.875rem;margin:0}
+.wh:hover,.wh.no{color:var(--accent)}.wh.no{font-weight:600}.wh:has(:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+.wh select,.wd select{position:absolute;inset:-.25rem -.25rem -.25rem 0;width:calc(100% + .25rem);height:calc(100% + .5rem);opacity:0;cursor:pointer;font-size:1rem;appearance:none;-webkit-appearance:none}
+:is(#wP,#stops) .chip{max-width:100%;white-space:normal;text-align:left;padding-block:.375rem}:is(#wP,#stops) .chip svg.i{flex:none}
+.wd select{inset:0;width:100%;height:100%}.day-h h3{min-width:0}
+.wh option,.wd option{background:var(--surface);color:var(--text)}
+.col-h .wh{display:flex;width:fit-content}.day-h h3 .wh{font-size:.9375rem}.chip.ask{color:var(--accent)}.dh .wh{font-size:inherit}
+@media (pointer:coarse){.col-h>div{position:relative;flex:1}.col-h .wh{position:static}.day-h h3 .wh{padding:.25rem 0}} /* a finger gets the date to press on as well */
+.wd{margin-top:.625rem}.wd label{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3rem;padding:.375rem .25rem;cursor:pointer}
+.wd label.to{border-top:1px solid var(--border)}.wd label:first-child{border:0}
+.wd b{font-weight:550}.wd small{display:block;font-size:.8125rem;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd label>span:first-child{flex:1;min-width:0}
+.wv{display:flex;align-items:center;gap:.25rem;max-width:58%;color:var(--dim)}.wv i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wv svg.i{flex:none;width:1rem;height:1rem}
+.wd .to .wv{color:var(--text);font-weight:600}.wd .wv.no{color:var(--accent)!important}.wd label:hover .wv{color:var(--accent)}
+.wd label.at{background:var(--soft-a);border-radius:.75rem}.wd label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px;border-radius:.75rem}
+/* one place on show */
+.ph-p{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 1rem;min-width:0}.ph-p p{display:flex;gap:1rem;font-size:.9375rem;color:var(--dim)}
+.chip small{font-size:.8125rem;font-weight:400;color:var(--dim)}
+.mini-g .off{opacity:.38}
 
 /* money */
 .mny{display:grid;gap:.875rem}
@@ -1583,12 +1604,13 @@ function days(t){
 }
 // Which destination an item belongs to: its own tag, else a city named in its text
 function regionOf(t,x){
-  if(x.region)return x.region;const ds=dests(t);if(ds.length<2)return null;
+  const ds=dests(t);if(x.region&&(!ds.length||ds.includes(x.region)))return x.region; // a place taken off the trip no longer counts
+  if(ds.length<2)return null;
   const hay=[x.location,x.address,x.city,x.name,x.title].filter(Boolean).join(' ').toLowerCase();
   return ds.find(d=>{const c=d.split(',')[0].trim().toLowerCase();return c&&hay.includes(c)})||null;
 }
 // Optional columns and tables: a feature stays hidden until its migration has run
-const FEATURES={docs:['wtn_trip_docs','id'],split:['wtn_flights','paid_by'],billSplit:['wtn_budget_items','paid_by'],mode:['wtn_flights','mode'],transport:['wtn_events','transport'],dests:['wtn_trips','destinations'],journal:['wtn_journal','id'],talk:['wtn_comments','id'],ktn:['wtn_travelers','known_traveler_number'],lock:['wtn_travelers','wtn_open_numbers'],pins:['wtn_events','lat'],stayPins:['wtn_stays','lat'],share:['wtn_trips','share_token'],contacts:['wtn_trips','emergency_contacts'],cancel:['wtn_stays','cancel_by'],todo:['wtn_budget_items','due_on'],insurance:['wtn_trips','insurance']};
+const FEATURES={docs:['wtn_trip_docs','id'],split:['wtn_flights','paid_by'],billSplit:['wtn_budget_items','paid_by'],mode:['wtn_flights','mode'],transport:['wtn_events','transport'],dests:['wtn_trips','destinations'],journal:['wtn_journal','id'],talk:['wtn_comments','id'],ktn:['wtn_travelers','known_traveler_number'],lock:['wtn_travelers','wtn_open_numbers'],pins:['wtn_events','lat'],stayPins:['wtn_stays','lat'],share:['wtn_trips','share_token'],contacts:['wtn_trips','emergency_contacts'],cancel:['wtn_stays','cancel_by'],todo:['wtn_budget_items','due_on'],insurance:['wtn_trips','insurance'],where:['wtn_trips','day_places']};
 // Migrations only ever add, so a yes is kept and only the no's are asked again.
 // Asking about everything cost a request per feature at every start.
 async function detect(){
@@ -1690,7 +1712,7 @@ async function drain(id){
 const echo=(id,key)=>{DIRTY.add(key);clearTimeout(rtT);rtT=setTimeout(()=>drain(id),600)}; // the server's own version of something just saved
 // Re-render unless someone is mid-type, mid-drag or in a sheet; then catch up after
 let STALE=false;
-const busy=()=>!!SHEET||DRAG||SLIDE?.on||!!document.activeElement?.closest?.('#view input,#view textarea');
+const busy=()=>!!SHEET||DRAG||SLIDE?.on||!!document.activeElement?.closest?.('#view input,#view textarea,#view .wh select');
 function softRender(){if(busy()){STALE=true;return}STALE=false;render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(STALE&&!busy())softRender()},200));
 let REFRESH=null;
@@ -1798,7 +1820,7 @@ function route(){
   if(moved){scrollTo(0,0);if(SHOWN)$('#view').focus({preventScroll:true})}
   if(R.view!=='map')SETPIN=null;
   tell('at',{hash:location.hash,title:document.title});
-  if(R.view==='plan'){const ds=days(T()),d=ds.includes(m?.[3])?m[3]:moved&&!UI.st&&ds.includes(today())?today():null;if(d)jumpDay(d,false)}
+  if(R.view==='plan'){const ds=days(T()),d=ds.includes(m?.[3])?m[3]:moved&&!UI.st&&ds.includes(today())&&(UI.dest==='all'||planDays(T(),fill(D())).includes(today()))?today():null;if(d)jumpDay(d,false)}
 }
 let ENTERED=null; // resolves true once the open trip has arrived whole
 async function enter(id){
@@ -1833,19 +1855,23 @@ function countdown(t){
 const duo=()=>!IN_HUB&&big();
 const sl=(at,i,l,end,on)=>`<${/^href/.test(at)?'a':'button'} class="sl" ${at}${on?' aria-current="true"':''}>${ic(i)}<span>${esc(l)}</span>${end||end===0?`<small>${esc(end)}</small>`:''}</${/^href/.test(at)?'a':'button'}>`;
 const grp=(l,h)=>h?`<div role="group" aria-label="${l}"><p class="lbl">${l}</p>${h}</div>`:'';
-// The trip's weeks, small enough for the panel. `has` marks days with something on them; `only` turns the others off
-function mini(t,{act,has,on,only,drop}){
+// The trip's weeks, small enough for the panel. `has` marks days with something on them; `only` turns the others off; `of` fades days that aren't in the place you picked
+function mini(t,{act,has,on,only,drop,of}){
   const ds=days(t);if(ds.length<2)return'';
   const a=ds[0],z=ds[ds.length-1],from=addDays(a,-D12(a).getDay()),n=diffDays(from,z)+7-D12(z).getDay(),one=a.slice(0,7)===z.slice(0,7),mo=(x,y)=>fD(x,{month:one?'long':'short',...(y?{year:'numeric'}:{})});
   return`<div class="mini"${act==='day'?' id="mini"':''} role="group" aria-label="Pick a day"><p>${one?mo(a,1):`${mo(a,a.slice(0,4)!==z.slice(0,4))} – ${mo(z,1)}`}</p><div class="mini-g">${['S','M','T','W','T','F','S'].map(x=>`<i aria-hidden="true">${x}</i>`).join('')}${Array.from({length:n},(_,i)=>addDays(from,i)).map(x=>!ds.includes(x)?`<span>${+x.slice(8)}</span>`
-    :`<button class="${has.has(x)?'has':''}${x===today()?' now':''}" data-act="${act}" data-day="${x}" data-v="${x}" aria-label="${fLong(x)}"${x===on?' aria-pressed="true"':''}${only&&!has.has(x)?' disabled':''}${drop?` data-drop="${x}"`:''}>${+x.slice(8)}</button>`).join('')}</div></div>`;
+    :`<button class="${has.has(x)?'has':''}${x===today()?' now':''}${of&&!of.has(x)?' off':''}" data-act="${act}" data-day="${x}" data-v="${x}" aria-label="${fLong(x)}"${x===on?' aria-pressed="true"':''}${only&&!has.has(x)?' disabled':''}${drop?` data-drop="${x}"`:''}>${+x.slice(8)}</button>`).join('')}</div></div>`;
 }
 // What the panel shows for the section you're in: the page's own filters, days and lists
 function panel(t,d){
-  const v=R.view,edit=canEdit(t),own=isOwner(t),near=x=>x.split(',')[0],ds=dests(t);
-  const spots=its=>ds.length<2?'':grp('Places',sl('data-act="dest" data-v="all"','map','Everywhere',its.length,UI.dest==='all')+ds.map(x=>sl(`data-act="dest" data-v="${esc(x)}"`,'other',near(x),its.filter(y=>areaOf(t,d,y)===x).length,UI.dest===x)).join(''));
+  const v=R.view,edit=canEdit(t),own=isOwner(t),ds=dests(t);
+  // the places in the order you get to them, with their dates in Plan and a count in Ideas
+  const spots=(its,plan)=>{
+    const can=edit&&S.dests,row=(p,i,l,end)=>sl(`data-act="dest" data-v="${esc(p)}"`,i,l,end,UI.dest===p);
+    if(ds.length<2&&!(plan&&can&&S.where))return'';
+    return`<div role="group" aria-label="Places">${can?`<div class="lh"><p class="lbl">Places</p>${ds.length<2?'':`<button class="more-l" data-act="places">${S.where?'Set days':'Edit'}</button>`}</div>`:'<p class="lbl">Places</p>'}${ds.length<2?'':row('all','map',plan?'Whole trip':'Everywhere',plan?'':its.length)+routeOf(t,d).map(({p,s})=>row(p,'other',near(p),plan?whenIn(s)||'No days':its.filter(y=>areaOf(t,d,y)===p).length)).join('')}${ds.length<2?`<button class="dash" data-act="places">${ic('plus')}Set where you are</button>`:''}</div>`};
   if(v==='overview')return grp('Who’s going',crew(t,d).map(m=>`<div class="pal">${ava(m.p)}<span>${esc(m.p?.name||m.p?.email||'Someone')}${m.id===ME.id?' (you)':''}</span></div>`).join('')+(own?`<a class="dash" href="${href(t.id,'people')}">${ic('plus')}Invite someone</a>`:''));
-  if(v==='plan'){const its=items(t,d).filter(x=>x.date);return mini(t,{act:'day',has:new Set(its.map(x=>x.date)),drop:edit})+spots(its)}
+  if(v==='plan'){const its=items(t,d).filter(x=>x.date);return mini(t,{act:'day',has:new Set(its.map(x=>x.date)),drop:edit,of:UI.dest==='all'?null:new Set(planDays(t,d))})+spots(its,1)}
   if(v==='ideas')return spots(items(t,d).filter(x=>x.kind==='event'&&loose(t,d).includes(x.x)));
   if(v==='budget'){const c=UI.cur||t.currency||'$',ex=expenses(t,d,c),sum=Object.keys(GROUPS).map(g=>[g,ex.filter(x=>x.g===g)]).filter(x=>x[1].length).map(([g,x])=>[g,x.filter(y=>!y.mixed).reduce((n,y)=>n+y.amt,0)]).sort((a,b)=>b[1]-a[1]);
     return grp('Where it goes',sum.map(([g,n])=>sl(`data-act="toGrp" data-v="${g.replace('&','&amp;')}"`,GROUPS[g][0],g,money(n,c,1))).join(''))}
@@ -1895,6 +1921,7 @@ function render(){
   const t=T(),el=$('#view');
   const at=Object.fromEntries($$('[data-keep]').map(e=>[e.dataset.keep,[e.scrollLeft,e.scrollTop]]));
   const open=new Set($$('#view details[open][data-k]').map(e=>e.dataset.k));
+  if(t&&UI.dest!=='all'&&!dests(t).includes(UI.dest))UI.dest='all';
   shell();el.className=!t?'':R.view==='plan'?asCal(t)?'cal':'wide':R.view;
   const day=t&&R.view==='overview'&&onDay(t),name=t&&!big()&&(R.view!=='overview'||day&&!TD[t.id]?.loaded)?tripBtn(t):''; // otherwise the name is already the headline
   if(!t)el.innerHTML=V.trips();
@@ -1954,10 +1981,41 @@ function marks(d,date){
 }
 const loose=(t,d)=>{const ds=new Set(days(t));return(d.events||[]).filter(e=>!e.date||!ds.has(e.date))};
 const nightAt=(d,date)=>(d.stays||[]).find(s=>s.check_in&&s.check_out&&date>=s.check_in&&date<s.check_out);
-function placeOf(t,d,date){ // which city a day is in
+/* Which place a day is in. What someone set under the date wins (wtn_trips.day_places). Otherwise
+   it's read from that night's bed, or from what's planned that day. */
+const setAt=(t,date)=>{const p=S.where&&t.day_places?.[date];return p&&dests(t).includes(p)?p:''};
+const placeOf=(t,d,date)=>setAt(t,date)||placeAuto(t,d,date);
+function placeAuto(t,d,date){
   const s=nightAt(d,date)||(d.stays||[]).find(x=>x.check_out===date);
   const r=(s&&regionOf(t,s))||(d.events||[]).filter(e=>e.date===date).map(e=>regionOf(t,e)).find(Boolean);
   return r||(dests(t).length===1?dests(t)[0]:'');
+}
+const near=p=>(p||'').split(',')[0];
+const span=(a,b)=>a===b?fShort(a):`${fShort(a)} – ${a.slice(0,7)===b.slice(0,7)?+b.slice(8):fShort(b)}`;
+// The stretches of days spent in a place, and all the places in the order you get to them
+function stints(t,d,p){const out=[];days(t).forEach(x=>{if(placeOf(t,d,x)!==p)return;const l=out.at(-1);if(l&&addDays(l[1],1)===x)l[1]=x;else out.push([x,x])});return out}
+const whenIn=s=>s.length>2?`${s.length} visits`:s.map(([a,b])=>span(a,b)).join(', ');
+const routeOf=(t,d)=>dests(t).map((p,i)=>({p,i,s:stints(t,d,p)})).sort((a,b)=>(a.s[0]?.[0]||'9').localeCompare(b.s[0]?.[0]||'9')||a.i-b.i);
+/* Picking a place shows the days you're there, with everything on them, plus whatever is filed under
+   it on another day. On the day you arrive, what's filed under the place you left stays out. */
+function inPlace(t,d,x,p){
+  const r=regionOf(t,x.x);if(r===p)return true;
+  if(x.kind==='stay'&&x.x.check_in&&x.x.check_out)return days(t).some(y=>y>=x.x.check_in&&y<x.x.check_out&&placeOf(t,d,y)===p);
+  return!!x.date&&placeOf(t,d,x.date)===p&&(!r||r!==placeOf(t,d,addDays(x.date,-1)));
+}
+function planDays(t,d){
+  const ds=days(t),p=UI.dest;if(p==='all')return ds;
+  const on=new Set(items(t,d).filter(x=>x.date&&(x.kind==='stay'?regionOf(t,x.x)===p:inPlace(t,d,x,p))).map(x=>x.date));
+  return ds.filter(x=>on.has(x)||placeOf(t,d,x)===p);
+}
+/* The place under a date. For people who can edit it's also where you set it: a real select lies over
+   the words, so every phone and computer opens its own list. */
+function whereIs(t,d,x,none='',tag='small'){
+  const p=placeOf(t,d,x),l=near(p);
+  if(!canEdit(t)||!S.where||!S.dests)return l||none?`<${tag}>${esc(l||none)}</${tag}>`:'';
+  const say=`<span>${esc(l||'Set place')}</span>${ic('chev')}`;
+  if(!dests(t).length)return`<button class="wh no" data-act="places" data-day="${x}" aria-label="Set where you are on ${fLong(x)}">${say}</button>`;
+  return`<label class="wh${l?'':' no'}">${say}<select data-change="where" data-day="${x}" aria-label="Where you are on ${fLong(x)}">${p?'':'<option value="" selected>Not set</option>'}${routeOf(t,d).map(({p:v})=>`<option value="${esc(v)}"${v===p?' selected':''}>${esc(v)}</option>`).join('')}${setAt(t,x)?'<option value="">Work it out for me</option>':''}<option value="+">Somewhere else…</option></select></label>`;
 }
 const areaOf=(t,d,x)=>regionOf(t,x.x)||(x.date?placeOf(t,d,x.date):'')||'';
 const chatter=(d,kind,id)=>{const n=d.comments.filter(c=>c.target_kind===kind&&c.target_id===id).length+d.votes.filter(v=>v.target_kind===kind&&v.target_id===id).length;return n?`<span class="talk" title="Votes and comments">${ic('chat')}${n}</span>`:''};
@@ -1987,11 +2045,11 @@ function nights(d,ds){ // runs of nights spent in the same place, first day and 
 function towns(t,d,legs,ds){ // where each stretch is
   const near=x=>placeOf(t,d,x),p=[];
   legs.forEach(l=>{
-    const on=ds.slice(l.a,l.b);if(l.kind==='flight')return on.forEach(()=>p.push(''));
+    const on=ds.slice(l.a,l.b);if(l.kind==='flight')return on.forEach(x=>p.push(setAt(t,x)));
     if(!l.x)return on.forEach(x=>p.push(near(x)));
     // one bed is one town, whatever day trips were made from it: its own region, or else where most of those days were
     const n={};on.map(near).filter(Boolean).forEach(x=>n[x]=(n[x]||0)+1);
-    const best=regionOf(t,l.x)||Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||'';on.forEach(()=>p.push(best));
+    const best=regionOf(t,l.x)||Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||'';on.forEach(x=>p.push(setAt(t,x)||best));
   });
   // a day we can't place stays blank, unless it sits between two in the same town
   p.forEach((x,i)=>{if(!x&&i){const j=p.findIndex((y,k)=>k>i&&y);if(j>0&&p[j]===p[i-1])p[i]=p[j]}});
@@ -2038,7 +2096,7 @@ function dayRow(x,edit,o){
   return`<div class="itw dr${drag?' drag':''}${o.cls?' '+o.cls:''}"${drag?` data-drag="event" data-id="${x.id}"`:''}><button class="dr-b" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span class="t">${x.time?fTime(x.time):o.any?'Anytime':''}</span><span class="dt" style="--c:var(${o.mark?'--dim':tint4(x)})">${ic(x.i)}</span><span class="tx"><b>${esc(x.title)}</b>${x.where||x.cost||o.talk?`<small>${x.where?`<span>${esc(x.where)}</span>`:''}${x.cost?`<span class="amt">${money(x.cost,x.cur)}</span>`:''}${o.talk||''}</small>`:''}</span>${x.status==='tentative'?MARK.tentative:''}</button></div>`;
 }
 function dayView(t,d,day,all,edit,time){
-  const ds=days(t),isNow=day===today(),city=placeOf(t,d,day).split(',')[0],its=all.filter(x=>x.date===day),nx=isNow?its.find(x=>x.time&&x.time>=time):null;let any=false;
+  const ds=days(t),isNow=day===today(),its=all.filter(x=>x.date===day),nx=isNow?its.find(x=>x.time&&x.time>=time):null;let any=false;
   const rows=[...its,...marks(d,day).map(m=>({...m,title:m.text,mark:1}))].sort((a,b)=>a.sort.localeCompare(b.sort));
   const list=rows.map(x=>{const first=!x.time&&x.sort==='99'&&!any;if(first)any=true;return dayRow(x,edit,{mark:x.mark,any:first,talk:x.mark?'':chatter(d,x.kind,x.id),cls:x===nx?'next':isNow&&x.time&&x.time<time?'past':''})}).join('');
   const bed=nightAt(d,day),ride=!bed&&nightRide(d,day),q=bed&&whereQ(t,bed),sos=sosFor(t,d,day);
@@ -2046,7 +2104,7 @@ function dayView(t,d,day,all,edit,time){
     :ride?`<div class="stayline">${ic(mode(ride).i)}<button data-act="open" data-kind="flight" data-id="${ride.id}"><span>Overnight on <b>${esc(`${ride.from_airport||'?'} → ${ride.to_airport||'?'}`)}</b></span></button></div>`
     :edit&&day!==ds.at(-1)&&day>=today()?`<div class="stayline">${ic('stay')}<button data-act="add" data-kind="stay" data-date="${day}"><span>No bed yet for ${isNow?'tonight':'this night'}. <b>Add one</b></span></button></div>`:'';
   return{
-    head:`${big()?'':`<div class="dtop">${tripBtn(t)}${tripTools(t,d)}</div>`}${tripLine(t,d,day)}<header class="dh"><div><h1>${fLong(day)}</h1><p><span>Day ${ds.indexOf(day)+1} of ${ds.length}</span>${city?`<span>${esc(city)}</span>`:''}<span class="wx" data-wx="${day}"></span>${sos.length?`<span class="sos-l">${sos.map(([l,n])=>`<a href="tel:${telOf(n.split('/')[0])}" aria-label="Call ${l.toLowerCase()}, ${esc(n)}">${ic(l==='Ambulance'?'hospital':'emergency')}${l} ${esc(n)}</a>`).join('')}</span>`:''}</p></div>${big()?tripTools(t,d):''}</header>`,
+    head:`${big()?'':`<div class="dtop">${tripBtn(t)}${tripTools(t,d)}</div>`}${tripLine(t,d,day)}<header class="dh"><div><h1>${fLong(day)}</h1><p><span>Day ${ds.indexOf(day)+1} of ${ds.length}</span>${whereIs(t,d,day,'','span')}<span class="wx" data-wx="${day}"></span>${sos.length?`<span class="sos-l">${sos.map(([l,n])=>`<a href="tel:${telOf(n.split('/')[0])}" aria-label="Call ${l.toLowerCase()}, ${esc(n)}">${ic(l==='Ambulance'?'hospital':'emergency')}${l} ${esc(n)}</a>`).join('')}</span>`:''}</p></div>${big()?tripTools(t,d):''}</header>`,
     body:`<section class="a-day" aria-label="${fLong(day)}">${list||`<p class="mut">${isNow?'Wide open. Nothing planned today.':'Wide open. Nothing planned yet.'}</p>`}
       ${edit?`<form class="quick line" data-submit="quick" data-kind="plan" data-date="${day}">${ic('plus')}<div class="ql"><input name="q" placeholder="Add a plan, like Dinner 8pm" aria-label="Add a plan for ${fLong(day)}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><button class="ib" aria-label="Add">${ic('plus')}</button></div><div class="hint" aria-live="polite"></div></form>`:''}${stay}${bedGap(t,d,day)}</section>`};
 }
@@ -2181,53 +2239,65 @@ function nudges(a){
 ═══════════════════════════════════════════════ */
 const matches=(t,d,x)=>{
   const q=UI.q.trim().toLowerCase(),e=x.x;
-  return(UI.dest==='all'||areaOf(t,d,x)===UI.dest)&&(!UI.st||x.status===UI.st&&(!x.date||x.date>=today()))&&(!q||[x.title,x.where,e.notes,e.confirm_num,areaOf(t,d,x)].join(' ').toLowerCase().includes(q));
+  return(UI.dest==='all'||inPlace(t,d,x,UI.dest))&&(!UI.st||x.status===UI.st&&(!x.date||x.date>=today()))&&(!q||[x.title,x.where,e.notes,e.confirm_num,areaOf(t,d,x)].join(' ').toLowerCase().includes(q));
 };
 function filterBar(t){
-  const ds=duo()?[]:dests(t);
+  const ds=duo()?[]:dests(t),plan=R.view==='plan',d=fill(D()),open=S.where&&days(t).some(x=>!placeOf(t,d,x));
+  const set=canEdit(t)&&S.dests?`<button class="chip${open?' ask':''}" data-act="places">${ic('other')}${S.where?'Set days':'Edit places'}</button>`:''; // first in the row while some days have no place
   return`${UI.find||UI.q?`<label class="find">${ic('search')}<span class="sr">Search this trip</span><input id="q" type="search" placeholder="Search flights, food, places" autocomplete="off" enterkeyhint="search" value="${esc(UI.q)}"><button type="button" class="ib" data-act="findOff" aria-label="Close search">${ic('x')}</button></label>`:''}
-  ${ds.length>1||UI.st?`<div class="chips" data-keep="dest">${UI.st?`<button class="chip" data-act="clearSt" aria-pressed="true" aria-label="Stop showing only ${STAT[UI.st][0]}">${STAT[UI.st][0]} only${ic('x')}</button>`:''}${ds.length>1?`<button class="chip" data-act="dest" data-v="all" aria-pressed="${UI.dest==='all'}">All</button>${ds.map(x=>`<button class="chip" data-act="dest" data-v="${esc(x)}" aria-pressed="${UI.dest===x}">${esc(x.split(',')[0])}</button>`).join('')}`:''}</div>`:''}`;
+  ${ds.length>1||UI.st?`<div class="chips" data-keep="dest">${UI.st?`<button class="chip" data-act="clearSt" aria-pressed="true" aria-label="Stop showing only ${STAT[UI.st][0]}">${STAT[UI.st][0]} only${ic('x')}</button>`:''}${ds.length>1?`${open?set:''}<button class="chip" data-act="dest" data-v="all" aria-pressed="${UI.dest==='all'}">All</button>${routeOf(t,d).map(({p,s})=>`<button class="chip" data-act="dest" data-v="${esc(p)}" aria-pressed="${UI.dest===p}">${esc(near(p))}${plan&&s.length?`<small>${whenIn(s)}</small>`:''}</button>`).join('')}${open?'':set}`:''}</div>`:''}`;
 }
 const findBtn=()=>`<button class="ib" data-act="find" aria-label="Search this trip" aria-pressed="${!!(UI.find||UI.q)}">${ic('search')}</button>`;
 const quickHTML=(kind,ph,btn)=>`<form class="quick" data-submit="quick" data-kind="${kind}"><div class="qrow"><input name="q" placeholder="${ph}" aria-label="${ph}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><button class="btn go">${ic(kind==='idea'?'idea':'plus')}${btn}</button></div><div class="hint" aria-live="polite"></div></form>`;
 const strip=(ds,has,edit)=>ds.length>1&&!duo()?`<div id="stripWrap"><div id="strip" data-keep="strip" role="group" aria-label="Jump to a day">${ds.map(x=>`<button class="dchip${has.has(x)?' has':''}${x===today()?' now':''}" data-act="day" data-day="${x}" aria-label="${fLong(x)}"${edit?` data-drop="${x}"`:''}>${fD(x,{weekday:'short'})}<b>${+x.slice(8)}</b><i></i></button>`).join('')}${edit?`<button class="dchip tray" data-act="toIdeas" data-drop="">${ic('idea')}Ideas</button>`:''}</div></div>`:'';
 function dayList(t,d,date,its,o={}){
   const isNow=date===today(),now=new Date().toTimeString().slice(0,5),nx=isNow?its.find(x=>x.time&&x.time>=now):null;
-  const rows=[...its.map(x=>({s:x.sort,h:itemCard(x,{drag:o.drag,talk:chatter(d,x.kind,x.id),cls:x===nx?'next':isNow&&x.time&&x.time<now?'past':''})})),...(o.plain?[]:marks(d,date)).map(m=>({s:m.sort,h:`<button class="slimr" data-act="open" data-kind="${m.kind}" data-id="${m.id}">${ic(m.i)}<span>${esc(m.text)}${m.time?`, ${fTime(m.time)}`:''}</span></button>`}))].sort((a,b)=>a.s.localeCompare(b.s));
+  const rows=[...its.map(x=>({s:x.sort,h:itemCard(x,{drag:o.drag,talk:chatter(d,x.kind,x.id),cls:x===nx?'next':isNow&&x.time&&x.time<now?'past':''})})),...(o.plain?[]:marksIn(t,d,date)).map(m=>({s:m.sort,h:`<button class="slimr" data-act="open" data-kind="${m.kind}" data-id="${m.id}">${ic(m.i)}<span>${esc(m.text)}${m.time?`, ${fTime(m.time)}`:''}</span></button>`}))].sort((a,b)=>a.s.localeCompare(b.s));
   return rows.length?`<div class="list">${rows.map(r=>r.h).join('')}</div>`:'';
 }
-const filtering=()=>UI.dest!=='all'||!!UI.st||!!UI.q.trim();
+const narrowed=()=>!!UI.st||!!UI.q.trim(); // looking for something, so only days that have it are shown
+// Check-outs and arrivals for a day. With a place picked, the check-out from the place you left stays out.
+const marksIn=(t,d,x)=>marks(d,x).filter(m=>UI.dest==='all'||m.kind!=='stay'||inPlace(t,d,{kind:'stay',x:d.stays.find(s=>s.id===m.id)},UI.dest));
+function noDays(t,d){ // a place nobody has given any days
+  const its=items(t,d).filter(x=>x.kind==='event'&&loose(t,d).includes(x.x)&&matches(t,d,x)),p=esc(near(UI.dest)),can=canEdit(t)&&S.where;
+  return`<div class="blank" style="margin-top:1.125rem">${ic('other')}<h2>No days in ${p} yet</h2><p>${can?'Say which days you’re there and they show up here.':'Nobody has said which days you’re there.'}</p>${can?'<button class="btn go" data-act="places">Set where you are</button>':''}</div>${its.length?`<section class="day"><div class="day-h"><h3>Ideas for ${p}</h3></div><div class="list">${its.map(x=>itemCard(x)).join('')}</div></section>`:''}`;
+}
 function planList(t,d){
-  const ds=days(t),edit=canEdit(t),all=items(t,d).filter(x=>matches(t,d,x)),f=filtering(),by={};
-  all.forEach(x=>{if(x.date&&(x.kind!=='event'||ds.includes(x.date)))(by[x.date]=by[x.date]||[]).push(x)});
+  const ds=days(t),pd=planDays(t,d),one=UI.dest!=='all',edit=canEdit(t),all=items(t,d).filter(x=>matches(t,d,x)),f=narrowed(),by={};
+  all.forEach(x=>{if(x.date&&(ds.includes(x.date)?pd.includes(x.date):x.kind!=='event'))(by[x.date]=by[x.date]||[]).push(x)});
   // a flight the night before, or a booking with no date yet, still belongs on the plan
   const outer=Object.keys(by).filter(x=>!ds.includes(x)),undated=all.filter(x=>x.kind!=='event'&&!x.date);
-  const busyDay=x=>by[x]||!f&&marks(d,x).length,none=!ds.some(busyDay)&&!f; // a brand-new trip shows its empty days
-  const shown=[...ds.filter(x=>busyDay(x)||UI.empty||none||UI.show.includes(x)),...outer].sort(),empties=ds.length-ds.filter(busyDay).length;
+  const busyDay=x=>by[x]||!f&&marksIn(t,d,x).length,none=!f&&(one||!ds.some(busyDay)); // a brand-new trip shows its empty days, and so does a place
+  const shown=[...pd.filter(x=>busyDay(x)||!f&&UI.empty||none||UI.show.includes(x)),...outer].sort(),empties=ds.length-ds.filter(busyDay).length;
   if(!ds.length)return edit?`<div class="blank" style="margin-top:1.125rem">${ic('plan')}<h2>When are you going?</h2><p>Add your dates to plan day by day. Until then, everything you type is kept in Ideas.</p><button class="btn go" data-act="editTrip">Set the dates</button></div>`:'<p class="mut" style="margin-top:1.125rem">No dates yet.</p>';
+  if(one&&!f&&!shown.length&&!undated.length)return noDays(t,d);
   if(!shown.length&&!undated.length)return'<p class="mut" style="padding:2.125rem 0;text-align:center">Nothing matches. Clear the search or pick another place.</p>';
   return shown.map(x=>{
-    const city=placeOf(t,d,x).split(',')[0],n=fDay(x),can=edit&&ds.includes(x);
-    return`<section class="day" id="d-${x}" data-day="${x}"${can?` data-drop="${x}"`:''}><div class="day-h"><h3>${n}${city?`<small>${esc(city)}</small>`:''}<span class="wx" data-wx="${x}"></span></h3>${can?`<button class="btn mini" data-act="add" data-date="${x}" aria-label="Add something on ${n}">${ic('plus')}Add</button>`:''}</div>${dayList(t,d,x,by[x]||[],{drag:edit,plain:f})||'<p class="open-d">Wide open. Nothing planned yet.</p>'}</section>`;
+    const n=fDay(x),can=edit&&ds.includes(x);
+    return`<section class="day" id="d-${x}" data-day="${x}"${can?` data-drop="${x}"`:''}><div class="day-h"><h3>${n}${ds.includes(x)?whereIs(t,d,x):''}<span class="wx" data-wx="${x}"></span></h3>${can?`<button class="btn mini" data-act="add" data-date="${x}" aria-label="Add something on ${n}">${ic('plus')}Add</button>`:''}</div>${dayList(t,d,x,by[x]||[],{drag:edit,plain:f})||'<p class="open-d">Wide open. Nothing planned yet.</p>'}</section>`;
   }).join('')+(undated.length?`<section class="day"><div class="day-h"><h3>No date yet</h3></div><div class="list">${undated.map(x=>itemCard(x)).join('')}</div></section>`:'')+(empties&&!f&&!none?`<button class="more-l" data-act="empty" style="margin-top:1rem">${UI.empty?'Hide empty days':`Show ${plural(empties,'empty day')} too`}</button>`:'');
 }
 /* Every day side by side. Ideas stay put on the left, ready to drag onto a day. */
 function board(t,d){ // beds run across the top, from check-in to check-out; plans sit under their day
-  const ds=days(t),edit=canEdit(t),all=items(t,d).filter(x=>matches(t,d,x)),ideas=loose(t,d),now=today(),f=filtering();
+  const ds=days(t),pd=planDays(t,d),one=UI.dest!=='all',edit=canEdit(t),all=items(t,d).filter(x=>matches(t,d,x)),ideas=loose(t,d),now=today(),f=narrowed();
   const slept=x=>x.kind==='stay'&&x.x.check_out>x.x.check_in; // has both dates, so it gets a band; otherwise it's a card on its day
   const card=x=>{const dr=edit&&x.kind==='event';return`<div class="cw"${dr?` data-drag="event" data-id="${x.id}"`:''}><button class="bc${dr?' drag':''} ${x.status}" data-act="open" data-kind="${x.kind}" data-id="${x.id}"><span style="color:var(${tint4(x)})">${ic(x.i)}</span><span class="tx">${x.time?`<small class="t">${fTime(x.time)}</small>`:''}<b>${esc(x.title)}</b>${x.where&&x.kind!=='flight'?`<small>${esc(x.where)}</small>`:''}</span>${x.status==='confirmed'?MARK.confirmed:''}</button></div>`};
   const mark=m=>`<button class="slimr" data-act="open" data-kind="${m.kind}" data-id="${m.id}">${ic(m.i)}<span>${esc(m.text)}</span></button>`;
   // the flight out the night before still belongs on the calendar
-  const cols=[...ds,...new Set(all.filter(x=>x.date&&!ds.includes(x.date)&&x.kind!=='event').map(x=>x.date))].sort(),lanes=[];
+  const cols=[...pd,...new Set(all.filter(x=>x.date&&!ds.includes(x.date)&&x.kind!=='event').map(x=>x.date))].sort(),lanes=[];
+  if(!cols.length)return noDays(t,d);
   const band=(from,to,cls,attr,body)=>{ // half a day in, half a day out, so one stay hands over to the next. Overlaps stack
     const a=cols.findIndex(c=>c>=from),k=cols.indexOf(to),b=k<0?cols.filter(c=>c<to).length-1:k,end=k<0?b+1:b;
     let ln=lanes.findIndex(e=>e<=a);if(ln<0)ln=lanes.push(0)-1;lanes[ln]=end;
     return`<button class="band ${cls}" style="grid-row:${ln+2};grid-column:${a+2}/${b+3}${k<0?';margin-right:.25rem':''}" ${attr}><span>${body}</span></button>`};
-  const bands=all.filter(slept).map(x=>band(x.x.check_in,x.x.check_out,x.status,`data-act="open" data-kind="stay" data-id="${x.id}"`,`${ic('stay')}<b>${esc(x.title)}</b>${x.status==='confirmed'?MARK.confirmed:'<i>To confirm</i>'}`));
-  if(edit&&!f)nights(d,ds).filter(l=>!l.x&&ds[l.a]>=now).forEach(l=>bands.push(band(ds[l.a],ds[l.b],'none',`data-act="add" data-kind="stay" data-date="${ds[l.a]}"`,`${ic('plus')}<b>No bed yet</b>`)));
-  const col=(v,i,h,sub,body,cls='')=>`<section class="col ${cls}" style="grid-column:${i}" data-col="${v}"${edit?` data-drop="${v}"`:''}><div class="col-h"><div><b>${h}</b>${v?`<span class="wx" data-wx="${v}" data-short></span>`:''}<small>${esc(sub)}</small></div>${edit?`<button class="ib" data-act="add" data-date="${v}" aria-label="Add to ${h}">${ic('plus')}</button>`:''}</div><div class="col-b" data-keep="col${v}">${body}</div></section>`;
-  return`<div class="board" data-keep="board" style="--n:${cols.length};grid-template-columns:var(--tw) repeat(${cols.length},var(--cw));grid-template-rows:auto repeat(${Math.max(1,lanes.length)},auto) minmax(0,1fr)">${col('',1,'Ideas',!ideas.length?'Nothing waiting':edit?'Drag one onto a day':'No day yet',all.filter(x=>x.kind==='event'&&ideas.includes(x.x)).map(card).join(''),'tray')}${cols.map((x,i)=>{const n=ds.indexOf(x);
-    return col(x,i+2,fNum(x),n<0?x<ds[0]?'Before you go':'After the trip':placeOf(t,d,x).split(',')[0]||`Day ${n+1}`,[...all.filter(y=>y.date===x&&!slept(y)&&(n>=0||y.kind!=='event')).map(y=>({s:y.sort,h:card(y)})),...(f?[]:marks(d,x).filter(m=>m.kind!=='stay')).map(m=>({s:m.sort,h:mark(m)}))].sort((a,b)=>a.s.localeCompare(b.s)).map(y=>y.h).join(''),x===now?'now':'')}).join('')}${bands.join('')}</div>`;
+  const bands=all.filter(x=>slept(x)&&cols.some(c=>c>=x.x.check_in&&c<=x.x.check_out)).map(x=>band(x.x.check_in,x.x.check_out,x.status,`data-act="open" data-kind="stay" data-id="${x.id}"`,`${ic('stay')}<b>${esc(x.title)}</b>${x.status==='confirmed'?MARK.confirmed:'<i>To confirm</i>'}`));
+  if(edit&&!f)nights(d,ds).filter(l=>!l.x&&ds[l.a]>=now).forEach(l=>{ // with a place picked, only the nights there
+    const on=ds.slice(l.a,l.b).filter(x=>!one||placeOf(t,d,x)===UI.dest),to=on.length&&addDays(on.at(-1),1);
+    if(on.length)bands.push(band(on[0],to,'none',`data-act="add" data-kind="stay" data-date="${on[0]}"${one?` data-to="${to}"`:''}`,`${ic('plus')}<b>No bed yet</b>`))});
+  const col=(v,i,h,sub,body,cls='')=>`<section class="col ${cls}" style="grid-column:${i}" data-col="${v}"${edit?` data-drop="${v}"`:''}><div class="col-h"><div><b>${h}</b>${v?`<span class="wx" data-wx="${v}" data-short></span>`:''}${sub}</div>${edit?`<button class="ib" data-act="add" data-date="${v}" aria-label="Add to ${h}">${ic('plus')}</button>`:''}</div><div class="col-b" data-keep="col${v}">${body}</div></section>`;
+  const tray=all.filter(x=>x.kind==='event'&&ideas.includes(x.x));
+  return`<div class="board" data-keep="board" style="--n:${cols.length};grid-template-columns:var(--tw) repeat(${cols.length},var(--cw));grid-template-rows:auto repeat(${Math.max(1,lanes.length)},auto) minmax(0,1fr)">${col('',1,'Ideas',`<small>${!ideas.length?'Nothing waiting':!tray.length?f?'No matches':`None for ${esc(near(UI.dest))} yet`:edit?'Drag one onto a day':'No day yet'}</small>`,tray.map(card).join(''),'tray')}${cols.map((x,i)=>{const n=ds.indexOf(x);
+    return col(x,i+2,fNum(x),n<0?`<small>${x<ds[0]?'Before you go':'After the trip'}</small>`:whereIs(t,d,x,`Day ${n+1}`),[...all.filter(y=>y.date===x&&!slept(y)&&(n>=0||y.kind!=='event')).map(y=>({s:y.sort,h:card(y)})),...(f?[]:marksIn(t,d,x).filter(m=>m.kind!=='stay')).map(m=>({s:m.sort,h:mark(m)}))].sort((a,b)=>a.s.localeCompare(b.s)).map(y=>y.h).join(''),x===now?'now':'')}).join('')}${bands.join('')}</div>`;
 }
 const asCal=t=>planAs()==='cal'&&!UI.st&&days(t).length>0; // "to confirm only" always reads as a list
 function planTools(t,d){ // on phones, Ideas is the third way to look at the plan
@@ -2235,26 +2305,32 @@ function planTools(t,d){ // on phones, Ideas is the third way to look at the pla
   const o=big()?has&&R.view==='plan'?[['list','List'],['cal','Calendar']]:[]:[['list','List'],...(has?[['cal','Calendar']]:[]),['ideas',`Ideas${n?` <i>${n}</i>`:''}`]];
   return`<div class="ph-r">${findBtn()}${o.length?`<div class="seg" role="group" aria-label="Show the plan as">${o.map(([k,l])=>`<button data-act="planAs" data-v="${k}" aria-pressed="${k===on}">${l}</button>`).join('')}</div>`:''}</div>`;
 }
+// With a place picked, a computer's title says which and when. On phones its chip does.
+function planHead(t,d){
+  const p=UI.dest,s=p==='all'?[]:stints(t,d,p),n=s.reduce((a,[x,y])=>a+diffDays(x,y)+1,0);if(p==='all'||!big())return hero(t,d,1,planTools(t,d));
+  return`<header class="ph"><div class="ph-p"><h1>${esc(near(p))}</h1>${n?`<p>${whenIn(s)}<span>${plural(n,'day')}</span></p>`:''}</div>${planTools(t,d).replace('<div class="ph-r">',`<div class="ph-r"><button class="btn" data-act="dest" data-v="all">Show whole trip</button>`)}</header>`;
+}
 V.plan=(t,d)=>{
-  if(asCal(t))return`${hero(t,d,1,planTools(t,d))}${filterBar(t)}<div id="list">${board(t,d)}</div>`;
-  const ds=days(t),edit=canEdit(t),its=items(t,d),has=new Set(its.map(x=>x.date)),ideas=loose(t,d);
-  const rail=its.filter(x=>x.kind==='event'&&ideas.includes(x.x));
-  return`${hero(t,d,1,planTools(t,d))}<div class="planw"><div>${edit?quickHTML('plan',ds.length?'Dinner 8pm Friday, or just an idea':'Type an idea','Add'):''}${filterBar(t)}
-    ${strip(ds,has,edit)}
+  if(asCal(t))return`${planHead(t,d)}${filterBar(t)}<div id="list">${board(t,d)}</div>`;
+  const ds=days(t),one=UI.dest!=='all',edit=canEdit(t),its=items(t,d),has=new Set(its.map(x=>x.date)),ideas=loose(t,d);
+  const rail=its.filter(x=>x.kind==='event'&&ideas.includes(x.x)&&(!one||inPlace(t,d,x,UI.dest)));
+  return`${planHead(t,d)}<div class="planw"><div>${edit?quickHTML('plan',ds.length?'Dinner 8pm Friday, or just an idea':'Type an idea','Add'):''}${filterBar(t)}
+    ${strip(planDays(t,d),has,edit)}
     <div id="list">${planList(t,d)}</div></div>
-    <aside class="rail"${edit?' data-drop=""':''}><h3>Ideas</h3><p>${rail.length?edit?'Drag one onto a day, or drop a plan here to take it off the calendar.':'Things the group might do.':edit?'Nothing waiting. Drop a plan here to take it off the calendar.':'No ideas yet.'}</p><div class="list" data-keep="rail">${rail.map(x=>itemCard({...x,cost:0},{drag:edit,bare:1})).join('')}</div></aside></div>`;
+    <aside class="rail"${edit?' data-drop=""':''}><h3>Ideas</h3><p>${one&&!rail.length&&ideas.length?`None for ${esc(near(UI.dest))} yet.`:rail.length?edit?'Drag one onto a day, or drop a plan here to take it off the calendar.':'Things the group might do.':edit?'Nothing waiting. Drop a plan here to take it off the calendar.':'No ideas yet.'}</p><div class="list" data-keep="rail">${rail.map(x=>itemCard({...x,cost:0},{drag:edit,bare:1})).join('')}</div></aside></div>`;
 };
-AFTER.plan=(t,d)=>{spy();const b=$('.board');if(b&&calAt!==t.id){calAt=t.id;const ds=days(t);colTo(ds.includes(today())?today():ds[0],false)}weatherAll(t,d)};
+AFTER.plan=(t,d)=>{spy();const b=$('.board');if(b&&calAt!==t.id){calAt=t.id;const ds=planDays(t,d);colTo(ds.includes(today())?today():ds[0],false)}weatherAll(t,d)};
 let calAt='';
 function colTo(x,smooth=true){const c=$(`.col[data-col="${x}"]`),b=$('.board'),tr=$('.col.tray');if(c&&b)b.scrollTo({left:c.offsetLeft-(getComputedStyle(tr).position==='sticky'?tr.offsetWidth:0)-parseFloat(getComputedStyle(b).paddingLeft),behavior:smooth?'smooth':'auto'})}
 function drawList(){ // redraw results while the search box keeps its focus
   const t=T(),d=fill(D()),el=$('#list');if(!el)return;
-  el.innerHTML=R.view==='ideas'?ideaList(t,d):$('.board')?board(t,d):planList(t,d);AFTER[R.view]?.(t,d);
+  el.innerHTML=R.view==='ideas'?ideaList(t,d):asCal(t)?board(t,d):planList(t,d);AFTER[R.view]?.(t,d);
 }
 let WANT=null; // a day to jump to once the trip has loaded
 function setDay(x){UI.day=x;history.replaceState({},'',href(R.trip,'overview',x===today()?'':x));render();scrollTo(0,0)} // on Overview, the line swaps the day in place
 function jumpDay(x,smooth=true){
   if(!TD[R.trip]?.loaded){WANT=x;return}
+  if(UI.dest!=='all'&&days(T()).includes(x)&&!planDays(T(),fill(D())).includes(x)){UI.dest='all';render()} // it isn't in the place on show
   if($('.board'))return colTo(x,smooth);
   if(!$('#d-'+x)){UI.show.push(x);drawList()}
   JUMP=x;$('#d-'+x)?.scrollIntoView({behavior:smooth?'smooth':'auto'});spy();
@@ -2277,7 +2353,7 @@ function ideaList(t,d){
   const edit=canEdit(t),loosies=loose(t,d),its=items(t,d).filter(x=>x.kind==='event'&&loosies.includes(x.x)&&matches(t,d,x)),many=dests(t).length>1,groups={};
   its.forEach(x=>(groups[many?areaOf(t,d,x)||'Anywhere':'']=groups[many?areaOf(t,d,x)||'Anywhere':'']||[]).push(x));
   if(!its.length)return`<div class="blank" style="margin-top:1.25rem">${ic('idea')}<h2>${loosies.length?'Nothing matches':'No loose ideas'}</h2><p>${loosies.length?'Clear the search or pick another place.':edit?'Hear about somewhere good? Type it above so it isn’t lost.':'Ideas the group adds will show up here.'}</p></div>`;
-  const order=[...dests(t),'Anywhere',''].filter(k=>groups[k]);
+  const order=[...routeOf(t,d).map(x=>x.p),'Anywhere',''].filter(k=>groups[k]);
   return`<p class="mut" style="margin:.875rem 0 .25rem">${plural(its.length,'idea')} without a day yet.${edit&&days(t).length?' Tap the calendar to put one in the plan.':''}</p>`+order.map(k=>`<section class="two">${k?`<h3 class="grp-h">${ic('other')}${esc(k.split(',')[0])}<small>${groups[k].length}</small></h3>`:'<div style="height:.75rem"></div>'}<div class="list">${groups[k].map(x=>itemCard(x.date?{...x,where:[`${fDay(x.date)}, outside your dates`,x.where].filter(Boolean).join(' · ')}:x,{bare:1,talk:chatter(d,'event',x.id),end:edit&&days(t).length?`<button class="ib" data-act="move" data-id="${x.id}" aria-label="Pick a day for ${esc(x.title)}" title="Pick a day">${ic('move')}</button>`:''})).join('')}</div></section>`).join('');
 }
 V.ideas=(t,d)=>`${hero(t,d,1,planTools(t,d))}${canEdit(t)?quickHTML('idea','Type an idea, anything counts','Add'):''}${filterBar(t)}<div id="list">${ideaList(t,d)}</div>`;
@@ -3167,6 +3243,67 @@ SUBMIT.journal=async f=>{
 
 /* ── The trip itself ── */
 const EMOJI='✈️ 🌍 🏝️ 🏖️ ⛰️ 🏔️ 🌋 🏕️ 🌅 🌊 🌴 🌸 🍁 ❄️ ☀️ 🌈 🗼 🗽 🏰 🏯 ⛩️ 🏛️ 🌉 🏙️ 🎡 🚂 🚗 🛳️ ⛵ 🧭 🎒 📸 🍜 🍣 🍕 🍷 🍻 ☕ 🦞 🎿 🏄 🥾 ⛳ 🎉 💍 💒 🎂 🎓 👶 🐬 🐢 🐘'.split(' ');
+/* Where you are each day. You pick a place on the day you get there and the days after it follow,
+   up to the next one that's somewhere else. The select under a date does the same for one day.
+   Only days someone picked are saved (wtn_trips.day_places); the rest are still worked out. */
+let W=null; // {id, places, at: {day: place}, set: days someone picked, day: the one the sheet was opened from}
+const wTrip=()=>({...trip(W.id),destination:W.places[0]||'',destinations:W.places.slice(1),day_places:{}}); // as it will be once saved
+function wOpen(t,day=''){
+  const d=fill(TD[t.id]),ds=days(t);
+  W={id:t.id,places:dests(t),d,ds,day,at:Object.fromEntries(ds.map(x=>[x,placeOf(t,d,x)])),set:new Set(ds.filter(x=>setAt(t,x)))};
+}
+function wSet(day,v){ // returns the days that changed
+  const{ds,at,set,d}=W,t=wTrip(),was=at[day],bed=nightAt(d,day),out=[];let gap=false;
+  for(let i=ds.indexOf(day);i<ds.length;i++){
+    const x=ds[i];
+    if(x!==day){
+      if(v?at[x]&&(at[x]!==was||gap):at[x]!==was||!set.has(x))break; // blank days always follow
+      if(!at[x])gap=true;
+      // a bed somewhere else says where you are, unless it's the very bed you've just put in this place
+      const s=nightAt(d,x),r=s&&regionOf(t,s);if(v&&r&&r!==v&&!(s===bed&&day===bed.check_in))break;
+    }
+    if(v)set.add(x);else set.delete(x);at[x]=v||placeAuto(t,d,x);out.push(x);
+  }
+  return out;
+}
+function wPlaces(list){ // the places changed: days nobody picked are worked out again, and a removed place lets go of its days
+  W.places=list;const t=wTrip();
+  W.ds.forEach(x=>{const ok=list.includes(W.at[x]);if(W.set.has(x)&&ok)return;W.set.delete(x);W.at[x]=placeAuto(t,W.d,x)||(ok?W.at[x]:'')});
+}
+function wAdd(v){
+  v=v.trim().replace(/\s+/g,' ');if(!v)return;const has=W.places.find(p=>p.toLowerCase()===v.toLowerCase());
+  if(!has)wPlaces([...W.places,v]);
+  if(W.day){wSet(W.day,has||v);W.day=''} // came from a day, so that's the day it was for
+}
+function wPatch(){ // what to save, if anything
+  const t=trip(W.id),o={},n=wTrip(),old=t.day_places||{},keep={};
+  if(W.places.join('\n')!==dests(t).join('\n')){o.destination=n.destination;o.destinations=n.destinations}
+  if(!S.where)return o;
+  Object.keys(old).sort().forEach(x=>{if(!W.ds.includes(x)&&W.places.includes(old[x]))keep[x]=old[x]}); // the trip's dates may move back
+  W.ds.forEach(x=>{const v=W.at[x];if(v&&(W.set.has(x)||v!==placeAuto(n,W.d,x)))keep[x]=v});
+  const flat=m=>JSON.stringify(Object.entries(m).sort());if(flat(keep)!==flat(old))o.day_places=keep;
+  return o;
+}
+function wSave(o,msg){
+  const id=W.id,t=trip(id),was=Object.fromEntries(Object.keys(o).map(k=>[k,t[k]??null]));if('day_places'in was)was.day_places=was.day_places||{};
+  const put=o=>{DB.from('wtn_trips').update(o).eq('id',id).then(r=>{if(r.error){oops('Couldn’t save',r.error);softRender()}});render()};
+  put(o);toast(msg,{undo:()=>put(was)});
+}
+function whereSheet(day=''){
+  const t=T();wOpen(t,day);
+  openSheet(`${shHead('Where you are')}<div class="sh-b"><form class="f" data-submit="wAdd" novalidate><label for="f_where">Places on this trip</label><div class="pick" id="wP"></div><div class="say"><input id="f_where" name="q" placeholder="Add a place, like Lisbon, Portugal" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="btn">Add</button></div></form><div id="wD"></div></div><div class="sh-f"><button class="btn go" data-act="wSave">Save</button></div>`,{focus:day||!W.places.length?'#f_where':''});
+  drawWhere();if(day)$('#wD .at')?.scrollIntoView({block:'center'});
+}
+function drawWhere(){
+  const{places,at,set,ds,d,day}=W,b=$('.sh-b'),y=b.scrollTop,p=$('#wP'),t=wTrip();
+  p.hidden=!places.length;p.innerHTML=places.map((x,i)=>`<button type="button" class="chip" data-act="wRm" data-i="${i}" aria-label="Remove ${esc(x)}">${esc(x)}${ic('x')}</button>`).join('');
+  $('#wD').innerHTML=!S.where?'':!ds.length?'<p class="mut">Once the trip has dates, you can say which days you’re in each place.</p>':!places.length?'<p class="mut">Add your first place, then say which days you’re there.</p>'
+    :`<div class="f" style="margin:0"><span class="lb">Which days</span></div><p class="mut">Pick a place on the day you get there. The days after it follow.</p><div class="wd">${ds.map((x,i)=>{const v=at[x],bed=nightAt(d,x),auto=placeAuto(t,d,x);
+      return`<label class="${v!==at[ds[i-1]]?'to':''}${x===day?' at':''}"><span><b>${fDay(x)}</b>${bed?.name?`<small>${esc(bed.name)}</small>`:''}</span><span class="wv${v?'':' no'}"><i>${esc(near(v))||'Not set'}</i>${ic('chev')}</span><select data-change="wDay" data-day="${x}" aria-label="Where you are on ${fLong(x)}">${v?'':'<option value="" selected>Not set</option>'}${places.map(p=>`<option value="${esc(p)}"${p===v?' selected':''}>${esc(p)}</option>`).join('')}${v&&set.has(x)?`<option value="">${auto?'Work it out for me':'Not set'}</option>`:''}</select></label>`}).join('')}</div>`;
+  b.scrollTop=y;
+}
+SUBMIT.wAdd=async f=>{const v=f.q.value;if(!v.trim())return;const day=W.day;wAdd(v);f.q.value='';SHEET.dirty=true;drawWhere();if(day)$(`#wD [data-day="${day}"]`)?.scrollIntoView({block:'center'});else if(dialog())f.q.focus()};
+
 let TF=null; // trip form: {id,dests,cover}
 function tripSheet(id,open){
   const t=id?trip(id):{gradient_idx:TRIPS.length%GRADIENTS.length},ds=dests(t),cs=contacts(t),ins=t.insurance||{};
@@ -3176,7 +3313,7 @@ function tripSheet(id,open){
   <div style="display:flex;gap:.875rem;align-items:flex-end"><button type="button" class="mark" id="emoBtn" data-act="emoji" aria-label="Choose an icon" style="margin-bottom:1rem">${esc(t.emoji||'✈️')}</button><div style="flex:1;min-width:0">${lead('name','Trip name',t.name,'Name your trip')}</div></div>
   <div class="emo" id="emoBox" hidden>${EMOJI.map(e=>`<button type="button" data-act="emo" data-e="${e}">${e}</button>`).join('')}</div>
   <div class="r2">${inp('destination','Where to',t.destination,'placeholder="Seoul"')}${inp('country','Country',t.country,'placeholder="South Korea"')}${inp('start_date','First day',t.start_date,'type="date"')}${inp('end_date','Last day',t.end_date,'type="date"')}</div>
-  ${S.dests?`<div class="f"><label for="f_stop">Other stops</label><div class="pick" id="stops" style="margin-bottom:.5rem"></div><div class="say" style="margin:0"><input id="f_stop" name="stop" placeholder="City, Country" autocomplete="off"><button type="button" class="btn" data-act="addStop">Add</button></div></div>`:''}
+  ${S.dests?`<div class="f"><label for="f_stop">Other stops</label><div class="pick" id="stops" style="margin-bottom:.5rem"></div><div class="say" style="margin:0"><input id="f_stop" name="stop" placeholder="City, Country" autocomplete="off"><button type="button" class="btn" data-act="addStop">Add</button></div>${S.where?'<p class="mut" style="margin-top:.5rem">Which days you’re in each place is set in Plan, under each date.</p>':''}</div>`:''}
   <input type="hidden" name="gradient_idx" value="${+t.gradient_idx||0}">
   ${curSel(t.currency||'$','Currency for this trip')}
   ${S.contacts?`<details class="more" id="help"${open==='help'?' open':''}><summary>Emergency contacts${ic('chev')}</summary><div id="ctcs">${(cs.length?cs:[{}]).map(c2).join('')}</div><button type="button" class="btn" data-act="addCtc" style="margin-bottom:.875rem">${ic('plus')}Another</button></details>`:''}
@@ -3226,17 +3363,25 @@ const ACT={
     LS.set('wtn4-plan',v);calAt='';if(v==='cal')UI.st='';
     if(R.view==='ideas')go(href(R.trip,'plan'));else{render();scrollTo(0,0)}
   },
-  dest(el){UI.dest=el.dataset.v;render()},clearSt(){UI.st='';render()},clearQ(){UI.q='';render();$('#q')?.focus()},
+  dest(el){ // a second tap on the place you're looking at brings the whole trip back
+    const was=UI.dest,v=el.dataset.v===was?'all':el.dataset.v;if(v===was)return;
+    const at=R.view==='plan'&&v==='all'&&stints(T(),fill(D()),was)[0]?.[0];
+    UI.dest=v;calAt='';JUMP=null;render();if(R.view==='plan'){scrollTo(0,0);if(at)jumpDay(at,false)}
+  },
+  places:el=>whereSheet(el.dataset.day),wRm(el){wPlaces(W.places.filter((_,i)=>i!==+el.dataset.i));SHEET.dirty=true;drawWhere()},
+  wSave(){const v=$('#f_where').value;if(v.trim())wAdd(v);const o=wPatch();closeSheet(true);if(Object.keys(o).length)wSave(o,'Saved')},
+  clearSt(){UI.st='';render()},clearQ(){UI.q='';render();$('#q')?.focus()},
   empty(){const y=scrollY;UI.empty=!UI.empty;render();scrollTo(0,y)},
   day:el=>R.view==='overview'?setDay(el.dataset.day):jumpDay(el.dataset.day),toIdeas:()=>go(href(R.trip,'ideas')),
   open:el=>openItem(el.dataset.kind,el.dataset.id),
   add(el){
-    const k=el.dataset.kind;if(k)return formSheet(k,k==='stay'&&el.dataset.date?{check_in:el.dataset.date,check_out:el.dataset.to}:{});
+    const k=el.dataset.kind;const here=(R.view==='plan'||R.view==='ideas')&&S.dests&&UI.dest!=='all'?{region:UI.dest}:{}; // adding while one place is on show
+    if(k)return formSheet(k,k==='stay'&&el.dataset.date?{check_in:el.dataset.date,check_out:el.dataset.to,...here}:{});
     const v=R.view,ds=days(T());
     if(v==='packing')return formSheet('pack',{},{pick:1});if(v==='budget')return formSheet('budget',{},{pick:1});if(v==='bookings')return formSheet('flight',{},{pick:1});
     // on the plan, the day you're reading; during the trip, today; otherwise it starts as an idea
     const date='date'in el.dataset?el.dataset.date:v==='plan'?$('[aria-current]',dayBar()||undefined)?.dataset.day:v==='overview'?onDay(T()):null;
-    formSheet('event',{date:date||null},{pick:1,auto:1});
+    formSheet('event',{date:date||null,...here},{pick:1,auto:1});
   },
   type(el){ // switch kinds without losing what's typed
     if(!SHEET)return;
@@ -3351,6 +3496,13 @@ const ACT={
 async function setTrip(o,msg='Saved'){const t=T(),{error}=await DB.from('wtn_trips').update(o).eq('id',t.id);if(error)return oops('Couldn’t save',error);Object.assign(t,o);render();toast(msg)}
 const CHANGE={
   print(el){LS.set('wtn4-print',{...printing(),[el.name]:el.checked});setPaper()},
+  where(el){ // the place under a date
+    const day=el.dataset.day,v=el.value,kb=el.matches(':focus-visible'),t=T();wOpen(t);if(v==='+'){el.value=W.at[day];return whereSheet(day)}
+    const on=wSet(day,v),o=wPatch();if(!Object.keys(o).length)return render();
+    wSave(o,`${near(W.at[day])||'Nowhere yet'}, ${on.length>1?span(on[0],on.at(-1)):fDay(day)}`);
+    if(kb)$(`.wh [data-day="${day}"]`)?.focus({preventScroll:true});
+  },
+  wDay(el){const day=el.dataset.day;wSet(day,el.value);SHEET.dirty=true;drawWhere();$(`#wD [data-day="${day}"]`)?.focus({preventScroll:true})},
   cur(el){UI.cur=el.value;ensureRates(el.value).then(render)},
   async role(el){const{error}=await DB.from('wtn_trip_members').update({role:el.value}).eq('trip_id',R.trip).eq('user_id',el.dataset.id);error?oops('Couldn’t change that',error):toast('Saved');await pull(R.trip,['members']);render()},
   async public(el){const r=await DB.rpc('wtn_set_share',{p_trip:R.trip,p_on:el.checked});if(r.error)oops('Couldn’t change sharing',r.error);else{T().share_token=r.data||null;toast(r.data?'Public link is on':'Public link is off')}render()},
@@ -3508,6 +3660,7 @@ async function takeTrip(t){
   const at=fileName(t.name)+'/',st=k=>x=>({idea:'Idea',tentative:'To confirm',confirmed:'Confirmed'})[statusOf(k,x)],by=k=>x=>x[k]?crew(t,d).find(c=>c.id===x[k])?.p?.name||'':'',money={Cost:'cost','Paid by':by('paid_by')},conf={'Confirmation number':'confirm_num',Notes:'notes'};
   const out=[
     ['Plans',d.events,{Title:'title',Status:st('event'),Date:'date',Time:'time',Kind:'category',Place:'location',Address:'address',...money,Link:'url',...conf}],
+    ['Days',days(t).map(x=>({date:x,place:placeOf(t,d,x)})).filter(x=>x.place),{Date:'date',Place:'place'}],
     ['Flights and transport',d.flights,{From:'from_airport',To:'to_airport',By:x=>x.mode||'flight',Company:'airline',Number:'flight_num',Status:st('flight'),Leaves:'depart_date','Leaves at':'depart_time',Arrives:'arrive_date','Arrives at':'arrive_time',Terminal:'terminal',Seat:'seat',...money,...conf}],
     ['Accommodations',d.stays,{Name:'name',Kind:'type',Status:st('stay'),'Check-in':'check_in','Check-in time':'check_in_time','Check-out':'check_out','Check-out time':'check_out_time',Address:'address',Phone:'phone',...money,'Free to cancel until':'cancel_by',...conf}],
     ['Budget',d.budgetItems,{Name:'name',Kind:'category',Planned:'planned',Paid:'actual','Paid by':by('paid_by'),Notes:'notes'}],

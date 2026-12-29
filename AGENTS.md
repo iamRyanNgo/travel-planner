@@ -135,6 +135,18 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   calendar: Ideas pinned on the left, plans dragged between days, accommodations as
   bands across the top from check-in to check-out. The user asked for this one by name;
   keep it.
+- **Where you are is set under each date**, by request ("allow a spot to set where you are per day"):
+  `whereIs()` draws the place there, in the calendar, the list and Overview's day, and for editors it's a
+  real `<select>` lying over the words. "Set days" in the panel, or in the row of places on phones, opens
+  `whereSheet()` with every day in one list. You pick a place on the day you get there and the days after
+  it follow (`wSet()`), up to a day that's already somewhere else or has a bed elsewhere.
+  - `placeOf()` is the one answer to "where is this day": what someone picked (`setAt()`, saved in
+    `wtn_trips.day_places`), else `placeAuto()`, worked out from that night's bed or the day's plans.
+    Only picked days are saved, so the others keep up when a booking moves.
+- **Picking a place shows only that place**, by request ("I hit da nang, I want only da nang to show"):
+  `planDays()` leaves the other days out of the calendar, the list, the row of days and the "No bed yet"
+  bars, and `inPlace()` says which plans, beds and ideas belong. Hiding the cards but keeping the empty days
+  is what was wrong before. A second tap, "Show whole trip" or a faded day in the small calendar goes back.
 - Weather fills any element with `data-wx="<date>"` (`data-short` for the calendar's narrow
   headings). Forecasts only reach 16 days ahead, so later trips show none yet.
 - **Computers have two menus, by request.** `#bar` is the slim one with every section; `#side`
@@ -199,7 +211,7 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
 | `DESIGN.md` | The visual design system — color tokens, typography, the "liquid glass" treatment, component specs. Read before any visual change. |
 | `MOBILE.md` | The mobile/PWA system — safe areas, bottom nav, gestures, service worker. Written to be portable to other projects. |
 | `supabase/wheretonext.sql` | The base schema: tables, RLS policies, triggers. |
-| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v22 (v21 scrambles passport numbers, v22 is for backups). v18 is the security one: run it again after re-running any older file. v19 locks the empty tables an old copy of Mainframe left in this project (`profiles`, `spaces`, `tasks` and so on, without `wtn_`); nothing here uses them. |
+| `supabase/migration_v*.sql` | Incremental schema changes, v2 → v23 (v21 scrambles passport numbers, v22 is for backups, v23 is where you are each day). v18 is the security one: run it again after re-running any older file, and v23 after v18 (both hold the function that copies a trip). v19 locks the empty tables an old copy of Mainframe left in this project (`profiles`, `spaces`, `tasks` and so on, without `wtn_`); nothing here uses them. |
 | `supabase/seed_*.sql` | One-off data scripts the user runs by hand. |
 
 ---
@@ -258,6 +270,7 @@ degrades gracefully when a migration hasn't been run:
 | `SCHEMA_V15` | `wtn_stays.cancel_by` | cancellation windows, travel insurance |
 | `S.todo` | `wtn_budget_items.due_on` | due dates and who's on it (v20) |
 | `S.lock` | `wtn_travelers.wtn_open_numbers` | scrambled passport numbers (v21) |
+| `S.where` | `wtn_trips.day_places` | saying where you are each day (v23) |
 
 **If you add a column, add a flag**, detect it in the boot `Promise.all`, and
 gate both the UI and the save path on it. Never assume a column exists.
