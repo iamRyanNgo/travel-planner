@@ -137,7 +137,7 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
   keep it.
 - **Where you are is set under each date**, by request ("allow a spot to set where you are per day"):
   `whereIs()` draws the place there, in the calendar, the list and Overview's day, and for editors it's a
-  real `<select>` lying over the words. "Set days" in the panel, or in the row of places on phones, opens
+  real `<select>` lying over the words. "Set days", in the row of places, opens
   `whereSheet()` with every day in one list. You pick a place on the day you get there and the days after
   it follow (`wSet()`), up to a day that's already somewhere else or has a bed elsewhere.
   - `placeOf()` is the one answer to "where is this day": what someone picked (`setAt()`, saved in
@@ -146,15 +146,20 @@ panel. The code is under "INSIDE MAINFRAME" and in everything that checks `IN_HU
 - **Picking a place shows only that place**, by request ("I hit da nang, I want only da nang to show"):
   `planDays()` leaves the other days out of the calendar, the list, the row of days and the "No bed yet"
   bars, and `inPlace()` says which plans, beds and ideas belong. Hiding the cards but keeping the empty days
-  is what was wrong before. A second tap, "Show whole trip" or a faded day in the small calendar goes back.
+  is what was wrong before. A second tap, "All" or a faded day in the small calendar goes back.
+- **The places are a row under the title in Plan and Ideas, on every size of screen**, by request ("i want
+  the places we're going to on the bottom of PLAN"). They were in the panel on the left for a day; don't put
+  them back. `filterBar()` draws them: names only on computers, with their dates on phones.
 - Weather fills any element with `data-wx="<date>"` (`data-short` for the calendar's narrow
   headings). Forecasts only reach 16 days ahead, so later trips show none yet.
 - **Computers have two menus, by request.** `#bar` is the slim one with every section; `#side`
-  is the panel beside it, whose content follows the section you're in (`panel()`): days and
-  places in Plan, amounts in Budget, the list's groups in Packing. The panel holds the
-  page's own filters, so `duo()` leaves those chips and the row of days out of the page there;
+  is the panel beside it, whose content follows the section you're in (`panel()`): the
+  small calendar in Plan, amounts in Budget, the list's groups in Packing. The panel holds the
+  page's own filters, apart from the places, so `duo()` leaves those and the row of days out of the page there;
   phones, tablets and Mainframe still get them. The sizes are Mainframe's: change both.
   `dayBar()` is whichever of the two calendars is showing, for `spy()` and dragging.
+- **The panel has no list of trips**, by request. The round arrow beside the logo opens the same dropdown
+  phones have. Under it the panel names the trip you're in, except on Overview, where that's the headline.
 - **Inside Mainframe there is no `#bar`**, because Mainframe's own slim menu is in that spot.
   The panel lists the sections instead.
 - Phones and tablets have **no row of trips**, by request. `tripBtn()` is the trip's name

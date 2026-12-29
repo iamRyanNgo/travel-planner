@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WhereToNext">
 <title>WhereToNext</title>
-<meta name="build" content="2e4cf69d82">
+<meta name="build" content="a975ac0d55">
 <link rel="manifest" href="/v4-manifest.json">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/v2-180.png">
@@ -505,7 +505,8 @@ details.more[open] summary svg.i{transform:rotate(180deg)}
   #sideS{flex:1;overflow-y:auto;padding:1.125rem 1.25rem .625rem;display:flex;flex-direction:column;gap:1rem;scrollbar-width:thin}
   #sideS .lh{display:flex;align-items:center;justify-content:space-between;padding-left:.5rem}
   #sideS .lh .more-l{min-height:2.125rem;font-size:.875rem}
-  #sideS .top{display:flex;align-items:center;justify-content:space-between}
+  #sideS .top{display:flex;align-items:center}#sideS .top .ib{margin-left:auto}#sideS .tsw .cv{margin-left:.625rem}
+  .cur{padding:0 .5rem;line-height:1.4;overflow-wrap:anywhere}.cur b{display:block;font-size:1rem;font-weight:600}.cur small{display:flex;flex-wrap:wrap;gap:0 .75rem;font-size:.8125rem;color:var(--dim)}
   #sideF{padding:.75rem 1.25rem 1.25rem}
   #view{width:100%;padding:2rem 1.5rem 4rem;--gl:1.5rem;--gr:1.5rem;--mapcut:12.875rem}
   .day{scroll-margin-top:5.25rem}
@@ -724,6 +725,7 @@ body.dragging .band{pointer-events:none}
 .wd label.at{background:var(--soft-a);border-radius:.75rem}.wd label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px;border-radius:.75rem}
 /* one place on show */
 .ph-p{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 1rem;min-width:0}.ph-p p{display:flex;gap:1rem;font-size:.9375rem;color:var(--dim)}
+.chips+:is(.quick,.planw){margin-top:.875rem}
 .chip small{font-size:.8125rem;font-weight:400;color:var(--dim)}
 .mini-g .off{opacity:.38}
 
@@ -764,8 +766,10 @@ body.dragging .band{pointer-events:none}
   #view{max-width:57.5rem;padding:2.25rem 2rem 4rem;--gl:2rem;--gr:2rem}
   .col.tray{position:sticky;left:0;z-index:3;background:var(--bg)}.band>span{left:calc(var(--tw) + .75rem)}
   .col.tray::before{content:'';position:absolute;z-index:-1;inset:-1px 0 -1px calc(var(--gl)*-1);background:var(--bg)}
-  .board{height:calc(100dvh - 11rem)}
   .chips{margin-top:.875rem}
+  /* the calendar takes what the title and the row of places leave, on one line or two */
+  #view.cal:has(.board){display:flex;flex-direction:column;height:100dvh}#view.cal #list:has(>.board){flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}.board{height:auto}
+  #view.cal:has(.board)>.ph+*,#view.cal>.ph+#list>.board{margin-top:0} /* margins don't merge in here, and the row must not move between List and Calendar */
 }
 @media (min-width:1200px){
   #view.overview,#view.budget{max-width:1080px}
@@ -846,7 +850,7 @@ html{--menu:17.75rem}html.duo{--menu:22.25rem}
 .mini-g .now{background:var(--btn);color:var(--on-btn);font-weight:700}.mini-g .now::after{background:currentColor}
 .mini-g [aria-pressed],.mini-g [aria-current]{box-shadow:inset 0 0 0 2px var(--accent)}
 .mini-g .over{background:var(--accent)!important;color:var(--on-accent)}.mini-g .over::after{background:currentColor}
-html[data-theme="light"] :is(#bar .ava,#side .ava,#side .st:not([aria-current]) .cov){background:var(--surface)} /* the usual gray is the menu's own */
+html[data-theme="light"] :is(#bar .ava,#side .ava,#side .cv){background:var(--surface)} /* the usual gray is the menu's own */
 @media (min-width:1024px){
   .duo body:not(.out) #app{grid-template-columns:4.5rem 17.75rem minmax(0,1fr)}
   .duo body:not(.out) #bar{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;align-items:center;gap:1.25rem;padding:1.125rem 0 1rem;background:var(--side);border-right:1px solid var(--border)}
@@ -868,12 +872,11 @@ html[data-theme="light"] :is(#bar .ava,#side .ava,#side .st:not([aria-current]) 
 @media (min-width:1024px){body:not(.out) #side{container:side/size}}
 @container side (max-height:54rem){
   #sideS{padding-top:.875rem;gap:.75rem}#sideF{padding:.5rem 1rem 1rem}
-  .st{padding:.3125rem .5rem}#side .dash{margin-top:2px!important;min-height:2.25rem}
+  #side .dash{margin-top:2px!important;min-height:2.25rem}
   .nv{min-height:2.5rem}.nv2 a{min-height:2.125rem}
 }
-@container side (max-height:47rem){.sl{min-height:2.25rem}html:not(.duo) .st small{height:1.4em;overflow:hidden}} /* the dates stay, the countdown goes */
-@container side (max-height:44rem){ /* shorter still: only the trip you're in. The rest are one tap away, under See all */
-  html:not(.duo) .st:not([aria-current]):is([aria-current]~*,:has(~[aria-current])){display:none}
+@container side (max-height:47rem){.sl{min-height:2.25rem}}
+@container side (max-height:44rem){
   #sideS{gap:.5rem}.nv{min-height:2.25rem}.nv2 a{min-height:2rem}
 }
 @media (min-width:1200px){ /* the map and a short trip's calendar take whatever room there is */
@@ -1864,15 +1867,9 @@ function mini(t,{act,has,on,only,drop,of}){
 }
 // What the panel shows for the section you're in: the page's own filters, days and lists
 function panel(t,d){
-  const v=R.view,edit=canEdit(t),own=isOwner(t),ds=dests(t);
-  // the places in the order you get to them, with their dates in Plan and a count in Ideas
-  const spots=(its,plan)=>{
-    const can=edit&&S.dests,row=(p,i,l,end)=>sl(`data-act="dest" data-v="${esc(p)}"`,i,l,end,UI.dest===p);
-    if(ds.length<2&&!(plan&&can&&S.where))return'';
-    return`<div role="group" aria-label="Places">${can?`<div class="lh"><p class="lbl">Places</p>${ds.length<2?'':`<button class="more-l" data-act="places">${S.where?'Set days':'Edit'}</button>`}</div>`:'<p class="lbl">Places</p>'}${ds.length<2?'':row('all','map',plan?'Whole trip':'Everywhere',plan?'':its.length)+routeOf(t,d).map(({p,s})=>row(p,'other',near(p),plan?whenIn(s)||'No days':its.filter(y=>areaOf(t,d,y)===p).length)).join('')}${ds.length<2?`<button class="dash" data-act="places">${ic('plus')}Set where you are</button>`:''}</div>`};
+  const v=R.view,edit=canEdit(t),own=isOwner(t);
   if(v==='overview')return grp('Who’s going',crew(t,d).map(m=>`<div class="pal">${ava(m.p)}<span>${esc(m.p?.name||m.p?.email||'Someone')}${m.id===ME.id?' (you)':''}</span></div>`).join('')+(own?`<a class="dash" href="${href(t.id,'people')}">${ic('plus')}Invite someone</a>`:''));
-  if(v==='plan'){const its=items(t,d).filter(x=>x.date);return mini(t,{act:'day',has:new Set(its.map(x=>x.date)),drop:edit,of:UI.dest==='all'?null:new Set(planDays(t,d))})+spots(its,1)}
-  if(v==='ideas')return spots(items(t,d).filter(x=>x.kind==='event'&&loose(t,d).includes(x.x)));
+  if(v==='plan'||v==='ideas')return mini(t,{act:'day',has:new Set(items(t,d).map(x=>x.date)),drop:edit&&v==='plan',of:UI.dest==='all'?null:new Set(planDays(t,d))});
   if(v==='budget'){const c=UI.cur||t.currency||'$',ex=expenses(t,d,c),sum=Object.keys(GROUPS).map(g=>[g,ex.filter(x=>x.g===g)]).filter(x=>x[1].length).map(([g,x])=>[g,x.filter(y=>!y.mixed).reduce((n,y)=>n+y.amt,0)]).sort((a,b)=>b[1]-a[1]);
     return grp('Where it goes',sum.map(([g,n])=>sl(`data-act="toGrp" data-v="${g.replace('&','&amp;')}"`,GROUPS[g][0],g,money(n,c,1))).join(''))}
   if(v==='bookings')return d.flights.length&&d.stays.length?grp('Show',[['all','bookings','Everything',d.flights.length+d.stays.length],['flight','flight','Travel',d.flights.length],['stay','stay','Accommodations',d.stays.length]].map(([k,i,l,n])=>sl(`data-act="bk" data-v="${k}"`,i,l,n,UI.bk===k)).join('')):'';
@@ -1891,8 +1888,7 @@ function shell(){
   const t=T(),d=t&&TD[t.id]?fill(TD[t.id]):null,b=document.body.classList,edit=!!t&&canEdit(t);
   b.remove('out');b.toggle('in-trip',!!t);
   document.title=t?`${t.name} · WhereToNext`:'WhereToNext';
-  const up=upcoming(),few=up.slice(0,3),n=d?loose(t,d).length:0;
-  if(t&&!few.includes(t))few.splice(2,1,t);
+  const n=d?loose(t,d).length:0,top=!!t&&(R.view!=='overview'||!!onDay(t)); // on Overview the trip's name is already the headline
   const own=!IN_HUB;document.documentElement.classList.toggle('duo',own);
   const cur=v=>R.view===v?' aria-current="page"':'',badge=n?`<span class="count">${n}</span>`:'';
   // redrawing the menus must not lose your place in them when you're using the keyboard
@@ -1900,13 +1896,12 @@ function shell(){
   $('#bar').innerHTML=own?`<a class="home" href="#/trips" aria-label="WhereToNext">${ic('flight')}</a>
     <nav aria-label="Sections" data-keep="bar"><a href="#/trips"${t?'':' aria-current="page"'}>${ic('compass')}Trips</a>${t?'<hr>'+[...MAIN,...REST].map(v=>`<a href="${href(t.id,v)}"${cur(v)}${v==='ideas'&&edit&&R.view==='plan'?' data-drop=""':''}>${ic(VIEWS[v].i)}${VIEWS[v].label}${v==='ideas'?badge:''}</a>`).join(''):''}</nav>
     <button data-act="menu" aria-label="Menu" title="Menu">${ava(ME)}</button>`:'';
-  $('#side').innerHTML=`<div id="sideS" data-keep="side"><div class="top"><a class="logo" href="#/trips">Where<i>To</i>Next</a>${own?'':`<button class="ib" data-act="menu" aria-label="Menu">${ic('more')}</button>`}</div>
+  $('#side').innerHTML=`<div id="sideS" data-keep="side"><div class="top"><a class="logo" href="#/trips">Where<i>To</i>Next</a>${t?`<button class="tsw" data-act="trips" aria-haspopup="dialog" aria-label="Your trips" title="Your trips"><span class="cv">${ic('chev')}</span></button>`:''}${own?'':`<button class="ib" data-act="menu" aria-label="Menu">${ic('more')}</button>`}</div>
     ${REQUESTS.length?`<button class="nudge" data-act="requests">${ic('bell')}<span>${plural(REQUESTS.length,'person is','people are')} waiting for access</span></button>`:''}
-    <div><div class="lh"><p class="lbl">Your trips</p>${own?'':`<a class="more-l" href="#/trips">See all${ic('chev')}</a>`}</div>${few.map(x=>`<a class="st" href="${href(x.id,t?R.view:'overview')}"${x===t?' aria-current="true"':''}>${thumb(x)}<span><b>${esc(x.name)}</b><small>${esc(fRange(x.start_date,x.end_date))}<br>${esc(countdown(x))}</small></span></a>`).join('')}
-    <button class="dash" data-act="newTrip" style="margin-top:.5rem">${ic('plus')}New trip</button></div>
+    ${top?`<div class="cur"><b>${esc(t.name)}</b><small><span>${esc(fRange(t.start_date,t.end_date))}</span><span>${esc(countdown(t))}</span></small></div>`:''}
     ${own?d&&big()?panel(t,d):'':t?`<nav aria-label="Trip sections">${MAIN.map(v=>`<a class="nv" href="${href(t.id,v)}"${cur(v)}>${ic(VIEWS[v].i)}${VIEWS[v].label}${v==='ideas'?badge:''}</a>`).join('')}</nav>
     <nav class="nv2" aria-label="More for this trip">${REST.map(v=>`<a href="${href(t.id,v)}"${cur(v)}>${ic(VIEWS[v].i)}${VIEWS[v].label}</a>`).join('')}</nav>`:''}</div>
-    ${edit?`<div id="sideF"><button class="addbig" data-act="add">${ic('plus')}Add to trip</button></div>`:''}`;
+    ${edit?`<div id="sideF"><button class="addbig" data-act="add">${ic('plus')}Add to trip</button></div>`:!t&&TRIPS.length?`<div id="sideF"><button class="addbig" data-act="newTrip">${ic('plus')}New trip</button></div>`:''}`;
   if(mine)$$('#bar a,#bar button,#side a,#side button').find(e=>id(e)===mine)?.focus({preventScroll:true});
   // phones: Ideas lives inside Plan there, which leaves room for the + where it can't cover anything
   const tab=(v,on)=>`<a href="${href(t.id,v)}"${on?' aria-current="page"':''}>${ic(VIEWS[v].i)}${VIEWS[v].label}${v==='more'&&REQUESTS.length?'<span class="dot"></span>':''}</a>`;
@@ -2242,10 +2237,10 @@ const matches=(t,d,x)=>{
   return(UI.dest==='all'||inPlace(t,d,x,UI.dest))&&(!UI.st||x.status===UI.st&&(!x.date||x.date>=today()))&&(!q||[x.title,x.where,e.notes,e.confirm_num,areaOf(t,d,x)].join(' ').toLowerCase().includes(q));
 };
 function filterBar(t){
-  const ds=duo()?[]:dests(t),plan=R.view==='plan',d=fill(D()),open=S.where&&days(t).some(x=>!placeOf(t,d,x));
-  const set=canEdit(t)&&S.dests?`<button class="chip${open?' ask':''}" data-act="places">${ic('other')}${S.where?'Set days':'Edit places'}</button>`:''; // first in the row while some days have no place
+  const ds=dests(t),plan=R.view==='plan',d=fill(D()),wide=big(),many=ds.length>1,open=many&&S.where&&days(t).some(x=>!placeOf(t,d,x));
+  const set=canEdit(t)&&S.dests&&(many||wide&&plan&&S.where&&days(t).length)?`<button class="chip${open?' ask':''}" data-act="places">${ic('other')}${!S.where?'Edit places':many?'Set days':'Set where you are'}</button>`:''; // first in the row while some days have no place
   return`${UI.find||UI.q?`<label class="find">${ic('search')}<span class="sr">Search this trip</span><input id="q" type="search" placeholder="Search flights, food, places" autocomplete="off" enterkeyhint="search" value="${esc(UI.q)}"><button type="button" class="ib" data-act="findOff" aria-label="Close search">${ic('x')}</button></label>`:''}
-  ${ds.length>1||UI.st?`<div class="chips" data-keep="dest">${UI.st?`<button class="chip" data-act="clearSt" aria-pressed="true" aria-label="Stop showing only ${STAT[UI.st][0]}">${STAT[UI.st][0]} only${ic('x')}</button>`:''}${ds.length>1?`${open?set:''}<button class="chip" data-act="dest" data-v="all" aria-pressed="${UI.dest==='all'}">All</button>${routeOf(t,d).map(({p,s})=>`<button class="chip" data-act="dest" data-v="${esc(p)}" aria-pressed="${UI.dest===p}">${esc(near(p))}${plan&&s.length?`<small>${whenIn(s)}</small>`:''}</button>`).join('')}${open?'':set}`:''}</div>`:''}`;
+  ${set||many||UI.st?`<div class="chips" data-keep="dest">${UI.st?`<button class="chip" data-act="clearSt" aria-pressed="true" aria-label="Stop showing only ${STAT[UI.st][0]}">${STAT[UI.st][0]} only${ic('x')}</button>`:''}${many?`${open?set:''}<button class="chip" data-act="dest" data-v="all" aria-pressed="${UI.dest==='all'}">All</button>${routeOf(t,d).map(({p,s})=>`<button class="chip" data-act="dest" data-v="${esc(p)}" aria-pressed="${UI.dest===p}"${plan&&wide?` title="${whenIn(s)||'No days yet'}"`:''}>${esc(near(p))}${plan&&!wide&&s.length?`<small>${whenIn(s)}</small>`:''}</button>`).join('')}`:''}${open?'':set}</div>`:''}`;
 }
 const findBtn=()=>`<button class="ib" data-act="find" aria-label="Search this trip" aria-pressed="${!!(UI.find||UI.q)}">${ic('search')}</button>`;
 const quickHTML=(kind,ph,btn)=>`<form class="quick" data-submit="quick" data-kind="${kind}"><div class="qrow"><input name="q" placeholder="${ph}" aria-label="${ph}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><button class="btn go">${ic(kind==='idea'?'idea':'plus')}${btn}</button></div><div class="hint" aria-live="polite"></div></form>`;
@@ -2305,16 +2300,16 @@ function planTools(t,d){ // on phones, Ideas is the third way to look at the pla
   const o=big()?has&&R.view==='plan'?[['list','List'],['cal','Calendar']]:[]:[['list','List'],...(has?[['cal','Calendar']]:[]),['ideas',`Ideas${n?` <i>${n}</i>`:''}`]];
   return`<div class="ph-r">${findBtn()}${o.length?`<div class="seg" role="group" aria-label="Show the plan as">${o.map(([k,l])=>`<button data-act="planAs" data-v="${k}" aria-pressed="${k===on}">${l}</button>`).join('')}</div>`:''}</div>`;
 }
-// With a place picked, a computer's title says which and when. On phones its chip does.
+// With a place picked, a computer says when you're there beside the title. On phones its chip does.
 function planHead(t,d){
-  const p=UI.dest,s=p==='all'?[]:stints(t,d,p),n=s.reduce((a,[x,y])=>a+diffDays(x,y)+1,0);if(p==='all'||!big())return hero(t,d,1,planTools(t,d));
-  return`<header class="ph"><div class="ph-p"><h1>${esc(near(p))}</h1>${n?`<p>${whenIn(s)}<span>${plural(n,'day')}</span></p>`:''}</div>${planTools(t,d).replace('<div class="ph-r">',`<div class="ph-r"><button class="btn" data-act="dest" data-v="all">Show whole trip</button>`)}</header>`;
+  const p=UI.dest,s=p==='all'||!big()?[]:stints(t,d,p),h=hero(t,d,1,planTools(t,d));if(!s.length)return h;
+  return h.replace(/<h1>.*?<\/h1>/,x=>`<div class="ph-p">${x}<p>${whenIn(s)}<span>${plural(s.reduce((a,[x,y])=>a+diffDays(x,y)+1,0),'day')}</span></p></div>`);
 }
 V.plan=(t,d)=>{
   if(asCal(t))return`${planHead(t,d)}${filterBar(t)}<div id="list">${board(t,d)}</div>`;
   const ds=days(t),one=UI.dest!=='all',edit=canEdit(t),its=items(t,d),has=new Set(its.map(x=>x.date)),ideas=loose(t,d);
   const rail=its.filter(x=>x.kind==='event'&&ideas.includes(x.x)&&(!one||inPlace(t,d,x,UI.dest)));
-  return`${planHead(t,d)}<div class="planw"><div>${edit?quickHTML('plan',ds.length?'Dinner 8pm Friday, or just an idea':'Type an idea','Add'):''}${filterBar(t)}
+  return`${planHead(t,d)}${filterBar(t)}<div class="planw"><div>${edit?quickHTML('plan',ds.length?'Dinner 8pm Friday, or just an idea':'Type an idea','Add'):''}
     ${strip(planDays(t,d),has,edit)}
     <div id="list">${planList(t,d)}</div></div>
     <aside class="rail"${edit?' data-drop=""':''}><h3>Ideas</h3><p>${one&&!rail.length&&ideas.length?`None for ${esc(near(UI.dest))} yet.`:rail.length?edit?'Drag one onto a day, or drop a plan here to take it off the calendar.':'Things the group might do.':edit?'Nothing waiting. Drop a plan here to take it off the calendar.':'No ideas yet.'}</p><div class="list" data-keep="rail">${rail.map(x=>itemCard({...x,cost:0},{drag:edit,bare:1})).join('')}</div></aside></div>`;
@@ -2354,9 +2349,9 @@ function ideaList(t,d){
   its.forEach(x=>(groups[many?areaOf(t,d,x)||'Anywhere':'']=groups[many?areaOf(t,d,x)||'Anywhere':'']||[]).push(x));
   if(!its.length)return`<div class="blank" style="margin-top:1.25rem">${ic('idea')}<h2>${loosies.length?'Nothing matches':'No loose ideas'}</h2><p>${loosies.length?'Clear the search or pick another place.':edit?'Hear about somewhere good? Type it above so it isn’t lost.':'Ideas the group adds will show up here.'}</p></div>`;
   const order=[...routeOf(t,d).map(x=>x.p),'Anywhere',''].filter(k=>groups[k]);
-  return`<p class="mut" style="margin:.875rem 0 .25rem">${plural(its.length,'idea')} without a day yet.${edit&&days(t).length?' Tap the calendar to put one in the plan.':''}</p>`+order.map(k=>`<section class="two">${k?`<h3 class="grp-h">${ic('other')}${esc(k.split(',')[0])}<small>${groups[k].length}</small></h3>`:'<div style="height:.75rem"></div>'}<div class="list">${groups[k].map(x=>itemCard(x.date?{...x,where:[`${fDay(x.date)}, outside your dates`,x.where].filter(Boolean).join(' · ')}:x,{bare:1,talk:chatter(d,'event',x.id),end:edit&&days(t).length?`<button class="ib" data-act="move" data-id="${x.id}" aria-label="Pick a day for ${esc(x.title)}" title="Pick a day">${ic('move')}</button>`:''})).join('')}</div></section>`).join('');
+  return`<p class="mut" style="margin:.875rem 0 .25rem">${plural(its.length,'idea')} without a day yet.${edit&&days(t).length?' The button beside one gives it a day.':''}</p>`+order.map(k=>`<section class="two">${k?`<h3 class="grp-h">${ic('other')}${esc(k.split(',')[0])}<small>${groups[k].length}</small></h3>`:'<div style="height:.75rem"></div>'}<div class="list">${groups[k].map(x=>itemCard(x.date?{...x,where:[`${fDay(x.date)}, outside your dates`,x.where].filter(Boolean).join(' · ')}:x,{bare:1,talk:chatter(d,'event',x.id),end:edit&&days(t).length?`<button class="ib" data-act="move" data-id="${x.id}" aria-label="Pick a day for ${esc(x.title)}" title="Pick a day">${ic('move')}</button>`:''})).join('')}</div></section>`).join('');
 }
-V.ideas=(t,d)=>`${hero(t,d,1,planTools(t,d))}${canEdit(t)?quickHTML('idea','Type an idea, anything counts','Add'):''}${filterBar(t)}<div id="list">${ideaList(t,d)}</div>`;
+V.ideas=(t,d)=>`${hero(t,d,1,planTools(t,d))}${filterBar(t)}${canEdit(t)?quickHTML('idea','Type an idea, anything counts','Add'):''}<div id="list">${ideaList(t,d)}</div>`;
 
 /* ═══════════════════════════════════════════════
    ALL TRIPS and MORE
@@ -3372,7 +3367,7 @@ const ACT={
   wSave(){const v=$('#f_where').value;if(v.trim())wAdd(v);const o=wPatch();closeSheet(true);if(Object.keys(o).length)wSave(o,'Saved')},
   clearSt(){UI.st='';render()},clearQ(){UI.q='';render();$('#q')?.focus()},
   empty(){const y=scrollY;UI.empty=!UI.empty;render();scrollTo(0,y)},
-  day:el=>R.view==='overview'?setDay(el.dataset.day):jumpDay(el.dataset.day),toIdeas:()=>go(href(R.trip,'ideas')),
+  day:el=>R.view==='overview'?setDay(el.dataset.day):R.view==='ideas'?go(href(R.trip,'plan',el.dataset.day)):jumpDay(el.dataset.day),toIdeas:()=>go(href(R.trip,'ideas')),
   open:el=>openItem(el.dataset.kind,el.dataset.id),
   add(el){
     const k=el.dataset.kind;const here=(R.view==='plan'||R.view==='ideas')&&S.dests&&UI.dest!=='all'?{region:UI.dest}:{}; // adding while one place is on show
@@ -3458,7 +3453,7 @@ const ACT={
   invRole:el=>setTrip({invite_role:el.dataset.v}),
   invNew:()=>ask('Replace the invite link?','The old link stops working. People already on the trip stay.','Replace','Cancel',()=>setTrip({invite_token:crypto.randomUUID()},'New link ready'),false),
   trips(el){
-    const t=T(),up=upcoming(),a=el.getBoundingClientRect(),b=$('.cv',el).getBoundingClientRect(),s=$('#sheet').style;
+    const t=T(),up=upcoming(),a=(el.closest('#side .top')||el).getBoundingClientRect(),b=$('.cv',el).getBoundingClientRect(),s=$('#sheet').style;
     s.setProperty('--dx',a.left+'px');s.setProperty('--dy',Math.min(b.bottom+10,innerHeight-300)+'px');s.setProperty('--ox',b.left+b.width/2-a.left+'px');
     openSheet(`<h2 id="shT" class="sr">Your trips</h2><nav class="dd" aria-label="Your trips">${(t&&!up.includes(t)?[t,...up]:up).map(x=>`<a class="st" href="${href(x.id,R.view)}"${x===t?' aria-current="true"':''}>${thumb(x)}<span><b>${esc(x.name)}</b><small><span>${esc(fRange(x.start_date,x.end_date))}</span><span>${esc(countdown(x))}</span></small></span>${x===t?ic('check'):''}</a>`).join('')}</nav>
     <div class="dd-f"><a href="#/trips">${ic('hub')}All trips</a><button data-act="newTrip">${ic('plus')}New trip</button></div>`,{drop:1});
